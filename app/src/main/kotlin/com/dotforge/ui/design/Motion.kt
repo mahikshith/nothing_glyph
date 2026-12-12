@@ -80,6 +80,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -335,7 +337,7 @@ fun TopNoticeHost(content: @Composable () -> Unit) {
             ) {
                 Row(
                     Modifier.background(Color.White, CircleShape).padding(horizontal = Tokens.Gutter + Tokens.Tiny, vertical = Tokens.Gap)
-                        .semantics { androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(8.dp).background(Tokens.Accent, CircleShape))
