@@ -10,7 +10,7 @@ internal object Generators {
     private val C = Categories
 
     private fun g(id: String, name: String, cat: Category, tags: String, credit: String? = null, make: (DeviceProfile) -> com.dotforge.device.Animation) =
-        LibraryItem("gen-$id", name, cat, tags.split(' '), credit, ItemKind.GENERATOR, maker = make)
+        LibraryItem("gen-$id", name, cat, tags.split(" "), credit, ItemKind.GENERATOR, native = true, maker = make)
 
     val items: List<LibraryItem> = listOf(
         // the twelve DotForge presets

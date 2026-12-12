@@ -59,6 +59,12 @@ internal object SpriteStore {
 
     fun load(entry: Entry, profile: DeviceProfile): Animation {
         val raw = pack(entry.file).getValue(entry.src)
+        if (profile.size < source.size) {
+            // a smaller matrix: shrunk as pixel art, all frames together (see SpriteShrink)
+            val phone = raw.frames.map { source.fromRealLeds(it.values.toIntArray()) }
+            val small = SpriteShrink.shrink(phone, source, profile)
+            return Animation(profile, raw.frames.mapIndexed { i, f -> AnimFrame(Frame.of(profile, small[i]), f.duration) })
+        }
         val frames = raw.frames.map { f ->
             val phone = source.fromRealLeds(f.values.toIntArray())
             AnimFrame(if (sameGrid(profile)) Frame.of(profile, phone) else resample(profile, phone), f.duration)

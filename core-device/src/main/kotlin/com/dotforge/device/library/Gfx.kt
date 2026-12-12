@@ -17,6 +17,16 @@ internal const val TAU = 2 * PI
 
 internal fun DeviceProfile.mid() = (size - 1) / 2.0
 
+/**
+ * [big] on Phone (3), [small] on a compact grid (the 4a Pro's 13x13): the generators keep their Phone (3) numbers
+ * exactly and pick sizes made for the small matrix, so nothing there is drawn at 25x25 and shrunk.
+ */
+internal fun DeviceProfile.pick(big: Double, small: Double): Double = if (isCompact) small else big
+internal fun DeviceProfile.pick(big: Int, small: Int): Int = if (isCompact) small else big
+
+/** Pictures stamped at 2x on Phone (3) are stamped 1:1 on a compact grid, where the 1x picture already fills it. */
+internal fun DeviceProfile.artScale(big: Double = 2.0): Double = if (isCompact) 1.0 else big
+
 /** 0..1 to a 0..255 brightness. */
 internal fun br(v: Double): Int = (v.coerceIn(0.0, 1.0) * 255).roundToInt()
 
@@ -157,6 +167,17 @@ internal fun Frame.text(s: String, x: Int, y: Int, v: Int = 255, scale: Int = 1)
 internal fun Frame.textCentered(s: String, v: Int = 255, scale: Int = 1, dy: Int = 0) =
     text(s, (profile.size - com.dotforge.device.DotText.width(s, scale)) / 2, (profile.size - com.dotforge.device.DotText.height(scale)) / 2 + dy, v, scale)
 
+/** Draws [s] in the 3x5 Small font (letters and digits) with its top-left corner at ([x], [y]). */
+internal fun Frame.smallText(s: String, x: Int, y: Int, v: Int = 255) {
+    val strip = com.dotforge.device.DotFonts.strip(com.dotforge.device.DotFont.SMALL, s)
+    for (sy in 0 until strip.h) for (sx in 0 until strip.w) if (strip.lit(sx, sy)) put(x + sx, y + sy, v)
+}
+
+internal fun smallWidth(s: String) = com.dotforge.device.DotFonts.width(com.dotforge.device.DotFont.SMALL, s)
+
+internal fun Frame.smallTextCentered(s: String, v: Int = 255, dy: Int = 0) =
+    smallText(s, (profile.size - smallWidth(s)) / 2, (profile.size - 5) / 2 + dy, v)
+
 internal fun Frame.digits(s: String, x: Int, y: Int, scale: Int = 1, v: Int = 255) = com.dotforge.device.BigDigits.draw(this, s, x, y, scale, v)
 
 internal fun Frame.fadeBy(k: Double): Frame { for (i in pixels.indices) pixels[i] = (pixels[i] * k).roundToInt(); return this }
@@ -171,16 +192,24 @@ internal object Art {
     val ENVELOPE = listOf("###########", "##.#####.##", "###.###.###", "####...####", "###########", "###########")
     val PHONE = listOf("#######", "#.....#", "#.....#", "#.....#", "#.....#", "#.....#", "#.....#", "#######", "###.###")
     val BATTERY = listOf("##########.", "#........##", "#........##", "#........##", "##########.")
+    /** The phone and the bolt for the 4a Pro's 13x13 grid, where the 25x25 ones (drawn at 2x) don't fit. */
+    val PHONE_SMALL = listOf("#####", "#...#", "#...#", "#...#", "#####", "##.##")
+    val BOLT_SMALL = listOf("....##", "...##.", "..##..", ".##...", "######", "...##.", "..##..", ".##...", "##....")
     val BOLT = listOf("...##", "..##.", ".##..", "#####", "..##.", ".##..", ".#...")
     val CALENDAR = listOf("#.#####.#", "#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########")
     val TRUCK = listOf("..#######..", "..#.....##..", "..#.....####", "############", "############", ".##..##..##.", ".##..##..##.")
     val SUN = listOf("...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "...#...")
     val LEAF = listOf("...##", "..###", ".####", "#####", "####.", "###..", "#....")
+    val NOTE_SMALL = listOf("..##", "..#.", "..#.", "###.", "##..")
     val NOTE = listOf("..####", "..#..#", "..#..#", "..#..#", "###..#", "###.###", ".....##")
     val THUMB = listOf("....#..", "...##..", "...##..", "######.", "#######", "#######", "#######", "#######", ".######")
     val ROSE = listOf("..###..", ".#####.", "#######", "#######", ".#####.", "..###..", "...#...", "...##..", "...#...")
     val HOURGLASS = listOf("#########", ".#######.", "..#####..", "...###...", "....#....", "...###...", "..#####..", ".#######.", "#########")
     val TREE = listOf("....#....", "...###...", "..#####..", "...###...", "..#####..", ".#######.", "..#####..", ".#########.", "....#....", "....#....")
+    /** The tree with every row padded to the same width, so the 1x picture is centred (the trunk on the middle column). */
+    val TREE_SMALL = listOf("....#....", "...###...", "..#####..", "...###...", "..#####..", ".#######.", "..#####..", ".#########.", "....#....", "....#....").map { if (it.length == 9) ".$it." else it }
+    /** The 1x pumpkin: a stem, ribs and a round body; its carved eyes and teeth are lit by the item. */
+    val PUMPKIN_SMALL = listOf("....#....", "..##.##..", ".#######.", "#########", "#########", "#########", "#########", ".#######.", "..#####..")
     val GHOST = listOf("..#####..", ".#######.", "#########", "##..#..##", "##..#..##", "#########", "#########", "#########", "##.###.##", "#..#.#..#")
     val PUMPKIN = listOf("....#....", "..#####..", ".#######.", "#########", "#.##.##.#", "#########", "#.#####.#", "#########", ".#######.")
     val EGG = listOf("...###...", "..#####..", ".#######.", ".#######.", "#########", "#########", "#########", ".#######.", "..#####..")

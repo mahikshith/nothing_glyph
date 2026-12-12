@@ -52,13 +52,16 @@ internal object Presets {
 
     fun rain(p: DeviceProfile): Animation {
         val rnd = Random(7)
-        val drops = List(14) { Triple(rnd.nextInt(p.size), rnd.nextInt(p.size * 2), 1 + rnd.nextInt(2)) }
-        val n = p.size * 2
-        return anim(p, n, 50) { i ->
+        val drops = List(p.pick(14, 8)) { Triple(rnd.nextInt(p.size), rnd.nextInt(p.size * 2), 1 + rnd.nextInt(2)) }
+        // the loop stays 50 frames long on a compact matrix, where a drop's fall (25 frames) repeats twice in it
+        val n = if (p.isCompact) 25 else p.size * 2
+        val len = p.pick(4, 3)
+        val frames = p.pick(n, 50)
+        return anim(p, frames, 50) { i ->
             val f = Frame.blank(p)
             for ((x, start, speed) in drops) {
-                val head = (start + i * speed) % n - 4
-                for (t in 0 until 4) f[x, head - t] = 255 - t * 60
+                val head = (start + i * speed) % n - len
+                for (t in 0 until len) f[x, head - t] = 255 - t * p.pick(60, 80)
             }
             f
         }
@@ -68,7 +71,7 @@ internal object Presets {
         frame(p) { x, y ->
             val a = atan2(y - c(p), x - c(p)) + 2 * PI * i / 24
             val d = dist(p, x, y)
-            val phase = ((a / (2 * PI) - d / 8) % 1 + 1) % 1
+            val phase = ((a / (2 * PI) - d / p.pick(8.0, 4.5)) % 1 + 1) % 1
             (255 * (1 - phase * 3).coerceAtLeast(0.0)).roundToInt()
         }
     }
@@ -88,13 +91,13 @@ internal object Presets {
         frame(p) { x, y ->
             val a = (atan2(x - c(p), -(y - c(p))) + 2 * PI) % (2 * PI)
             val behind = ((head - a) % (2 * PI) + 2 * PI) % (2 * PI)
-            if (behind < 2.2 && ringAt(dist(p, x, y), p.size * 0.3, 1.5) > 0) (255 * (1 - behind / 2.6)).roundToInt() else 0
+            if (behind < 2.2 && ringAt(dist(p, x, y), p.size * 0.3, p.pick(1.5, 1.1)) > 0) (255 * (1 - behind / 2.6)).roundToInt() else 0
         }
     }
 
     fun starfield(p: DeviceProfile): Animation {
         val rnd = Random(11)
-        val stars = List(30) { p.ledCells[rnd.nextInt(p.ledCount)] to rnd.nextInt(16) }
+        val stars = List(p.pick(30, 14)) { p.ledCells[rnd.nextInt(p.ledCount)] to rnd.nextInt(16) }
         return anim(p, 16, 90) { i ->
             val f = Frame.blank(p)
             for ((cell, phase) in stars) f.pixels[cell] = (40 + 215 * (0.5 + 0.5 * sin(2 * PI * (i + phase) / 16))).roundToInt()
@@ -109,7 +112,7 @@ internal object Presets {
             if (i < 5) {
                 f[c(p).toInt(), p.size - 1 - i * 2] = 255 // the rocket
             } else {
-                val r = (i - 5) * 0.8
+                val r = (i - 5) * p.pick(0.8, 0.42)
                 val level = (255 * (1 - (i - 5) / 15.0)).roundToInt()
                 for (k in 0 until sparks) {
                     val a = 2 * PI * k / sparks
@@ -122,30 +125,36 @@ internal object Presets {
 
     fun bounce(p: DeviceProfile) = anim(p, 24, 45) { i ->
         val t = i / 24.0
-        val bx = 4 + (p.size - 9) * t
-        val by = p.size - 6 - (p.size - 12) * abs(sin(2 * PI * t))
-        frame(p) { x, y -> if (hypot(x - bx, y - by) <= 2.2) 255 else 0 }
+        val bx = if (p.isCompact) 2.5 + (p.size - 6) * t else 4 + (p.size - 9) * t
+        val by = if (p.isCompact) p.size - 3.5 - (p.size - 7) * abs(sin(2 * PI * t)) else p.size - 6 - (p.size - 12) * abs(sin(2 * PI * t))
+        val r = p.pick(2.2, 1.45)
+        frame(p) { x, y -> if (hypot(x - bx, y - by) <= r) 255 else 0 }
     }
 
     fun wave(p: DeviceProfile) = anim(p, 25, 50) { i ->
         frame(p) { x, y ->
-            val wy = c(p) + 5 * sin(2 * PI * (x + i) / p.size)
-            (255 * (1 - abs(y - wy) / 2)).coerceAtLeast(0.0).roundToInt()
+            // on a compact grid the wave moves one grid width per 25 frames, so the loop stays seamless
+            val wy = if (p.isCompact) c(p) + 2.6 * sin(2 * PI * (x + i * p.size / 25.0) / p.size) else c(p) + 5 * sin(2 * PI * (x + i) / p.size)
+            (255 * (1 - abs(y - wy) / p.pick(2.0, 1.4))).coerceAtLeast(0.0).roundToInt()
         }
     }
 
     fun orbit(p: DeviceProfile) = anim(p, 36, 40) { i ->
         val a = 2 * PI * i / 36
-        val moons = listOf(c(p) + 8 * cos(a) to c(p) + 8 * sin(a), c(p) + 5 * cos(-2 * a + 1) to c(p) + 5 * sin(-2 * a + 1))
+        val r1 = p.pick(8.0, 4.6); val r2 = p.pick(5.0, 2.9)
+        val moons = listOf(c(p) + r1 * cos(a) to c(p) + r1 * sin(a), c(p) + r2 * cos(-2 * a + 1) to c(p) + r2 * sin(-2 * a + 1))
+        val core = p.pick(2.2, 1.0); val moon = p.pick(1.3, 0.75)
         frame(p) { x, y ->
-            val core = if (dist(p, x, y) <= 2.2) 160 else 0
-            maxOf(core, if (moons.any { (mx, my) -> hypot(x - mx, y - my) <= 1.3 }) 255 else 0)
+            val coreV = if (dist(p, x, y) <= core) 160 else 0
+            maxOf(coreV, if (moons.any { (mx, my) -> hypot(x - mx, y - my) <= moon }) 255 else 0)
         }
     }
 
     fun fillUp(p: DeviceProfile): Animation {
         val n = p.size
-        val levels = (0..n) + (n - 1 downTo 1)
+        // a compact matrix has half the rows: the level rises over the same 50 frames, a row about every other one
+        val levels = if (p.isCompact) List(50) { k -> val ph = k / 50.0; ((if (ph < 0.5) ph * 2 else 2 - ph * 2) * n).roundToInt() }
+        else (0..n) + (n - 1 downTo 1)
         return Animation(p, levels.map { level ->
             AnimFrame(frame(p) { _, y -> if (y >= n - level) 255 else 0 }, 50)
         })

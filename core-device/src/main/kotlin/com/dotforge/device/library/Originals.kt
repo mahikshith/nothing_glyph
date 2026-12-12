@@ -7,7 +7,7 @@ import com.dotforge.device.DeviceProfile
 internal object Originals {
     private val C = Categories
     private fun o(id: String, name: String, cat: Category, tags: String, make: (DeviceProfile) -> Animation, poster: ((DeviceProfile) -> com.dotforge.device.Frame)? = null) =
-        LibraryItem("orig-$id", name, cat, tags.split(' '), null, ItemKind.ORIGINAL, posterOf = poster, maker = make)
+        LibraryItem("orig-$id", name, cat, tags.split(' '), null, ItemKind.ORIGINAL, posterOf = poster, native = true, maker = make)
 
     val items: List<LibraryItem> = listOf(
         // alerts

@@ -37,9 +37,9 @@ class Phone4aProContentTest {
         assertTrue("${problems.size} problems:\n" + problems.take(60).joinToString("\n"), problems.isEmpty())
     }
 
-    /** The library's resampled items are cached per grid and keep their frame times. */
+    /** The library's items made from their Phone (3) frames (resampled, or shrunk sprites) are cached per grid and keep their frame times. */
     @Test fun libraryFallbackKeepsTiming() {
-        val item = AnimationLibrary.all.first { !it.drawsOn(small) && it.load(big).frames.size > 1 }
+        val item = AnimationLibrary.all.first { (!it.drawsOn(small) || it.kind == com.dotforge.device.library.ItemKind.SPRITE) && it.load(big).frames.size > 1 }
         val a = item.load(small)
         val b = item.load(big)
         assertTrue(a.profile === small)

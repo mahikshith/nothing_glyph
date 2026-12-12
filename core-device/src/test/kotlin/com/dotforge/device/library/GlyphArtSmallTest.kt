@@ -2,7 +2,6 @@ package com.dotforge.device.library
 
 import com.dotforge.device.DeviceProfile
 import org.junit.Assert.*
-import org.junit.Ignore
 import org.junit.Test
 
 /** The hand-drawn 13x13 versions of DotForge's glyph art for the Phone (4a) Pro. */
@@ -10,7 +9,6 @@ class GlyphArtSmallTest {
     private val small = DeviceProfile.Phone4aPro
     private val drawnPictures = GlyphArt.entries.filter { it.frames.isNotEmpty() }
 
-    @Ignore("on until every 13x13 drawing is in")
     @Test fun everyPictureHasAHandDrawnSmallVersion() {
         val missing = drawnPictures.filter { it.id !in GlyphArt.small }.map { it.id }
         assertTrue("no 13x13 drawing for: $missing", missing.isEmpty())

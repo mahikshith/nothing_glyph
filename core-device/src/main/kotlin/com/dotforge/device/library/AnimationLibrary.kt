@@ -69,7 +69,8 @@ object AnimationLibrary {
         }
         val sprites = SpriteStore.entries.map { e ->
             LibraryItem(e.id, e.name, spriteCategory(e), e.tags, e.credit, ItemKind.SPRITE,
-                if (e.sourceFrames == 1) ItemForm.STILL else ItemForm.ANIMATION, posterOf = if (e.id in BANNERS) { p -> bannerPoster(e, p) } else null) { p -> SpriteStore.load(e, p) }
+                if (e.sourceFrames == 1) ItemForm.STILL else ItemForm.ANIMATION, posterOf = if (e.id in BANNERS) { p -> bannerPoster(e, p) } else null,
+                native = true, shownOn = { p -> SpriteShrink.shownOn(e.id, p) }) { p -> SpriteStore.load(e, p) }
         }
         val drawn = (art + TextItems.texts + TextItems.layered).map { it.name.lowercase() }.toSet()
         val icons = com.dotforge.device.GlyphLibrary.all.filter { it.name.lowercase() !in drawn }.map { g ->
@@ -200,6 +201,9 @@ object AnimationLibrary {
     /** Items of [category]; [Categories.Featured] lists the curated picks, which keep their own real category too. */
     fun items(category: Category): List<LibraryItem> = if (category == Categories.Featured) featured else byCategory[category].orEmpty()
 
+    /** Items of [category] listed on [profile]: compact grids leave out the sprites that don't read there ([LibraryItem.availableOn]). */
+    fun itemsOn(category: Category, profile: DeviceProfile): List<LibraryItem> = items(category).filter { it.availableOn(profile) }
+
     /** The item with [id], or the one it was merged into. */
     fun item(id: String): LibraryItem? = resolve(id)
 
@@ -231,6 +235,9 @@ object AnimationLibrary {
             item to score
         }.sortedWith(compareByDescending<Pair<LibraryItem, Int>> { it.second }.thenBy { it.first.name }).map { it.first }
     }
+
+    /** [search] limited to the items listed on [profile]. */
+    fun searchOn(query: String, profile: DeviceProfile): List<LibraryItem> = search(query).filter { it.availableOn(profile) }
 
     /** One representative frame of [item] (its brightest), for grids and lists. */
     fun thumbnail(item: LibraryItem, profile: DeviceProfile = DeviceProfile.Phone3): Frame = item.thumbnailFor(profile)

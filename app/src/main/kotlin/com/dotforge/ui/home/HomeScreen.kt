@@ -755,8 +755,9 @@ internal fun facePreview(face: HubFace, p: DeviceProfile = AppGraph.profile): Fr
 @Composable
 private fun RecentRow(onOpen: (String) -> Unit) {
     val recent = LibraryPrefs.recent.toList()
-    val picks = remember(recent) {
-        (recent.mapNotNull(AnimationLibrary::item) + AnimationLibrary.items(Categories.Featured)).distinctBy { it.id }.take(4)
+    val shownOn = com.dotforge.ui.design.rememberPreviewProfile()
+    val picks = remember(recent, shownOn) {
+        (recent.mapNotNull(AnimationLibrary::item) + AnimationLibrary.items(Categories.Featured)).filter { it.availableOn(shownOn) }.distinctBy { it.id }.take(4)
     }
     // at large text a name keeps one line rather than break inside a word
     val large = LocalDensity.current.fontScale >= 1.3f

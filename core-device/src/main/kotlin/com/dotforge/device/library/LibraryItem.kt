@@ -44,6 +44,8 @@ class LibraryItem(
      * always draw natively, so their letters stay sharp.
      */
     private val native: Boolean = false,
+    /** False on grids where the item is left out of library listings (a sprite that doesn't read at 13x13); it still loads by id. */
+    private val shownOn: (DeviceProfile) -> Boolean = { true },
     private val maker: (DeviceProfile) -> Animation,
 ) {
     /** The shown name: sentence case ("Heart balloon"); text designs keep their words as they appear. */
@@ -51,6 +53,9 @@ class LibraryItem(
 
     /** The tags people see: [tags] without brand names, which stay searchable only. */
     val displayTags: List<String> get() = tags.filter { it !in Names.brands }
+
+    /** True when the item is listed in the library on [p] ([AnimationLibrary.itemsOn], [AnimationLibrary.searchOn]). */
+    fun availableOn(p: DeviceProfile): Boolean = shownOn(p)
 
     /** True when the item moves: it has more than one frame. */
     val animated: Boolean get() = load().frames.size > 1

@@ -30,7 +30,7 @@ internal object GenSim {
             val next = Array(n) { DoubleArray(n) }
             for (y in 0 until n - 1) for (x in 0 until n) {
                 val below = heat[y + 1][x] * 2 + heat[y + 1][(x + 1) % n] + heat[y + 1][(x + n - 1) % n] + (if (y + 2 < n) heat[y + 2][x] else 0.0)
-                next[y][x] = (below / 5.0 - 0.028).coerceAtLeast(0.0)
+                next[y][x] = (below / 5.0 - p.pick(0.028, 0.06)).coerceAtLeast(0.0)
             }
             for (x in 0 until n) next[n - 1][x] = if (rnd.nextDouble() < 0.8) 0.7 + rnd.nextDouble() * 0.3 else rnd.nextDouble() * 0.4
             heat = next
@@ -42,7 +42,7 @@ internal object GenSim {
     fun matrixRain(p: DeviceProfile): Animation {
         val n = p.size
         val rnd = Random(8)
-        val cols = List(n) { doubleArrayOf(rnd.nextDouble() * 2 * n, 0.5 + rnd.nextInt(3) * 0.5, 4.0 + rnd.nextInt(8)) }
+        val cols = List(n) { doubleArrayOf(rnd.nextDouble() * 2 * n, 0.5 + rnd.nextInt(3) * 0.5, if (p.isCompact) 2.0 + rnd.nextInt(4) else 4.0 + rnd.nextInt(8)) }
         return p.frames(60, 55) { i, _ ->
             p.cells { x, y ->
                 val (start, speed, len) = cols[x]
@@ -84,9 +84,11 @@ internal object GenSim {
         val sand = Array(n) { BooleanArray(n) }
         val rnd = Random(14)
         val out = ArrayList<Frame>()
+        // a compact grid holds a quarter of the grains: it drops one every third frame, from nearer the top
+        val top = p.pick(3, 1)
         repeat(100) { i ->
-            val sx = (p.mid() + 3 * sin(i * 0.31)).roundToInt()
-            if (!grid[3][sx]) { sand[3][sx] = true; grid[3][sx] = true }
+            val sx = (p.mid() + p.pick(3.0, 1.5) * sin(i * 0.31)).roundToInt()
+            if ((!p.isCompact || i % 3 == 0) && !grid[top][sx]) { sand[top][sx] = true; grid[top][sx] = true }
             for (y in n - 2 downTo 0) for (x in 0 until n) if (sand[y][x]) {
                 val dir = if (rnd.nextBoolean()) 1 else -1
                 val moves = listOf(0 to 1, dir to 1, -dir to 1)
@@ -105,27 +107,29 @@ internal object GenSim {
     fun boids(p: DeviceProfile): Animation {
         val rnd = Random(2)
         val m = p.mid()
-        val px = DoubleArray(14) { m + rnd.nextDouble(-4.0, 4.0) }; val py = DoubleArray(14) { m + rnd.nextDouble(-4.0, 4.0) }
-        val vx = DoubleArray(14) { rnd.nextDouble(-1.0, 1.0) }; val vy = DoubleArray(14) { rnd.nextDouble(-1.0, 1.0) }
+        val n = p.pick(14, 8); val spread = p.pick(4.0, 2.5)
+        val near = p.pick(9.0, 5.0); val apart = p.pick(1.8, 1.2); val fence = p.pick(9.0, 4.2); val speed = p.pick(0.9, 0.55)
+        val px = DoubleArray(n) { m + rnd.nextDouble(-spread, spread) }; val py = DoubleArray(n) { m + rnd.nextDouble(-spread, spread) }
+        val vx = DoubleArray(n) { rnd.nextDouble(-1.0, 1.0) }; val vy = DoubleArray(n) { rnd.nextDouble(-1.0, 1.0) }
         val out = ArrayList<Frame>()
         repeat(96) {
             for (b in px.indices) {
                 var ax = 0.0; var ay = 0.0; var cx = 0.0; var cy = 0.0; var cnt = 0
                 for (o in px.indices) if (o != b) {
                     val dx = px[o] - px[b]; val dy = py[o] - py[b]; val d = hypot(dx, dy)
-                    if (d < 9) { ax += vx[o]; ay += vy[o]; cx += dx; cy += dy; cnt++ }
-                    if (d < 1.8 && d > 0) { vx[b] -= dx / d * 0.08; vy[b] -= dy / d * 0.08 }
+                    if (d < near) { ax += vx[o]; ay += vy[o]; cx += dx; cy += dy; cnt++ }
+                    if (d < apart && d > 0) { vx[b] -= dx / d * 0.08; vy[b] -= dy / d * 0.08 }
                 }
                 if (cnt > 0) { vx[b] += (ax / cnt - vx[b]) * 0.08 + cx / cnt * 0.01; vy[b] += (ay / cnt - vy[b]) * 0.08 + cy / cnt * 0.01 }
                 val dm = hypot(px[b] - m, py[b] - m)
-                if (dm > 9) { vx[b] -= (px[b] - m) / dm * 0.12; vy[b] -= (py[b] - m) / dm * 0.12 }
+                if (dm > fence) { vx[b] -= (px[b] - m) / dm * 0.12; vy[b] -= (py[b] - m) / dm * 0.12 }
                 val sp = hypot(vx[b], vy[b]).coerceAtLeast(0.01)
-                val k = 0.9 / sp
+                val k = speed / sp
                 vx[b] *= k; vy[b] *= k
             }
             for (b in px.indices) { px[b] += vx[b]; py[b] += vy[b] }
             val f = Frame.blank(p)
-            for (b in px.indices) { f.dot(px[b], py[b], 255, 0.5); f.dot(px[b] - vx[b], py[b] - vy[b], 110, 0.3) }
+            for (b in px.indices) { f.dot(px[b], py[b], 255, p.pick(0.5, 0.3)); f.dot(px[b] - vx[b], py[b] - vy[b], 110, 0.3) }
             out += f
         }
         return out.anim(p, 70)
@@ -183,15 +187,17 @@ internal object GenSim {
     fun flowField(p: DeviceProfile): Animation {
         val rnd = Random(6)
         val m = p.mid()
-        val px = DoubleArray(34) { m + rnd.nextDouble(-8.0, 8.0) }; val py = DoubleArray(34) { m + rnd.nextDouble(-8.0, 8.0) }
+        val spread = p.pick(8.0, 4.0)
+        val px = DoubleArray(p.pick(34, 12)) { m + rnd.nextDouble(-spread, spread) }; val py = DoubleArray(px.size) { m + rnd.nextDouble(-spread, spread) }
         val buf = DoubleArray(p.cellCount)
         val out = ArrayList<Frame>()
         repeat(96) { i ->
-            for (c in buf.indices) buf[c] *= 0.86
+            for (c in buf.indices) buf[c] *= p.pick(0.86, 0.75)
             for (b in px.indices) {
-                val a = noise(px[b] * 0.17, py[b] * 0.17 + i * 0.012, 5) * TAU * 2
-                px[b] += cos(a) * 0.7; py[b] += sin(a) * 0.7
-                if (hypot(px[b] - m, py[b] - m) > p.size / 2.0 - 0.5) { px[b] = m + rnd.nextDouble(-8.0, 8.0); py[b] = m + rnd.nextDouble(-8.0, 8.0) }
+                val z = p.pick(0.17, 0.3)
+                val a = noise(px[b] * z, py[b] * z + i * 0.012, 5) * TAU * 2
+                px[b] += cos(a) * p.pick(0.7, 0.5); py[b] += sin(a) * p.pick(0.7, 0.5)
+                if (hypot(px[b] - m, py[b] - m) > p.size / 2.0 - 0.5) { px[b] = m + rnd.nextDouble(-spread, spread); py[b] = m + rnd.nextDouble(-spread, spread) }
                 val xi = px[b].roundToInt(); val yi = py[b].roundToInt()
                 if (p.isActive(xi, yi)) buf[p.index(xi, yi)] = 1.0
             }
@@ -202,21 +208,23 @@ internal object GenSim {
 
     fun maze(p: DeviceProfile): Animation {
         val n = p.size
-        val cellsN = n / 2 + 1
+        // a compact grid carves on rows and columns 1-11, so no corridor runs along the clipped top and bottom rows
+        val o = p.pick(0, 1)
+        val cellsN = if (p.isCompact) (n - 1) / 2 else n / 2 + 1
         val rnd = Random(40)
         val carved = Array(n) { BooleanArray(n) }
         val order = ArrayList<IntArray>()
         val seen = Array(cellsN) { BooleanArray(cellsN) }
         val stack = ArrayDeque<IntArray>()
         stack.add(intArrayOf(cellsN / 2, cellsN / 2)); seen[cellsN / 2][cellsN / 2] = true
-        order += intArrayOf(cellsN / 2 * 2, cellsN / 2 * 2)
+        order += intArrayOf(cellsN / 2 * 2 + o, cellsN / 2 * 2 + o)
         while (stack.isNotEmpty()) {
             val (cx, cy) = stack.last()
             val opts = listOf(0 to -1, 1 to 0, 0 to 1, -1 to 0).filter { (dx, dy) -> cx + dx in 0 until cellsN && cy + dy in 0 until cellsN && !seen[cy + dy][cx + dx] }
             if (opts.isEmpty()) { stack.removeLast(); continue }
             val (dx, dy) = opts[rnd.nextInt(opts.size)]
             seen[cy + dy][cx + dx] = true
-            order += intArrayOf(cx * 2 + dx, cy * 2 + dy); order += intArrayOf((cx + dx) * 2, (cy + dy) * 2)
+            order += intArrayOf(cx * 2 + dx + o, cy * 2 + dy + o); order += intArrayOf((cx + dx) * 2 + o, (cy + dy) * 2 + o)
             stack.add(intArrayOf(cx + dx, cy + dy))
         }
         val per = (order.size + 79) / 80
@@ -232,9 +240,11 @@ internal object GenSim {
     }
 
     fun balls(p: DeviceProfile): Animation {
-        val m = p.mid(); val r = p.size / 2.0 - 2.2
-        val bx = doubleArrayOf(m - 4, m + 3, m, m + 5); val by = doubleArrayOf(m, m - 4, m + 4, m + 1)
-        val vx = doubleArrayOf(0.9, -0.7, 0.5, -0.8); val vy = doubleArrayOf(0.4, 0.8, -0.9, -0.5)
+        val m = p.mid(); val r = p.size / 2.0 - p.pick(2.2, 1.3)
+        val bx = if (p.isCompact) doubleArrayOf(m - 2, m + 1.5, m, m + 2.5) else doubleArrayOf(m - 4, m + 3, m, m + 5)
+        val by = if (p.isCompact) doubleArrayOf(m, m - 2, m + 2, m + 0.5) else doubleArrayOf(m, m - 4, m + 4, m + 1)
+        val sp = p.pick(1.0, 0.6)
+        val vx = doubleArrayOf(0.9 * sp, -0.7 * sp, 0.5 * sp, -0.8 * sp); val vy = doubleArrayOf(0.4 * sp, 0.8 * sp, -0.9 * sp, -0.5 * sp)
         return p.frames(90, 45) { _, _ ->
             val f = Frame.blank(p)
             for (b in bx.indices) {
@@ -244,7 +254,7 @@ internal object GenSim {
                     val nx = dx / d; val ny = dy / d; val dot = vx[b] * nx + vy[b] * ny
                     vx[b] -= 2 * dot * nx; vy[b] -= 2 * dot * ny; bx[b] = m + nx * r; by[b] = m + ny * r
                 }
-                f.disc(bx[b], by[b], 1.4, if (b % 2 == 0) 255 else 170)
+                f.disc(bx[b], by[b], p.pick(1.4, 0.75), if (b % 2 == 0) 255 else 170)
             }
             f
         }
@@ -252,9 +262,9 @@ internal object GenSim {
 
     fun helix(p: DeviceProfile) = p.frames(48, 55) { _, t ->
         val f = Frame.blank(p)
-        val m = p.mid(); val amp = m - 5
+        val m = p.mid(); val amp = m - p.pick(5.0, 2.5)
         for (y in 1 until p.size - 1) {
-            val a = (y / 4.0) * PI - TAU * t
+            val a = (y / p.pick(4.0, 3.0)) * PI - TAU * t
             val x1 = m + amp * sin(a); val x2 = m - amp * sin(a)
             val z1 = cos(a)
             f.dot(x1, y.toDouble(), if (z1 > 0) 255 else 120, 0.5); f.dot(x2, y.toDouble(), if (z1 > 0) 120 else 255, 0.5)
@@ -266,12 +276,12 @@ internal object GenSim {
     fun snow(p: DeviceProfile): Animation {
         val rnd = Random(17)
         val n = p.size
-        val flakes = List(30) { doubleArrayOf(rnd.nextDouble() * n, rnd.nextDouble() * (n + 3), 1.0 + rnd.nextInt(2), rnd.nextDouble() * TAU) }
+        val flakes = List(p.pick(30, 14)) { doubleArrayOf(rnd.nextDouble() * n, rnd.nextDouble() * (n + 3), 1.0 + rnd.nextInt(2), rnd.nextDouble() * TAU) }
         return p.frames(60, 70) { _, t ->
             val f = Frame.blank(p)
             for ((x, y0, k, ph) in flakes) {
                 val y = (y0 + t * (n + 3) * k) % (n + 3) - 1
-                f.put((x + 1.2 * sin(TAU * t * k + ph)).roundToInt(), y.roundToInt(), if (k > 1) 255 else 150)
+                f.put((x + p.pick(1.2, 0.8) * sin(TAU * t * k + ph)).roundToInt(), y.roundToInt(), if (k > 1) 255 else 150)
             }
             f
         }
@@ -280,15 +290,16 @@ internal object GenSim {
     fun windowRain(p: DeviceProfile): Animation {
         val rnd = Random(19)
         val n = p.size
-        val drops = List(9) { doubleArrayOf(rnd.nextInt(1, n - 1).toDouble(), rnd.nextDouble() * n, 1.0 + rnd.nextInt(2)) }
-        val still = List(18) { (rnd.nextInt(n)) to (rnd.nextInt(n)) }
+        val drops = List(p.pick(9, 5)) { doubleArrayOf(rnd.nextInt(1, n - 1).toDouble(), rnd.nextDouble() * n, 1.0 + rnd.nextInt(2)) }
+        val still = List(p.pick(18, 8)) { (rnd.nextInt(n)) to (rnd.nextInt(n)) }
+        val trail = p.pick(4, 2)
         return p.frames(60, 60) { _, t ->
             val f = Frame.blank(p)
             for ((x, y) in still) f.put(x, y, 45)
             for ((x, y0, k) in drops) {
                 val y = (y0 + t * n * k) % n
                 f.put(x.toInt(), y.roundToInt(), 255); f.put(x.toInt(), y.roundToInt() - 1, 160)
-                for (c in 2..4) f.put(x.toInt(), y.roundToInt() - c, (110 - c * 22).coerceAtLeast(0))
+                for (c in 2..trail) f.put(x.toInt(), y.roundToInt() - c, (110 - c * 22).coerceAtLeast(0))
             }
             f
         }
@@ -299,10 +310,11 @@ internal object GenSim {
         val bolt = ArrayList<Pair<Int, Int>>()
         var x = p.size / 2
         val branch = ArrayList<Pair<Int, Int>>()
-        for (y in 6 until p.size - 2) {
-            x = (x + rnd.nextInt(-1, 2)).coerceIn(5, p.size - 6)
+        val edge = p.pick(5, 3); val fork = p.pick(12, 6)
+        for (y in p.pick(6, 3) until p.size - p.pick(2, 1)) {
+            x = (x + rnd.nextInt(-1, 2)).coerceIn(edge, p.size - edge - 1)
             bolt += x to y
-            if (y == 12) { var bx = x; for (k in 1..6) { bx += 1; branch += bx to (y + k) } }
+            if (y == fork) { var bx = x; for (k in 1..p.pick(6, 3)) { bx += 1; branch += bx to (y + k) } }
         }
         return p.frames(48, 60) { i, _ ->
             val flash = when (i) { in 14..15 -> 1.0; 16 -> 0.7; in 17..20 -> 0.35; 21, 22 -> 0.15; in 30..31 -> 0.5; else -> 0.0 }
@@ -321,8 +333,9 @@ internal object GenSim {
             val f = Frame.blank(p)
             for ((s, k) in ms) {
                 val head = (s + t * 2 * n * k) % (2.0 * n)
-                val off = (s.toInt() % 9) - 4
-                for (c in 0 until 9) f.put((head - c - n / 2).roundToInt(), (head - c - n / 2).roundToInt() + off, br(1 - c / 9.0))
+                val tail = p.pick(9, 5)
+                val off = (s.toInt() % tail) - tail / 2
+                for (c in 0 until tail) f.put((head - c - n / 2).roundToInt(), (head - c - n / 2).roundToInt() + off, br(1 - c / tail.toDouble()))
             }
             f
         }
@@ -332,16 +345,19 @@ internal object GenSim {
         val f = Frame.blank(p)
         val m = p.mid()
         val sway = 0.7 * noise(i * 0.35, 3.0, 2) - 0.35 + 0.4 * sin(TAU * t * 3)
-        for (y in 4..14) {
-            val k = (y - 4) / 10.0
-            val w = sin(k * PI).pow(0.8) * (2.4 - k * 0.4)
+        // a compact grid gets a flame of rows 1-7 over a wax body of rows 8-11
+        val top = p.pick(4, 1); val bottom = p.pick(14, 7)
+        for (y in top..bottom) {
+            val k = (y - top) / (bottom - top).toDouble()
+            val w = if (p.isCompact) sin(k * PI).pow(0.7) * (2.0 - k * 0.6) else sin(k * PI).pow(0.8) * (2.4 - k * 0.4)
             for (x in floor(m - 4).toInt()..floor(m + 4).toInt()) {
                 val cx = m + sway * (1 - k)
                 val d = abs(x - cx) / w.coerceAtLeast(0.2)
                 if (d <= 1) f.put(x, y, br(1 - d * 0.5 - (1 - k) * 0.1 * 0))
             }
         }
-        for (y in 15..22) for (x in (m - 2).toInt()..(m + 2).toInt()) f.put(x, y, if (x == m.toInt() && y == 15) 255 else 120)
+        val wax = p.pick(2.0, 1.0)
+        for (y in bottom + 1..p.pick(22, 11)) for (x in (m - wax).toInt()..(m + wax).toInt()) f.put(x, y, if (x == m.toInt() && y == bottom + 1) 255 else 120)
         f
     }
 
@@ -354,8 +370,9 @@ internal object GenSim {
         return p.frames(60, 70) { _, t ->
             val f = Frame.blank(p)
             val m = p.mid()
-            for ((o, yy, s) in clouds) {
-                val cx = ((o + t * 1.0) % 1.6 - 0.8) * 2.0 * (m + 7) / 1.0 * 1.0
+            for ((o, yy, s0) in clouds) {
+                val s = s0 * p.pick(1.0, 0.55)
+                val cx = ((o + t * 1.0) % 1.6 - 0.8) * 2.0 * (m + p.pick(7.0, 3.5)) / 1.0 * 1.0
                 val cy = m + yy * m
                 f.disc(m + cx, cy, 3.3 * s, 235); f.disc(m + cx - 3.8 * s, cy + 1.0 * s, 2.4 * s, 200); f.disc(m + cx + 3.8 * s, cy + 1.2 * s, 2.5 * s, 200)
                 f.disc(m + cx + 0.5 * s, cy - 2.0 * s, 2.2 * s, 255)
@@ -366,9 +383,10 @@ internal object GenSim {
 
     fun waves(p: DeviceProfile) = p.frames(48, 55) { _, t ->
         p.cells { x, y ->
-            val a = p.mid() + 3 * sin(TAU * (x / p.size.toDouble() * 1.2 - t))
-            val b = p.mid() + 1 + 2 * sin(TAU * (x / p.size.toDouble() * 2.0 + t) + 1)
-            val crest = max(1 - abs(y - a) / 1.4, 1 - abs(y - b) / 1.4).coerceAtLeast(0.0)
+            val a = p.mid() + p.pick(3.0, 1.8) * sin(TAU * (x / p.size.toDouble() * 1.2 - t))
+            val b = p.mid() + p.pick(1.0, 0.5) + p.pick(2.0, 1.2) * sin(TAU * (x / p.size.toDouble() * 2.0 + t) + 1)
+            val w = p.pick(1.4, 1.0)
+            val crest = max(1 - abs(y - a) / w, 1 - abs(y - b) / w).coerceAtLeast(0.0)
             max(br(crest), if (y > a) 35 else 0)
         }
     }
@@ -377,21 +395,21 @@ internal object GenSim {
         p.field { u, v ->
             val sway = sin(u * 3 + TAU * t) * 0.25 + sin(u * 7 - 2 * TAU * t) * 0.08
             val band = (1 - abs(v + 0.15 + sway) * 2.4).coerceAtLeast(0.0)
-            val curtain = 0.55 + 0.45 * sin(u * 11 + TAU * t * 2 + sin(v * 4) * 2)
+            val curtain = 0.55 + 0.45 * sin(u * p.pick(11.0, 6.0) + TAU * t * 2 + sin(v * 4) * 2)
             band * curtain * (if (v > -0.15 + sway) 0.6 else 1.0)
         }
     }
 
     fun fireflies(p: DeviceProfile): Animation {
         val rnd = Random(9)
-        val ff = List(9) { doubleArrayOf(rnd.nextDouble(-0.7, 0.7), rnd.nextDouble(-0.7, 0.7), rnd.nextInt(1, 3).toDouble(), rnd.nextDouble() * TAU, rnd.nextInt(1, 4).toDouble()) }
+        val ff = List(p.pick(9, 6)) { doubleArrayOf(rnd.nextDouble(-0.7, 0.7), rnd.nextDouble(-0.7, 0.7), rnd.nextInt(1, 3).toDouble(), rnd.nextDouble() * TAU, rnd.nextInt(1, 4).toDouble()) }
         return p.frames(72, 70) { _, t ->
             val f = Frame.blank(p)
             val m = p.mid()
             for ((cx, cy, k, ph, b) in ff) {
                 val x = m + (cx + 0.2 * sin(TAU * t * k + ph)) * m; val y = m + (cy + 0.2 * cos(TAU * t * k + ph * 2)) * m
                 val glow = (0.5 + 0.5 * sin(TAU * t * b + ph)).pow(3.0)
-                f.dot(x, y, br(0.15 + 0.85 * glow), 0.8)
+                f.dot(x, y, br(0.15 + 0.85 * glow), p.pick(0.8, 0.4))
             }
             f
         }
@@ -399,13 +417,13 @@ internal object GenSim {
 
     fun bubbles(p: DeviceProfile): Animation {
         val rnd = Random(33)
-        val bs = List(8) { doubleArrayOf(rnd.nextDouble(-0.7, 0.7), rnd.nextDouble(), 1.0 + rnd.nextInt(2), 0.8 + rnd.nextDouble() * 1.8) }
+        val bs = List(p.pick(8, 5)) { doubleArrayOf(rnd.nextDouble(-0.7, 0.7), rnd.nextDouble(), 1.0 + rnd.nextInt(2), if (p.isCompact) 0.7 + rnd.nextDouble() * 0.8 else 0.8 + rnd.nextDouble() * 1.8) }
         return p.frames(60, 60) { _, t ->
             val f = Frame.blank(p)
             val m = p.mid()
             for ((x0, y0, k, r) in bs) {
                 val rise = (y0 + t * k) % 1.0
-                f.ring(m + x0 * m + sin(TAU * t * k * 2 + y0 * 9) * 1.2, m + m * 1.1 - rise * (m * 2.4), r, 0.5, 230)
+                f.ring(m + x0 * m + sin(TAU * t * k * 2 + y0 * 9) * p.pick(1.2, 0.7), m + m * 1.1 - rise * (m * 2.4), r, p.pick(0.5, 0.35), 230)
             }
             f
         }
@@ -414,12 +432,12 @@ internal object GenSim {
     fun confetti(p: DeviceProfile): Animation {
         val rnd = Random(37)
         val n = p.size
-        val bits = List(36) { doubleArrayOf(rnd.nextDouble() * n, rnd.nextDouble() * (n + 4), 1.0 + rnd.nextInt(2), rnd.nextDouble() * 6, 120.0 + rnd.nextInt(136)) }
+        val bits = List(p.pick(36, 16)) { doubleArrayOf(rnd.nextDouble() * n, rnd.nextDouble() * (n + 4), 1.0 + rnd.nextInt(2), rnd.nextDouble() * 6, 120.0 + rnd.nextInt(136)) }
         return p.frames(60, 55) { i, t ->
             val f = Frame.blank(p)
             for ((x, y0, k, ph, v) in bits) {
                 val y = (y0 + t * (n + 4) * k) % (n + 4) - 2
-                if ((i / 2 + ph.toInt()) % 3 != 0) f.put((x + sin(TAU * t * k + ph) * 1.5).roundToInt(), y.roundToInt(), v.toInt())
+                if ((i / 2 + ph.toInt()) % 3 != 0) f.put((x + sin(TAU * t * k + ph) * p.pick(1.5, 0.9)).roundToInt(), y.roundToInt(), v.toInt())
             }
             f
         }
@@ -440,14 +458,16 @@ internal object GenSim {
 
     fun equalizer(p: DeviceProfile) = p.frames(60, 55) { i, t ->
         val f = Frame.blank(p)
-        val bars = 6
-        val w = (p.size - 2) / bars
+        // a compact grid gets four bars two dots wide (six on Phone (3) would be one dot wide with no gap)
+        val bars = p.pick(6, 4)
+        val w = if (p.isCompact) 3 else (p.size - 2) / bars
+        val floor = 3
         for (b in 0 until bars) {
-            val h = (0.15 + 0.85 * (0.5 * noiseLoop(b * 1.3 + 2, 1.0, t, 1.0, 60) + 0.5 * abs(sin(TAU * (t * (2 + b % 3) + b * 0.17))))) * (p.size - 6)
-            val x0 = 1 + b * w + (p.size - 2 - bars * w) / 2
-            for (x in x0 until x0 + w - 1) for (y in 0 until h.roundToInt()) f.put(x, p.size - 3 - y, if (y >= h.roundToInt() - 1) 255 else 170)
-            val peak = (h + 2).roundToInt()
-            for (x in x0 until x0 + w - 1) f.put(x, p.size - 3 - peak, 255)
+            val h = (0.15 + 0.85 * (0.5 * noiseLoop(b * 1.3 + 2, 1.0, t, 1.0, 60) + 0.5 * abs(sin(TAU * (t * (2 + b % 3) + b * 0.17))))) * (p.size - p.pick(6, 5))
+            val x0 = if (p.isCompact) 1 + b * w else 1 + b * w + (p.size - 2 - bars * w) / 2
+            for (x in x0 until x0 + w - 1) for (y in 0 until h.roundToInt()) f.put(x, p.size - floor - y, if (y >= h.roundToInt() - 1) 255 else 170)
+            val peak = (h + p.pick(2, 1)).roundToInt()
+            for (x in x0 until x0 + w - 1) f.put(x, p.size - floor - peak, 255)
         }
         f
     }
@@ -458,7 +478,7 @@ internal object GenSim {
         for (x in 0 until p.size) {
             val u = x / (p.size - 1.0)
             val amp = 0.5 + 0.5 * sin(TAU * (u - t)) * 0.6
-            val y = p.mid() + (sin(TAU * (u * 2 - t)) * 0.6 + sin(TAU * (u * 5 + t * 2)) * 0.3) * amp * (p.mid() - 3)
+            val y = p.mid() + (sin(TAU * (u * 2 - t)) * 0.6 + sin(TAU * (u * 5 + t * 2)) * 0.3) * amp * (p.mid() - p.pick(3.0, 1.0))
             if (x > 0) f.line(x - 1.0, prevY, x.toDouble(), y, 255) else f.put(x, y.roundToInt(), 255)
             prevY = y
         }
@@ -468,17 +488,18 @@ internal object GenSim {
 
     fun spinner(p: DeviceProfile) = p.frames(36, 40) { i, t ->
         val f = Frame.blank(p)
-        val r = p.mid() - 3
-        for (d in 0 until 3) for (k in 0 until 6) {
-            val a = TAU * (t * (d + 1) - k * 0.03 * (d + 1)) + d * 2.1
-            f.dot(p.mid() + r * cos(a) * (1 - 0.0), p.mid() + r * sin(a), br(1 - k / 6.0), 0.9)
+        val r = p.mid() - p.pick(3.0, 1.2)
+        val tail = p.pick(6, 4)
+        for (d in 0 until 3) for (k in 0 until tail) {
+            val a = TAU * (t * (d + 1) - k * p.pick(0.03, 0.045) * (d + 1)) + d * 2.1
+            f.dot(p.mid() + r * cos(a) * (1 - 0.0), p.mid() + r * sin(a), br(1 - k / tail.toDouble()), p.pick(0.9, 0.4))
         }
         f
     }
 
     // ---- simple pattern effects (small-grid LED matrix libraries scaled up) ----
 
-    fun checkerboard(p: DeviceProfile) = p.frames(24, 90) { i, _ -> p.cells { x, y -> if ((x / 3 + y / 3 + i / 6) % 2 == 0) 255 else 0 } }
+    fun checkerboard(p: DeviceProfile) = p.frames(24, 90) { i, _ -> val sq = p.pick(3, 2); p.cells { x, y -> if ((x / sq + y / sq + i / 6) % 2 == 0) 255 else 0 } }
 
     fun centreExpand(p: DeviceProfile) = p.frames(36, 40) { i, t ->
         val r = t * 2 * (p.size / 2.0)
@@ -504,9 +525,10 @@ internal object GenSim {
         return p.frames(48, 55) { i, t ->
             p.cells { x, y ->
                 val speed = 1 + (x * 7 % 3)
-                val head = ((hash(x, 1, 5) + t * speed) % 1.0) * (n + 8)
+                val len = p.pick(7.0, 4.0)
+                val head = ((hash(x, 1, 5) + t * speed) % 1.0) * (n + len + 1)
                 val d = head - y
-                if (d in 0.0..7.0) br(1 - d / 7.0) else 0
+                if (d in 0.0..len) br(1 - d / len) else 0
             }
         }
     }
@@ -530,10 +552,11 @@ internal object GenSim {
 
     fun loadingBar(p: DeviceProfile) = p.frames(48, 50) { i, t ->
         val f = Frame.blank(p)
-        val w = p.size - 8
+        val left = p.pick(4, 2)
+        val w = p.size - 2 * left
         val fill = if (t < 0.85) t / 0.85 else 1.0
-        for (x in 0 until w) for (y in -1..1) f.put(4 + x, p.mid().toInt() + y, if (x < fill * w) 255 else 40)
-        if (t >= 0.85 && i % 2 == 0) for (x in 0 until w) for (y in -1..1) f.put(4 + x, p.mid().toInt() + y, 120)
+        for (x in 0 until w) for (y in -1..1) f.put(left + x, p.mid().toInt() + y, if (x < fill * w) 255 else 40)
+        if (t >= 0.85 && i % 2 == 0) for (x in 0 until w) for (y in -1..1) f.put(left + x, p.mid().toInt() + y, 120)
         f
     }
 

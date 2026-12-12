@@ -86,11 +86,7 @@ object LiveRing {
      * the library glyph's poster (an animated glyph's first frame may be blank), fitted. Null when unknown.
      */
     fun icon(p: DeviceProfile, id: String?): Frame? {
-        RING_ICONS[id]?.let { rows ->
-            // the drawings are made for Phone (3)'s ring; a compact matrix gets them redrawn at its size
-            if (p.isCompact) return fit(p, com.dotforge.device.Resample.adapt(draw(DeviceProfile.Phone3, rows), p))
-            return fit(p, draw(p, rows))
-        }
+        ringRows(p, id)?.let { rows -> return fit(p, draw(p, rows)) }
         return com.dotforge.device.GlyphLibrary.get(id)?.animation(p)?.let(com.dotforge.device.Posters::of)?.let { fit(p, it) }
     }
 
@@ -99,7 +95,7 @@ object LiveRing {
 
     /** True when the ring drawing [id] shows every one of its dots (it fits at 1:1, not shrunk). */
     fun fullSize(p: DeviceProfile, id: String): Boolean {
-        val rows = RING_ICONS[id] ?: return false
+        val rows = ringRows(p, id) ?: return false
         val dots = rows.sumOf { r -> r.count { it != '.' } }
         return icon(p, id)?.pixels?.count { it > 0 } == dots
     }
@@ -154,6 +150,105 @@ object LiveRing {
         }
         return if (!lost && clearOfRing(p, moved)) moved else shrink(p, icon)
     }
+
+    /** The drawing of [id] for [p]'s ring: a compact matrix has its own, smaller set. */
+    private fun ringRows(p: DeviceProfile, id: String?): List<String>? = if (p.isCompact) SMALL_RING_ICONS[id] else RING_ICONS[id]
+
+    /**
+     * The same drawings for a compact matrix's ring (13 x 13): the room clear of its ring is about 7 dots across
+     * (9 through the middle rows), so each is redrawn there by hand rather than shrunk.
+     */
+    private val SMALL_RING_ICONS: Map<String, List<String>> = mapOf(
+        "g-scooter" to listOf(
+            "...###..#....",
+            "...#o#...#...",
+            "...###...#...",
+            "...#######...",
+            "..#########..",
+            "...##...##...",
+            "...##...##...",
+        ),
+        "g-bike-taxi" to listOf(
+            ".....##......",
+            ".....###.....",
+            "......####...",
+            ".....##..#...",
+            "...#####.#...",
+            "..########...",
+            "...##...##...",
+            "...##...##...",
+        ),
+        "g-auto" to listOf(
+            "...#######...",
+            "...#..#..#...",
+            "..#...#...#..",
+            "..#########..",
+            "..#########..",
+            "...##...##...",
+            "...##...##...",
+        ),
+        "g-apple" to listOf(
+            "......#o.....",
+            "...###.###...",
+            "...#######...",
+            "...#######...",
+            "...#######...",
+            "...#######...",
+            "....#####....",
+            "....##.##....",
+        ),
+        "g-food-bag" to listOf(
+            ".....###.....",
+            "....#...#....",
+            "...#######...",
+            "...#ooooo#...",
+            "...#ooooo#...",
+            "...#ooooo#...",
+            "...#ooooo#...",
+            "...#######...",
+        ),
+        "ride-pickup" to listOf(
+            ".......###...",
+            ".......#.#...",
+            ".......###...",
+            "...###..#....",
+            "..#####.#....",
+            "...#.#.......",
+        ),
+        "ride-trip" to listOf(
+            "......###....",
+            "..#..#.#.#...",
+            "..#.#######..",
+            "....#######..",
+            ".....#...#...",
+        ),
+        "g-parcel-done" to listOf(
+            "...#######...",
+            "...#....##...",
+            "...#...#.#...",
+            "...##.#..#...",
+            "...#.#...#...",
+            "...#.....#...",
+            "...#######...",
+        ),
+        "g-finish-flag" to listOf(
+            "...##+#+#+...",
+            "...#+#+#+#...",
+            "...##+#+#+...",
+            "...#+#+#+#...",
+            "...#.........",
+            "...#.........",
+            "...#.........",
+        ),
+        "download" to listOf(
+            "......#......",
+            "......#......",
+            "....#####....",
+            ".....###.....",
+            "..#...#...#..",
+            "...#######...",
+        ),
+    )
 
     /** Ring-size drawings: at most 18 dots wide and 13 high, so they sit inside the ring at 1:1 (tests check). */
     private val RING_ICONS: Map<String, List<String>> = mapOf(

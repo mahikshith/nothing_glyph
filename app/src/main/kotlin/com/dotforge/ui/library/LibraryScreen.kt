@@ -284,7 +284,10 @@ fun LibraryBrowser(
 ) {
     val snacks = rememberSnacks()
     val haptics = rememberHaptics()
-    val categories = remember { Categories.all.filter { c -> c != Categories.Featured && AnimationLibrary.items(c).any(filter) } }
+    // pieces that don't read on the phone being shown (e.g. busy sprites on the 13x13 Phone (4a) Pro) are left out
+    val shownOn = com.dotforge.ui.design.rememberPreviewProfile()
+    val keep: (LibraryItem) -> Boolean = remember(filter, shownOn) { { item -> item.availableOn(shownOn) && filter(item) } }
+    val categories = remember(shownOn) { Categories.all.filter { c -> c != Categories.Featured && AnimationLibrary.items(c).any(keep) } }
     val favourites = LibraryPrefs.favourites.toList()
     val recent = LibraryPrefs.recent.toList()
     val chip = state.chip
@@ -296,13 +299,13 @@ fun LibraryBrowser(
         if (query.isNotEmpty() && state.chip == LibraryBrowserState.FEATURED) { state.chip = LibraryBrowserState.ALL; autoAll = true }
         else if (query.isEmpty() && autoAll) { if (state.chip == LibraryBrowserState.ALL) state.chip = LibraryBrowserState.FEATURED; autoAll = false }
     }
-    val cells: List<Cell> = remember(chip, query, favourites, recent) {
+    val cells: List<Cell> = remember(chip, query, favourites, recent, keep) {
         val base = when {
             chip == LibraryBrowserState.ALL || (chip == LibraryBrowserState.FEATURED && query.isNotEmpty()) -> allInOrder
             chip == LibraryBrowserState.FAVOURITES -> favourites.mapNotNull(AnimationLibrary::item)
             chip == LibraryBrowserState.RECENT -> recent.mapNotNull(AnimationLibrary::item)
             else -> AnimationLibrary.items(Categories.byId(chip))
-        }.filter(filter)
+        }.filter(keep)
         val list = if (query.isEmpty()) base else base.toSet().let { inScope -> AnimationLibrary.search(query).filter { it in inScope } }
         if (list.isEmpty()) return@remember emptyList()
         // the count follows the filter; the long-press tip shows until the first favourite
@@ -391,7 +394,7 @@ fun LibraryBrowser(
             }
         }
     }
-    if (choosing) CategoriesSheet(categories, filter, chip, onDismiss = { choosing = false }) { c -> choosing = false; state.chip = c.id }
+    if (choosing) CategoriesSheet(categories, keep, chip, onDismiss = { choosing = false }) { c -> choosing = false; state.chip = c.id }
 }
 
 /** The search field: one line, 48 dp, with a clear button while there is text. */

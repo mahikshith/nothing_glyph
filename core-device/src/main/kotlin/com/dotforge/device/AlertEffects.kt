@@ -39,8 +39,8 @@ object AlertEffects {
         val frames = (0 until SWING_FRAMES).map { i ->
             val angle = 0.42 * sin(2 * PI * i / SWING_FRAMES)
             val f = if (profile.isCompact) {
-                // the bell's clapper and loop are thinner than a compact matrix's dots: drawn on Phone (3), redrawn here
-                Resample.adapt(bellFrame(DeviceProfile.Phone3, angle), profile)
+                // the bell's clapper and loop are thinner than a compact matrix's dots: hand-drawn at 13 x 13 instead
+                smallBellFrame(profile, angle)
             } else {
                 bellFrame(profile, angle)
             }
@@ -50,6 +50,33 @@ object AlertEffects {
         }
         val still = frames.first().frame.copy().also { f -> ring.forEach { f.pixels[it] = 0 } }
         return Animation(profile, frames + AnimFrame(still, 600))
+    }
+
+    // The compact bell, upright and at two tilts (the bottom swung left), inside the ring the sweep runs on.
+    // A knob, a dome with straight sides, a wide lip and the clapper: rows 2..10 of a 13 x 13 matrix; the
+    // other side is the mirror image.
+    private val SMALL_BELL = listOf(
+        listOf("......#......", ".....###.....", "....#####....", "....#####....", "....#####....", "....#####....", "..#########..", ".............", "......#......"),
+        listOf("......#......", ".....###.....", "....#####....", "....#####....", "...#####.....", "...#####.....", ".#########...", ".............", ".....#......."),
+        listOf("......#......", ".....###.....", "....#####....", "...#####.....", "...#####.....", "..#####......", ".########....", ".............", "...#........."),
+    )
+
+    private fun smallBellFrame(profile: DeviceProfile, angle: Double): Frame {
+        val f = Frame.blank(profile)
+        val tilt = abs(angle)
+        val rows = SMALL_BELL[if (tilt < 0.12) 0 else if (tilt < 0.3) 1 else 2]
+        val w = rows[0].length
+        val x0 = (profile.size - w) / 2
+        val y0 = (profile.size - 13) / 2 + 2
+        for ((ry, row) in rows.withIndex()) for ((rx, ch) in row.withIndex()) {
+            if (ch != '#') continue
+            val x = x0 + if (angle < 0) w - 1 - rx else rx
+            val y = y0 + ry
+            if (x in 0 until profile.size && y in 0 until profile.size) f[x, y] = 255
+        }
+        // keep the ring free for the sweep, whatever the matrix
+        for (cell in profile.ring) f.pixels[cell] = 0
+        return f
     }
 
     private fun bellFrame(profile: DeviceProfile, angle: Double): Frame {

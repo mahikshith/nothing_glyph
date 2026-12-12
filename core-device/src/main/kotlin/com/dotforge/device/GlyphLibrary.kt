@@ -27,9 +27,10 @@ object GlyphLibrary {
     }
 
     private fun shape(p: DeviceProfile, s: Shape): Frame {
-        // strokes are about a dot wide on Phone (3) and would break up if tested at a compact matrix's dot
-        // centres: they are drawn on Phone (3) and redrawn at the smaller size
-        if (p.isCompact) return Resample.adapt(shape(DeviceProfile.Phone3, s), p)
+        // strokes are about a dot wide on Phone (3) and would break up if tested only at a compact matrix's dot
+        // centres: there each dot is tested at a grid of points across its square and lights when enough of them
+        // fall inside, so a stroke never drops below one dot and a ring stays closed
+        if (p.isCompact) return coverage(p, s)
         val c = (p.size - 1) / 2.0
         val out = IntArray(p.cellCount)
         for (cell in p.ledCells) {
@@ -40,7 +41,178 @@ object GlyphLibrary {
         return Frame(p, out)
     }
 
-    private fun still(id: String, name: String, s: Shape) = Glyph(id, name, false) { p -> Animation.single(shape(p, s)) }
+    private const val SUB = 5
+    private const val COVER = 0.3
+
+    private fun coverage(p: DeviceProfile, s: Shape): Frame {
+        val c = (p.size - 1) / 2.0
+        val out = IntArray(p.cellCount)
+        for (cell in p.ledCells) {
+            var hits = 0
+            for (sy in 0 until SUB) for (sx in 0 until SUB) {
+                val u = (cell % p.size - 0.5 + (sx + 0.5) / SUB - c) / c
+                val v = (cell / p.size - 0.5 + (sy + 0.5) / SUB - c) / c
+                if (s(u, v)) hits++
+            }
+            if (hits >= COVER * SUB * SUB) out[cell] = 255
+        }
+        return Frame(p, out)
+    }
+
+    /**
+     * Hand-drawn 13 x 13 pictures for the glyphs whose fine detail (faces, nested rings, arcs, a bell's flare)
+     * doesn't survive being sampled at a compact matrix's dots. '#' lights; rows match the matrix.
+     */
+    private val SMALL_ART: Map<String, List<String>> = mapOf(
+        "bell" to listOf(
+            ".............",
+            "......#......",
+            ".....###.....",
+            "....#####....",
+            "...#######...",
+            "...#######...",
+            "...#######...",
+            "...#######...",
+            ".###########.",
+            ".............",
+            ".....###.....",
+            ".............",
+            ".............",
+        ),
+        "smile" to listOf(
+            "....#####....",
+            "..##.....##..",
+            ".#.........#.",
+            ".#..#...#..#.",
+            "#...#...#...#",
+            "#...........#",
+            "#...........#",
+            "#..#.....#..#",
+            "#...#...#...#",
+            ".#...###...#.",
+            ".#.........#.",
+            "..##.....##..",
+            "....#####....",
+        ),
+        "sad" to listOf(
+            "....#####....",
+            "..##.....##..",
+            ".#.........#.",
+            ".#..#...#..#.",
+            "#...#...#...#",
+            "#...........#",
+            "#...........#",
+            "#....###....#",
+            "#...#...#...#",
+            ".#.#.....#.#.",
+            ".#.........#.",
+            "..##.....##..",
+            "....#####....",
+        ),
+        "rings" to listOf(
+            "....#####....",
+            "..##.....##..",
+            ".#...###...#.",
+            ".#..#...#..#.",
+            "#..#.....#..#",
+            "#..#..#..#..#",
+            "#..#.###.#..#",
+            "#..#..#..#..#",
+            "#..#.....#..#",
+            ".#..#...#..#.",
+            ".#...###...#.",
+            "..##.....##..",
+            "....#####....",
+        ),
+        "question" to listOf(
+            ".............",
+            "....#####....",
+            "...##...##...",
+            "...##...##...",
+            "........##...",
+            ".......##....",
+            "......##.....",
+            ".....##......",
+            ".....##......",
+            ".............",
+            ".....##......",
+            ".....##......",
+            ".............",
+        ),
+        "info" to listOf(
+            "....#####....",
+            "..##.....##..",
+            ".#.........#.",
+            ".#....#....#.",
+            "#...........#",
+            "#.....#.....#",
+            "#.....#.....#",
+            "#.....#.....#",
+            "#.....#.....#",
+            ".#....#....#.",
+            ".#.........#.",
+            "..##.....##..",
+            "....#####....",
+        ),
+        "wifi" to listOf(
+            ".............",
+            ".............",
+            "...#######...",
+            ".##.......##.",
+            "#...#####...#",
+            "..##.....##..",
+            ".....###.....",
+            "....#...#....",
+            ".............",
+            ".....###.....",
+            "......#......",
+            ".............",
+            ".............",
+        ),
+        "chat-dots" to listOf(
+            ".............",
+            "...#######...",
+            "..#.......#..",
+            ".#.........#.",
+            ".#.........#.",
+            ".#.#..#..#.#.",
+            ".#.........#.",
+            "..#.......#..",
+            "..#.######...",
+            ".##..........",
+            ".#...........",
+            ".............",
+            ".............",
+        ),
+        "alarm" to listOf(
+            ".............",
+            "..##.....##..",
+            ".###.###.###.",
+            ".##.#...#.##.",
+            "...#..#..#...",
+            "..#...#...#..",
+            "..#...#...#..",
+            "..#...##..#..",
+            "..#.......#..",
+            "...#.....#...",
+            "....#####....",
+            "...#.....#...",
+            ".............",
+        ),
+    )
+
+    private fun smallArt(p: DeviceProfile, rows: List<String>): Frame {
+        val f = Frame.blank(p)
+        val ox = (p.size - rows[0].length) / 2
+        val oy = (p.size - rows.size) / 2
+        for ((y, row) in rows.withIndex()) for ((x, ch) in row.withIndex()) if (ch == '#') f[ox + x, oy + y] = 255
+        return f
+    }
+
+    private fun still(id: String, name: String, s: Shape) = Glyph(id, name, false) { p ->
+        val art = if (p.isCompact) SMALL_ART[id] else null
+        Animation.single(if (art != null) smallArt(p, art) else shape(p, s))
+    }
 
     // ---- shape helpers ----
     private fun dist(u: Double, v: Double, x: Double, y: Double) = hypot(u - x, v - y)
