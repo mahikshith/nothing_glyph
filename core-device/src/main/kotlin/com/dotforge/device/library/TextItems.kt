@@ -289,12 +289,38 @@ internal object TextItems {
      * words sit below the picture, so nothing is cut out of it.
      */
     fun layersFor(p: DeviceProfile, glyph: String, words: String, effect: BackgroundEffect): Layers {
-        val picture = GlyphArt.shrink(GlyphArt.still(glyph, p), p, top = PICTURE_ROWS.first, bottom = PICTURE_ROWS.last)
         val name = GlyphArt.entry(glyph)?.name ?: glyph
         val parts = words.split('/')
+        if (p.isCompact) return compactLayers(p, glyph, name, parts, effect)
+        val picture = GlyphArt.shrink(GlyphArt.still(glyph, p), p, top = PICTURE_ROWS.first, bottom = PICTURE_ROWS.last)
         val font = wordFont(parts)
         val spec = if (parts.size == 1) {
             TextSpec(text = words, font = font, style = FIT, band = TextBand.BOTTOM)
+        } else {
+            TextSpec(text = parts.joinToString(" "), font = font, style = WORDS, band = TextBand.BOTTOM, pauseMs = 900)
+        }
+        return Layers(
+            background = BackgroundLayer(Animation.single(picture, 1000).toMuseumJson(), name, if (effect == BackgroundEffect.BLINK) BackgroundEffect.BREATHE else effect),
+            text = TextLayer(spec),
+            behind = BehindText.CLEAR,
+        )
+    }
+
+    /** Phone (3) rows the glyph is shrunk into for a compact matrix: rows 1-5 there, above the bottom band's words. */
+    private val COMPACT_PICTURE_ROWS = 2..10
+
+    /**
+     * The glyph + text layout on a compact matrix: the glyph shrunk on Phone (3) and redrawn into the top rows, the
+     * words in Small in the bottom band (rows 6-10). A word that fits holds still; a longer one slides through.
+     */
+    private fun compactLayers(p: DeviceProfile, glyph: String, name: String, parts: List<String>, effect: BackgroundEffect): Layers {
+        val phone3 = DeviceProfile.Phone3
+        val shrunk = GlyphArt.shrink(GlyphArt.still(glyph, phone3), phone3, COMPACT_PICTURE_ROWS.first, COMPACT_PICTURE_ROWS.last, maxWidth = 18)
+        val picture = com.dotforge.device.Resample.adapt(shrunk, p)
+        val font = DotFont.SMALL
+        val room = p.size - 4
+        val spec = if (parts.size == 1 && DotFonts.width(font, parts[0]) <= room) {
+            TextSpec(text = parts[0], font = font, style = FIT, band = TextBand.BOTTOM)
         } else {
             TextSpec(text = parts.joinToString(" "), font = font, style = WORDS, band = TextBand.BOTTOM, pauseMs = 900)
         }

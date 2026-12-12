@@ -27,6 +27,9 @@ object GlyphLibrary {
     }
 
     private fun shape(p: DeviceProfile, s: Shape): Frame {
+        // strokes are about a dot wide on Phone (3) and would break up if tested at a compact matrix's dot
+        // centres: they are drawn on Phone (3) and redrawn at the smaller size
+        if (p.isCompact) return Resample.adapt(shape(DeviceProfile.Phone3, s), p)
         val c = (p.size - 1) / 2.0
         val out = IntArray(p.cellCount)
         for (cell in p.ledCells) {
@@ -101,7 +104,8 @@ object GlyphLibrary {
 
     private fun digit(d: Char) = Glyph("digit-$d", d.toString(), false) { p ->
         val f = Frame.blank(p)
-        val scale = 4
+        // 4x fills Phone (3); a compact matrix takes 2x (6 x 10)
+        val scale = if (p.isCompact) 2 else 4
         BigDigits.draw(f, d.toString(), (p.size - BigDigits.width("0", scale)) / 2, (p.size - BigDigits.GLYPH_HEIGHT * scale) / 2, scale)
         Animation.single(f)
     }

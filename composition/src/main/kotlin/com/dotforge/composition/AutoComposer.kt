@@ -16,7 +16,7 @@ enum class ComposeStyle(val label: String, val hint: String) {
 }
 
 /**
- * Turns an [AudioAnalysis] into Phone (3) matrix rows (cellCount values 0-4095, 60 fps). Every cell follows
+ * Turns an [AudioAnalysis] into matrix rows for [DeviceProfile] (Phone (3) by default) (cellCount values 0-4095, 60 fps). Every cell follows
  * an attack/decay envelope, so lights rise fast and fall smoothly. Cells without an LED stay 0. The same input,
  * style, settings and [seed] always give the same rows.
  *
@@ -70,7 +70,7 @@ object AutoComposer {
                     val hit = max(a.onset[i], a.bassOnset[i])
                     if (hit > 0f) ripples += floatArrayOf(0f, 0.4f + 0.6f * hit)
                     val glow = a.bass(i) * 0.35f
-                    for (cell in g.leds) if (g.radius[cell] < 2.5f) target[cell] = glow
+                    for (cell in g.leds) if (g.radius[cell] < g.glowR) target[cell] = glow
                     val iter = ripples.iterator()
                     while (iter.hasNext()) {
                         val r = iter.next()
@@ -88,6 +88,8 @@ object AutoComposer {
                     val hit = max(a.highOnset[i], a.onset[i] * 0.6f)
                     var count = (a.treble(i) * 2.5f).toInt()
                     if (hit > 0f) count += 6 + (hit * 30).toInt()
+                    // a smaller matrix gets fewer dots, so a hit sparkles instead of filling it
+                    if (g.compact) count = kotlin.math.round(count * g.leds.size / PHONE3_LEDS.toFloat()).toInt().coerceAtLeast(minOf(count, 1))
                     repeat(count) {
                         val cell = g.leds[random.nextInt(g.leds.size)]
                         target[cell] = max(target[cell], 0.5f + 0.5f * random.nextFloat())
@@ -106,11 +108,18 @@ object AutoComposer {
         return out
     }
 
+    /** LEDs on the Phone (3) matrix, which the sparkle counts were tuned for. */
+    private const val PHONE3_LEDS = 489
+
     private class Geometry(p: DeviceProfile) {
         val size = p.size
         val centre = (p.size - 1) / 2
         val leds: IntArray = p.ledCells
         val maxR = sqrt(p.radiusSquared.toFloat())
+        val compact = p.isCompact
+
+        /** How far the bass glow reaches from the centre in [ComposeStyle.RIPPLE]. */
+        val glowR = if (compact) 1.5f else 2.5f
         val radius = FloatArray(p.cellCount) { cell ->
             val dx = cell % p.size - centre
             val dy = cell / p.size - centre

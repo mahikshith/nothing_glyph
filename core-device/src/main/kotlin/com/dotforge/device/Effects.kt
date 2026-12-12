@@ -12,6 +12,8 @@ object Effects {
     /** Lines of [BigDigits] centred on the matrix, one row gap between lines. */
     fun centredDigits(profile: DeviceProfile, lines: List<String>, scale: Int = BIG_SCALE): Frame {
         val f = Frame.blank(profile)
+        @Suppress("NAME_SHADOWING")
+        val scale = if (profile.isCompact) digitScale(profile, lines, scale) else scale
         val lineH = BigDigits.GLYPH_HEIGHT * scale
         val gap = (scale / 2).coerceAtLeast(1)
         val totalH = lines.size * lineH + (lines.size - 1) * gap
@@ -22,6 +24,27 @@ object Effects {
         }
         return f
     }
+
+    /**
+     * The largest scale up to [wanted] at which [lines] of [BigDigits] fit a compact matrix (two lines of 1x digits
+     * fill the 4a Pro's 13 rows), never below 1.
+     */
+    internal fun digitScale(profile: DeviceProfile, lines: List<String>, wanted: Int): Int {
+        var s = wanted
+        while (s > 1) {
+            val h = lines.size * BigDigits.GLYPH_HEIGHT * s + (lines.size - 1) * (s / 2).coerceAtLeast(1)
+            if (h <= profile.size - 2 && lines.all { BigDigits.width(it, s) <= profile.size - 2 }) break
+            s--
+        }
+        return s
+    }
+
+    /** A comet's [tail] drawn for Phone (3)'s ring, shortened on a compact matrix's shorter ring. */
+    internal fun ringTail(profile: DeviceProfile, tail: Int): Int =
+        if (!profile.isCompact) tail else kotlin.math.round(tail * profile.ring.size / PHONE3_RING.toDouble()).toInt().coerceIn(minOf(2, tail), maxOf(0, tail))
+
+    /** Cells on Phone (3)'s outer ring, the length ring animations were tuned for. */
+    internal const val PHONE3_RING = 68
 
     /** Two-line clock "HH" over "MM" (also used for "dd" over "MM"). */
     fun clock(profile: DeviceProfile, top: Int, bottom: Int): Frame =
@@ -41,6 +64,8 @@ object Effects {
         val ring = profile.ring
         val n = ring.size
         val h = Math.floorMod(head, n)
+        @Suppress("NAME_SHADOWING")
+        val tail = ringTail(profile, tail)
         for (t in 0 until tail) f.pixels[ring[Math.floorMod(h - t, n)]] = 255 * (tail - t) / tail
         return f
     }
@@ -65,7 +90,9 @@ object Effects {
     /** A single character of the 5x5 font at 3x, centred (sender / app initial). */
     fun letter(profile: DeviceProfile, ch: Char): Frame {
         val text = ch.uppercaseChar().toString()
-        return Frame.of(profile, DotText.centered(profile.size, text, scale = 3))
+        // 3x on Phone (3); a compact matrix takes the largest scale that keeps a dot clear of the edge
+        val scale = if (!profile.isCompact) 3 else (3 downTo 1).first { s -> s == 1 || maxOf(DotText.width(text, s), DotText.height(s)) <= profile.size - 3 }
+        return Frame.of(profile, DotText.centered(profile.size, text, scale = scale))
     }
 
     // ---- animations -------------------------------------------------------------------------
@@ -113,7 +140,8 @@ object Effects {
     /** [text] scrolling right to left through the middle of the matrix with the 5x5 font at 2x. */
     fun marquee(profile: DeviceProfile, text: String, stepMs: Int = 60): Animation {
         val t = text.uppercase()
-        val scale = 2
+        // a compact matrix scrolls the 5x5 font at 1x: at 2x the letters would run into the round edge
+        val scale = if (profile.isCompact) 1 else 2
         return Animation(profile, (0..DotText.scrollLength(profile.size, t, scale)).map { offset ->
             AnimFrame(Frame.of(profile, DotText.scrollFrame(profile.size, t, offset, scale = scale)), stepMs)
         })
@@ -123,7 +151,8 @@ object Effects {
     fun progress(profile: DeviceProfile, fraction: Float): Animation {
         val base = ring(profile, fraction)
         val pct = (fraction * 100).roundToInt().coerceIn(0, 100).toString()
-        if (BigDigits.width(pct, BIG_SCALE) < profile.size - 4) base.overlay(centredDigits(profile, listOf(pct)), 200)
+        val scale = if (profile.isCompact) 1 else BIG_SCALE
+        if (BigDigits.width(pct, scale) < profile.size - 4) base.overlay(centredDigits(profile, listOf(pct), scale), 200)
         return Animation.single(base, 1000)
     }
 
@@ -189,8 +218,14 @@ object Effects {
         val n = profile.size
         val c = (n - 1) / 2
         val f = Frame.blank(profile)
-        for (y in n / 4..c + 2) for (x in c - 1..c + 1) f[x, y] = 255
-        for (y in c + 5..c + 7) for (x in c - 1..c + 1) f[x, y] = 255
+        if (profile.isCompact) {
+            // the same mark, shorter: the bar and the dot both stay inside the ring
+            for (y in n / 4..c + 1) for (x in c - 1..c + 1) f[x, y] = 255
+            for (y in c + 3..c + 4) for (x in c - 1..c + 1) f[x, y] = 255
+        } else {
+            for (y in n / 4..c + 2) for (x in c - 1..c + 1) f[x, y] = 255
+            for (y in c + 5..c + 7) for (x in c - 1..c + 1) f[x, y] = 255
+        }
         val on = withRing(profile, f, 160)
         val off = Frame.blank(profile)
         return Animation(profile, (0 until 3).flatMap { listOf(AnimFrame(on, 220), AnimFrame(off, 160)) } + AnimFrame(off, 500))

@@ -105,6 +105,7 @@ object TimerFaces {
 
     /** [text] ("4:12") in the small 3x5 font, centred; [value] its brightness. */
     fun small(p: DeviceProfile, text: String, value: Int = 255, dy: Int = 0): Frame {
+        if (p.isCompact) return compactSmall(p, text, value, dy)
         val f = Frame.blank(p)
         var x = (p.size - smallWidth(text)) / 2
         val y = (p.size - BigDigits.GLYPH_HEIGHT) / 2 + dy
@@ -117,6 +118,38 @@ object TimerFaces {
                 BigDigits.draw(f, ch.toString(), x, y, 1, value)
                 x += BigDigits.GLYPH_WIDTH + 1
             }
+        }
+        return f
+    }
+
+    /**
+     * [small] on a compact matrix: the colon takes the dot between two digits ("4:12" is 11 dots wide); a reading
+     * still too wide for the space inside the ring ("12:30", "1h02") goes on two lines, minutes over seconds.
+     */
+    private fun compactSmall(p: DeviceProfile, text: String, value: Int, dy: Int): Frame {
+        val f = Frame.blank(p)
+        val digitsW = text.count { it != ':' }.let { if (it == 0) 0 else it * BigDigits.GLYPH_WIDTH + (it - 1) }
+        if (digitsW <= p.size - 2) {
+            var x = (p.size - digitsW) / 2
+            val y = (p.size - BigDigits.GLYPH_HEIGHT) / 2 + dy
+            for (ch in text) {
+                if (ch == ':') {
+                    f[x - 1, y + 1] = value
+                    f[x - 1, y + 3] = value
+                } else {
+                    BigDigits.draw(f, ch.toString(), x, y, 1, value)
+                    x += BigDigits.GLYPH_WIDTH + 1
+                }
+            }
+            return f
+        }
+        val cut = text.indexOf(':').takeIf { it > 0 } ?: (text.indexOf('h').takeIf { it > 0 }?.plus(1)) ?: (text.length / 2)
+        val lines = listOf(text.substring(0, cut), text.substring(cut).removePrefix(":")).filter { it.isNotEmpty() }
+        val h = BigDigits.GLYPH_HEIGHT
+        var y = (p.size - (lines.size * h + lines.size - 1)) / 2 + dy
+        for (line in lines) {
+            BigDigits.draw(f, line, (p.size - BigDigits.width(line, 1)) / 2, y, 1, value)
+            y += h + 1
         }
         return f
     }
@@ -317,7 +350,10 @@ object TimerFaces {
         val f = Frame.blank(p)
         val n = GRID * GRID
         val lit = dotsLit(fraction)
-        val pitch = 4
+        // a compact matrix has room for single dots two apart; Phone (3) draws small plus signs four apart
+        val compact = p.isCompact
+        val pitch = if (compact) 2 else 4
+        val shape = if (compact) listOf(0 to 0) else PLUS
         val first = (p.size - 1) / 2 - pitch * (GRID - 1) / 2
         fun centre(i: Int) = (first + (i % GRID) * pitch) to (first + (i / GRID) * pitch)
         for (i in 0 until n) {
@@ -327,13 +363,13 @@ object TimerFaces {
                 i < lit -> 255
                 else -> 26
             }
-            for ((dx, dy) in PLUS) f[cx + dx, cy + dy] = level
+            for ((dx, dy) in shape) f[cx + dx, cy + dy] = level
         }
         if (sparkle != null && lit < n) {
             val (cx, cy) = centre(lit)
             val step = (sparkle.coerceIn(0f, 0.999f) * 4).toInt()
-            if (step == 0) for ((dx, dy) in PLUS) f[cx + dx, cy + dy] = 255
-            if (step < 3) {
+            if (step == 0) for ((dx, dy) in shape) f[cx + dx, cy + dy] = 255
+            if (step < (if (compact) 1 else 3)) {
                 val d = step + 1
                 val v = listOf(255, 190, 110)[step]
                 for ((sx, sy) in listOf(-1 to -1, 1 to -1, -1 to 1, 1 to 1)) {
@@ -353,13 +389,18 @@ object TimerFaces {
     fun hourglass(p: DeviceProfile, fraction: Float, sub: Float): Frame {
         val f = Frame.blank(p)
         val c = c(p).toInt()
-        val half = 8 // rows from the neck to a bulb's end
+        // Phone (3)'s glass, or the same shape at half size on a compact matrix
+        val compact = p.isCompact
+        val half = if (compact) 4 else 8 // rows from the neck to a bulb's end
+        val widest = if (compact) 3 else 6
+        val plate = if (compact) 4 else 7
+        val post = if (compact) 5 else 8
         val top = c - half
         val bottom = c + half
-        fun width(y: Int) = (abs(y - c) * 6 / half).coerceAtLeast(1)
+        fun width(y: Int) = (abs(y - c) * widest / half).coerceAtLeast(1)
         // the stand: a plate above and below, and a post each side
-        for (x in c - 7..c + 7) { f[x, top - 1] = 190; f[x, bottom + 1] = 190 }
-        for (y in top..bottom) { f[c - 8, y] = 60; f[c + 8, y] = 60 }
+        for (x in c - plate..c + plate) { f[x, top - 1] = 190; f[x, bottom + 1] = 190 }
+        for (y in top..bottom) { f[c - post, y] = 60; f[c + post, y] = 60 }
         val inside = ArrayList<Pair<Int, Int>>()
         for (y in top..bottom) {
             val w = width(y)
@@ -416,8 +457,9 @@ object TimerFaces {
      */
     fun lastSeconds(p: DeviceProfile, leftMs: Long, brightness: Float = 1f): Animation {
         val s = ceil(leftMs / 1000.0).toLong().coerceIn(0, 10).toInt()
-        val full = if (s >= 10) 2 else 3
-        val numberSmall = Effects.centredDigits(p, listOf("$s"), scale = full - 1)
+        // a compact matrix fits one digit at 2x, "10" only at 1x
+        val full = if (p.isCompact) (if (s >= 10) 1 else 2) else if (s >= 10) 2 else 3
+        val numberSmall = Effects.centredDigits(p, listOf("$s"), scale = (full - 1).coerceAtLeast(1))
         val numberFull = Effects.centredDigits(p, listOf("$s"), scale = full)
         val frames = ArrayList<AnimFrame>()
         for (step in 0 until STEPS) {
@@ -477,7 +519,12 @@ object TimerFaces {
             frames += AnimFrame(f.dim(brightness), 60)
         }
         // 3: fireworks: five shells burst in turn, ten sparks each flying out with a trail, then falling
-        val shells = listOf(Triple(c - 5, c - 4, 0), Triple(c + 5, c - 3, 2), Triple(c - 1, c + 4, 4), Triple(c + 4, c + 5, 6), Triple(c - 6, c + 3, 8))
+        val compact = p.isCompact
+        val shells = if (compact) {
+            listOf(Triple(c - 3, c - 2, 0), Triple(c + 3, c - 2, 2), Triple(c - 1, c + 2, 4), Triple(c + 2, c + 3, 6), Triple(c - 3, c + 2, 8))
+        } else {
+            listOf(Triple(c - 5, c - 4, 0), Triple(c + 5, c - 3, 2), Triple(c - 1, c + 4, 4), Triple(c + 4, c + 5, 6), Triple(c - 6, c + 3, 8))
+        }
         val sparks = 10
         for (t in 0 until 15) {
             val f = Frame.blank(p)
@@ -488,12 +535,13 @@ object TimerFaces {
                     for ((dx, dy) in PLUS) f[sx.roundToInt() + dx, sy.roundToInt() + dy] = 255
                     continue
                 }
-                val r = age * 1.5
+                val r = if (compact) age * 0.8 else age * 1.5
                 val v = listOf(255, 255, 230, 180, 120, 70)[(age - 1).coerceAtMost(5)]
-                val fall = (age - 2).coerceAtLeast(0) * 0.7
+                val fall = (age - 2).coerceAtLeast(0) * if (compact) 0.35 else 0.7
                 for (k in 0 until sparks) {
                     val a = k * 2 * PI / sparks + start
-                    for ((back, level) in listOf(0.0 to v, 1.3 to v / 2, 2.6 to v / 5)) {
+                    val trail = if (compact) listOf(0.0 to v, 1.0 to v / 3) else listOf(0.0 to v, 1.3 to v / 2, 2.6 to v / 5)
+                    for ((back, level) in trail) {
                         if (r - back < 0.8) continue
                         val x = (sx + cos(a) * (r - back)).roundToInt()
                         val y = (sy + sin(a) * (r - back) + fall).roundToInt()

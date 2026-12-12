@@ -1,6 +1,7 @@
 package com.dotforge.composition
 
 import com.dotforge.device.DeviceProfile
+import com.dotforge.device.Resample
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.floor
@@ -16,7 +17,7 @@ enum class ConvertLayout(val label: String, val hint: String) {
 
 /**
  * Converts a glyph ringtone made for another phone (one brightness track per zone) to Phone (3) matrix
- * frames. Timing is kept: one output row per input row, at the same 60 fps. Values stay in 0-4095 and cells
+ * frames (any matrix [DeviceProfile]). Timing is kept: one output row per input row, at the same 60 fps. Values stay in 0-4095 and cells
  * without an LED are always 0.
  */
 object RingtoneConverter {
@@ -42,9 +43,27 @@ object RingtoneConverter {
         }
     }
 
-    /** Phone (3) rows kept as they are, apart from [intensity] and the LED mask. */
+    /**
+     * Matrix rows kept as they are, apart from [intensity] and the LED mask. Rows made for another matrix size
+     * (Phone (3) rows on the 4a Pro, say) are fitted to [profile] first ([fit]).
+     */
     fun keep(rows: List<IntArray>, profile: DeviceProfile = DeviceProfile.Phone3, intensity: Float = 1f): List<IntArray> =
-        rows.map { r -> IntArray(profile.cellCount) { if (profile.mask[it]) scale(r.getOrElse(it) { 0 }, intensity) else 0 } }
+        rows.map { row ->
+            val r = fit(row, profile)
+            IntArray(profile.cellCount) { if (profile.mask[it]) scale(r.getOrElse(it) { 0 }, intensity) else 0 }
+        }
+
+    /**
+     * [row] (0-4095 per cell) redrawn on [profile] when it holds a whole frame for another matrix size;
+     * otherwise [row] itself.
+     */
+    fun fit(row: IntArray, profile: DeviceProfile): IntArray {
+        if (row.size == profile.cellCount) return row
+        val from = GlyphRingtone.matrixFor(row.size) ?: return row
+        val levels = IntArray(from.cellCount) { GlyphAuthor.toLevel(row[it]) }
+        val fitted = Resample.adapt(levels, from, profile)
+        return IntArray(profile.cellCount) { GlyphAuthor.fromLevel(fitted[it]) }
+    }
 
     fun scale(v: Int, intensity: Float): Int =
         if (intensity == 1f) v.coerceIn(0, GlyphAuthor.MAX) else (v * intensity).toInt().coerceIn(0, GlyphAuthor.MAX)

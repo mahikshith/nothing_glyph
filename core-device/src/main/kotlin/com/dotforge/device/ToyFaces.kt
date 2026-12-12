@@ -35,9 +35,20 @@ object ToyFaces {
         return when (style) {
             ClockStyle.DIGITAL -> Effects.clock(p, shown, minute)
             ClockStyle.ANALOG -> analog(p, hour24, minute)
-            ClockStyle.DOT_FONT -> Frame.of(p, DotText.centered(p.size, "%02d:%02d".format(shown, minute)))
+            ClockStyle.DOT_FONT -> if (p.isCompact) dotFontStacked(p, shown, minute) else Frame.of(p, DotText.centered(p.size, "%02d:%02d".format(shown, minute)))
             ClockStyle.BINARY -> binary(p, shown, minute)
         }
+    }
+
+    /** The dot-font clock on a compact matrix: "HH:MM" is too wide for one line there, so hours sit over minutes. */
+    private fun dotFontStacked(p: DeviceProfile, hour: Int, minute: Int): Frame {
+        val px = IntArray(p.cellCount)
+        val h = DotText.height()
+        val y0 = (p.size - (2 * h + 1)) / 2
+        for ((i, t) in listOf("%02d".format(hour), "%02d".format(minute)).withIndex()) {
+            DotText.draw(px, p.size, t, (p.size - DotText.width(t)) / 2, y0 + i * (h + 1))
+        }
+        return Frame.of(p, px)
     }
 
     fun analog(p: DeviceProfile, hour: Int, minute: Int): Frame {
@@ -54,6 +65,15 @@ object ToyFaces {
     fun binary(p: DeviceProfile, hour: Int, minute: Int): Frame {
         val f = Frame.blank(p)
         val digits = listOf(hour / 10, hour % 10, minute / 10, minute % 10)
+        if (p.isCompact) {
+            // single dots: four columns three apart, bits two rows apart, the ones bit lowest
+            val cx0 = (p.size - 10 + 1) / 2
+            val cy0 = (p.size - 1) / 2 + 3
+            digits.forEachIndexed { col, d ->
+                for (bit in 0 until 4) f[cx0 + col * 3, cy0 - bit * 2] = if (d shr bit and 1 == 1) 255 else 30
+            }
+            return f
+        }
         val x0 = (p.size - (4 * 3 + 3)) / 2 // 4 columns of 3 dots with 1-dot gaps
         val y0 = (p.size + 4 * 3) / 2
         digits.forEachIndexed { col, d ->
@@ -95,7 +115,7 @@ object ToyFaces {
         for ((i, cell) in p.ring.withIndex()) if (i % 4 == 0) f.pixels[cell] = 40
         val north = -azimuth * PI / 180
         hand(f, north, p.size / 2.0 - 2, 255, from = 1.0)
-        hand(f, north + PI, p.size / 2.0 - 6, 70, from = 1.0)
+        hand(f, north + PI, p.size / 2.0 - if (p.isCompact) 3 else 6, 70, from = 1.0)
         return f
     }
 
@@ -103,15 +123,18 @@ object ToyFaces {
     fun level(p: DeviceProfile, pitch: Double, roll: Double): Frame {
         val f = Frame.blank(p)
         val c = c(p)
-        val reach = p.size / 2.0 - 4
+        // a compact matrix gets a smaller ring and bubble, so the bubble still has room to move
+        val ringR = if (p.isCompact) 2.5 else 3.5
+        val bubble = if (p.isCompact) 1.3 else 2.4
+        val reach = p.size / 2.0 - if (p.isCompact) 2.5 else 4.0
         val bx = c + (roll / 45).coerceIn(-1.0, 1.0) * reach
         val by = c + (pitch / 45).coerceIn(-1.0, 1.0) * reach
         val flat = abs(pitch) < 2 && abs(roll) < 2
         for (cell in p.ledCells) {
             val x = cell % p.size
             val y = cell / p.size
-            if (abs(hypot(x - c, y - c) - 3.5) < 0.6) f.pixels[cell] = if (flat) 255 else 60
-            if (hypot(x - bx, y - by) <= 2.4) f.pixels[cell] = 255
+            if (abs(hypot(x - c, y - c) - ringR) < 0.6) f.pixels[cell] = if (flat) 255 else 60
+            if (hypot(x - bx, y - by) <= bubble) f.pixels[cell] = 255
         }
         return f
     }
@@ -146,6 +169,11 @@ object ToyFaces {
     /** Download speed: the ring on a log scale from 1 KB/s to 100 MB/s, the speed in the middle. */
     fun speed(p: DeviceProfile, bytesPerSecond: Long): Frame {
         val fraction = if (bytesPerSecond < 1_000) 0f else (kotlin.math.log10(bytesPerSecond / 1_000.0) / 5).toFloat()
+        if (p.isCompact) {
+            // "850K" is wider than a compact matrix: the number alone in the 3x5 digits, the ring tells K from M
+            val number = speedText(bytesPerSecond).filter { it.isDigit() }
+            return Effects.ring(p, fraction.coerceIn(0f, 1f)).overlay(TimerFaces.small(p, number))
+        }
         return Effects.ring(p, fraction.coerceIn(0f, 1f)).overlay(Frame.of(p, DotText.centered(p.size, speedText(bytesPerSecond))))
     }
 

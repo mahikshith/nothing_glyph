@@ -117,6 +117,10 @@ internal object GlyphArt {
 
     /** [rows] centred on the matrix of [p] and clipped to its round mask. */
     fun picture(p: DeviceProfile, rows: List<String>): Frame {
+        // drawn dot by dot for 25x25: another grid gets the Phone (3) picture resampled
+        if (p.size != DeviceProfile.Phone3.size || p.radiusSquared != DeviceProfile.Phone3.radiusSquared) {
+            return com.dotforge.device.Resample.adapt(picture(DeviceProfile.Phone3, rows), p)
+        }
         val w = rows.maxOf { it.length }
         val x0 = (p.size - w) / 2
         val y0 = (p.size - rows.size) / 2

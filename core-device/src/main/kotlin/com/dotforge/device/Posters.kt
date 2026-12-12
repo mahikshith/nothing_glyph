@@ -25,7 +25,12 @@ object Posters {
     fun text(p: DeviceProfile, text: String): Frame {
         val t = text.trim().uppercase().ifEmpty { "?" }
         val scale = if (DotText.width(t, 2) <= p.size - 2) 2 else 1
-        val fit = if (DotText.width(t, scale) <= p.size) t else t.take(3)
+        val fit = when {
+            DotText.width(t, scale) <= p.size -> t
+            // a compact matrix shows as many letters as fit whole, not three cut ones
+            p.isCompact -> t.take((1..t.length).lastOrNull { DotText.width(t.take(it), 1) <= p.size - 2 } ?: 1)
+            else -> t.take(3)
+        }
         return Frame.of(p, DotText.centered(p.size, fit, scale = scale))
     }
 

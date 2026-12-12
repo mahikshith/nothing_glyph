@@ -74,7 +74,7 @@ object AnimationLibrary {
         val drawn = (art + TextItems.texts + TextItems.layered).map { it.name.lowercase() }.toSet()
         val icons = com.dotforge.device.GlyphLibrary.all.filter { it.name.lowercase() !in drawn }.map { g ->
             LibraryItem(g.id, g.name, if (g.id in ALERT_ICONS) Categories.Alerts else Categories.Symbols, listOf("icon", "alert", g.name.lowercase()),
-                null, ItemKind.ORIGINAL, if (g.animated) ItemForm.ANIMATION else ItemForm.STILL) { p -> g.animation(p) }
+                null, ItemKind.ORIGINAL, if (g.animated) ItemForm.ANIMATION else ItemForm.STILL, native = true) { p -> g.animation(p) }
         }
         dedupe(art + TextItems.texts + TextItems.layered + sprites + Generators.items + Originals.items + icons)
     }

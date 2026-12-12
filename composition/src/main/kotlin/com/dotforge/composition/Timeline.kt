@@ -114,7 +114,8 @@ object TimelineRenderer {
                 val rows = imported ?: continue
                 val end = if (lane.trimEnd < 0) t.frames else minOf(lane.trimEnd, t.frames)
                 for (f in lane.trimStart.coerceAtLeast(0) until minOf(end, rows.size)) {
-                    val src = rows[f]
+                    // lights made for another matrix size are fitted to this one
+                    val src = RingtoneConverter.fit(rows[f], profile)
                     val dst = out[f]
                     for (cell in profile.ledCells) {
                         val v = (src.getOrElse(cell) { 0 } * lane.scale).toInt().coerceIn(0, GlyphAuthor.MAX)

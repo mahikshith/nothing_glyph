@@ -38,11 +38,11 @@ object AlertEffects {
         val ring = profile.ring
         val frames = (0 until SWING_FRAMES).map { i ->
             val angle = 0.42 * sin(2 * PI * i / SWING_FRAMES)
-            val f = Frame.blank(profile)
-            for (cell in profile.ledCells) {
-                val u = (cell % n - c) / c
-                val v = (cell / n - c) / c
-                if (hypot(u, v) < 0.86 && bell(u, v, angle)) f.pixels[cell] = 255
+            val f = if (profile.isCompact) {
+                // the bell's clapper and loop are thinner than a compact matrix's dots: drawn on Phone (3), redrawn here
+                Resample.adapt(bellFrame(DeviceProfile.Phone3, angle), profile)
+            } else {
+                bellFrame(profile, angle)
             }
             val head = ring.size * i / SWING_FRAMES
             for (t in 0 until 6) f.pixels[ring[Math.floorMod(head - t, ring.size)]] = 255 * (6 - t) / 6
@@ -50,6 +50,18 @@ object AlertEffects {
         }
         val still = frames.first().frame.copy().also { f -> ring.forEach { f.pixels[it] = 0 } }
         return Animation(profile, frames + AnimFrame(still, 600))
+    }
+
+    private fun bellFrame(profile: DeviceProfile, angle: Double): Frame {
+        val n = profile.size
+        val c = (n - 1) / 2.0
+        val f = Frame.blank(profile)
+        for (cell in profile.ledCells) {
+            val u = (cell % n - c) / c
+            val v = (cell / n - c) / c
+            if (hypot(u, v) < 0.86 && bell(u, v, angle)) f.pixels[cell] = 255
+        }
+        return f
     }
 
     /** How full the ring is and whether it pulses, [remainingMs] before something due in a [leadMs] window. */

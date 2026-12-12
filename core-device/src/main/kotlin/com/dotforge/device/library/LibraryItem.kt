@@ -5,6 +5,7 @@ import com.dotforge.device.Animation
 import com.dotforge.device.DeviceProfile
 import com.dotforge.device.Frame
 import com.dotforge.device.Layers
+import com.dotforge.device.Resample
 import com.dotforge.device.TextSpec
 import java.util.concurrent.ConcurrentHashMap
 
@@ -37,6 +38,12 @@ class LibraryItem(
     private val layersOf: ((DeviceProfile) -> Layers)? = null,
     /** The still a tile shows, when the item has a better one than its brightest frame (text, glyph + text). */
     private val posterOf: ((DeviceProfile) -> Frame)? = null,
+    /**
+     * True when [maker] draws well on any grid. Otherwise (pictures and generators made for 25x25) a grid other
+     * than Phone (3)'s gets the Phone (3) animation resampled to it ([Resample]). Text and glyph + text designs
+     * always draw natively, so their letters stay sharp.
+     */
+    private val native: Boolean = false,
     private val maker: (DeviceProfile) -> Animation,
 ) {
     /** The shown name: sentence case ("Heart balloon"); text designs keep their words as they appear. */
@@ -56,12 +63,19 @@ class LibraryItem(
 
     private fun key(p: DeviceProfile) = "${p.size}:${p.radiusSquared}"
 
+    /** True when this item is drawn on [p] itself; false when it is drawn on Phone (3) and resampled to [p]. */
+    internal fun drawsOn(p: DeviceProfile): Boolean =
+        native || form == ItemForm.TEXT || form == ItemForm.LAYERED || key(p) == key(DeviceProfile.Phone3)
+
     /** The full animation for [profile]: every pixel lies inside the mask, every frame lasts 20 ms or more. */
     fun load(profile: DeviceProfile = DeviceProfile.Phone3): Animation =
-        cache.getOrPut(key(profile)) { normalise(maker(profile)) }
+        cache.getOrPut(key(profile)) {
+            if (drawsOn(profile)) normalise(maker(profile)) else Resample.adapt(load(DeviceProfile.Phone3), profile)
+        }
 
     /** Builds the animation again without the cache; used to check that generators are deterministic. */
-    internal fun loadUncached(profile: DeviceProfile): Animation = normalise(maker(profile))
+    internal fun loadUncached(profile: DeviceProfile): Animation =
+        if (drawsOn(profile)) normalise(maker(profile)) else Resample.adapt(normalise(maker(DeviceProfile.Phone3)), profile)
 
     /**
      * The fixed still every tile and the item sheet start on, showing the whole design: a still's picture, an
@@ -70,6 +84,7 @@ class LibraryItem(
      */
     internal fun thumbnailFor(profile: DeviceProfile): Frame =
         thumbs.getOrPut(key(profile)) {
+            if (!drawsOn(profile)) return@getOrPut Resample.adapt(thumbnailFor(DeviceProfile.Phone3), profile)
             val frames = load(profile).frames.map { it.frame }
             val fullest = frames.maxByOrNull { f -> f.pixels.sum() } ?: frames.first()
             val own = posterOf?.invoke(profile)?.let { Frame.of(profile, it.pixels) }

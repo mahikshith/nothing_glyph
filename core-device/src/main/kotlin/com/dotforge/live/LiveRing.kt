@@ -61,7 +61,8 @@ object LiveRing {
             for (r in 0..6) {
                 val f = Effects.ring(p, 1f)
                 overlayInto(f, mark)
-                val rad = 6.0 + r
+                // the ripple starts just outside the icon: a compact matrix has half the room
+                val rad = if (p.isCompact) 3.0 + r * 0.5 else 6.0 + r
                 for (cell in p.ledCells) {
                     val d = hypot(cell % p.size - c, cell / p.size - c)
                     if (kotlin.math.abs(d - rad) < 0.7 && f.pixels[cell] == 0) f.pixels[cell] = 150
@@ -85,7 +86,11 @@ object LiveRing {
      * the library glyph's poster (an animated glyph's first frame may be blank), fitted. Null when unknown.
      */
     fun icon(p: DeviceProfile, id: String?): Frame? {
-        RING_ICONS[id]?.let { rows -> return fit(p, draw(p, rows)) }
+        RING_ICONS[id]?.let { rows ->
+            // the drawings are made for Phone (3)'s ring; a compact matrix gets them redrawn at its size
+            if (p.isCompact) return fit(p, com.dotforge.device.Resample.adapt(draw(DeviceProfile.Phone3, rows), p))
+            return fit(p, draw(p, rows))
+        }
         return com.dotforge.device.GlyphLibrary.get(id)?.animation(p)?.let(com.dotforge.device.Posters::of)?.let { fit(p, it) }
     }
 
@@ -299,6 +304,12 @@ object LiveRing {
     fun tick(p: DeviceProfile): Frame {
         val f = Frame.blank(p)
         val c = (p.size - 1) / 2
+        if (p.isCompact) {
+            // the same tick, shorter, so it stays clear of a compact matrix's ring
+            for (i in 0..2) { f[c - 3 + i, c + i] = 255; f[c - 3 + i, c + i - 1] = 255 }
+            for (i in 0..4) { f[c - 1 + i, c + 2 - i] = 255; f[c - 1 + i, c + 1 - i] = 255 }
+            return f
+        }
         for (i in 0..2) { f[c - 4 + i, c + i] = 255; f[c - 4 + i, c + i - 1] = 255 }
         for (i in 0..6) { f[c - 1 + i, c + 2 - i] = 255; f[c - 1 + i, c + 1 - i] = 255 }
         return f
@@ -319,7 +330,8 @@ object LiveRing {
         val w = x1 - x0 + 1
         val h = y1 - y0 + 1
         val side = maxOf(w, h)
-        val target = minOf(box, side)
+        // the default box is Phone (3)'s; on a compact matrix it is what fits clear of the ring there
+        val target = minOf(if (p.isCompact && box == ICON_BOX) p.size - 6 else box, side)
         val tw = (w * target + side - 1) / side
         val th = (h * target + side - 1) / side
         val ox = (n - tw) / 2

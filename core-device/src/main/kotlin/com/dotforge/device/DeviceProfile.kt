@@ -24,6 +24,12 @@ class DeviceProfile(
 ) {
     val cellCount: Int = size * size
 
+    /**
+     * A small matrix (the 4a Pro's 13x13) on which layouts drawn for 25x25 don't fit: generators switch to smaller
+     * fonts and size-relative geometry there. False for Phone (3), whose output never changes.
+     */
+    val isCompact: Boolean get() = size < COMPACT_BELOW
+
     /** Row-major mask: true when the cell has a real LED. */
     val mask: BooleanArray = BooleanArray(cellCount).also { m ->
         val c = (size - 1) / 2
@@ -83,6 +89,9 @@ class DeviceProfile(
     override fun toString() = name
 
     companion object {
+        /** Grids narrower than this are [isCompact]. */
+        const val COMPACT_BELOW = 20
+
         /** Nothing Phone (3): 25x25 grid, Glyph.DEVICE_23112 ("A024"), 489 LEDs (radius^2 = 153). */
         val Phone3 = DeviceProfile(
             "Nothing Phone (3)", 25, 153,

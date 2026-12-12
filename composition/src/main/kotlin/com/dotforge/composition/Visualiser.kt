@@ -119,6 +119,8 @@ object VisualiserRenderer {
         val maxR = sqrt(profile.radiusSquared.toFloat())
         val bands = levels.size
         if (bands == 0) return out
+        // too few columns for a bar and a gap per band: neighbouring bands share a bar
+        val barLevels = if (style == VisualStyle.BARS && profile.isCompact && n < 2 * bands) group(levels, (n + 1) / 2) else null
         val bass = (levels[0] + levels.getOrElse(1) { levels[0] }) / 2
         val overall = levels.average().toFloat()
         if (levels.all { it < 0.02f }) {
@@ -133,7 +135,13 @@ object VisualiserRenderer {
             val dy = (y - c).toFloat()
             val r = sqrt(dx * dx + dy * dy)
             val v = when (style) {
-                VisualStyle.BARS -> {
+                VisualStyle.BARS -> if (barLevels != null) {
+                    // one-dot bars with a dark column between them
+                    if (x % 2 == 1) 0f else {
+                        val h = barLevels[(x / 2).coerceAtMost(barLevels.size - 1)] * n
+                        if (n - y <= h + 0.5f) 1f else 0f
+                    }
+                } else {
                     val b = (x * bands / n).coerceIn(0, bands - 1)
                     // a dark column starts each band after the first, so the bars read as bars, not one shape
                     val gap = b > 0 && ((x - 1) * bands / n) != b
@@ -163,6 +171,15 @@ object VisualiserRenderer {
             out[cell] = (v * 255).toInt().coerceIn(0, 255)
         }
         return out
+    }
+
+    /** [levels] in [count] groups, each the loudest of its bands. */
+    private fun group(levels: FloatArray, count: Int): FloatArray = FloatArray(count) { j ->
+        val from = j * levels.size / count
+        val to = maxOf(from + 1, (j + 1) * levels.size / count).coerceAtMost(levels.size)
+        var m = 0f
+        for (b in from until to) m = max(m, levels[b])
+        m
     }
 
     /**

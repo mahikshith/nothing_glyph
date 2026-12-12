@@ -80,22 +80,26 @@ object WeatherFace {
         val icon = ICONS.getValue(w.sky)
         val iw = icon.maxOf { it.length }
         val x0 = (p.size - iw) / 2
-        icon.forEachIndexed { y, row -> row.forEachIndexed { x, ch -> if (ch == '#') f[x0 + x, 4 + y] = 255 } }
+        icon.forEachIndexed { y, row -> row.forEachIndexed { x, ch -> if (ch == '#') f[x0 + x, iconTop(p) + y] = 255 } }
         val t = OpenMeteo.degrees(w.tempC, fahrenheit)
         val text = (if (t < 0) "-" else "") + abs(t).toString()
-        drawSmall(f, text, 14)
+        drawSmall(f, text, numberTop(p))
         // the degree mark, top right of the number
-        f[(p.size + TimerFaces.smallWidth(text.replace("-", ""))) / 2 + 1, 14] = 255
+        f[(p.size + TimerFaces.smallWidth(text.replace("-", ""))) / 2 + 1, numberTop(p)] = 255
         return f
     }
+
+    /** Phone (3) has room for a gap above the icon and between it and the number; a compact matrix stacks them tight. */
+    private fun iconTop(p: DeviceProfile) = if (p.isCompact) 0 else 4
+    private fun numberTop(p: DeviceProfile) = if (p.isCompact) 7 else 14
 
     /** The chance of rain today: the number over a rain icon. */
     fun rain(p: DeviceProfile, pct: Int): Frame {
         val f = Frame.blank(p)
         val icon = ICONS.getValue(Sky.RAIN)
         val x0 = (p.size - 7) / 2
-        icon.forEachIndexed { y, row -> row.forEachIndexed { x, ch -> if (ch == '#') f[x0 + x, 4 + y] = 255 } }
-        drawSmall(f, pct.coerceIn(0, 100).toString(), 14)
+        icon.forEachIndexed { y, row -> row.forEachIndexed { x, ch -> if (ch == '#') f[x0 + x, iconTop(p) + y] = 255 } }
+        drawSmall(f, pct.coerceIn(0, 100).toString(), numberTop(p))
         return f
     }
 
@@ -104,11 +108,11 @@ object WeatherFace {
         val f = Frame.blank(p)
         val icon = ICONS.getValue(Sky.CLOUDY)
         val x0 = (p.size - 9) / 2
-        icon.forEachIndexed { y, row -> row.forEachIndexed { x, ch -> if (ch == '#') f[x0 + x, 4 + y] = 255 } }
+        icon.forEachIndexed { y, row -> row.forEachIndexed { x, ch -> if (ch == '#') f[x0 + x, iconTop(p) + y] = 255 } }
         // two dashes, each as wide as a digit, where the number sits
         val w = BigDigits.GLYPH_WIDTH * 2 + 1
         val dx = (p.size - w) / 2
-        for (x in 0 until w) if (x != BigDigits.GLYPH_WIDTH) f[dx + x, 16] = 255
+        for (x in 0 until w) if (x != BigDigits.GLYPH_WIDTH) f[dx + x, numberTop(p) + 2] = 255
         return f
     }
 
@@ -302,6 +306,15 @@ class TiltMaze(val level: Level) {
     /** Walls at [WALL] (clear, but under the ball), the ball full, the goal blinking ([blink] on or off). */
     fun frame(p: DeviceProfile, blink: Boolean): Frame {
         val f = Frame.blank(p)
+        if (p.size < size) {
+            // a matrix smaller than the maze shows a window of it that follows the ball, at 1:1 so walls stay sharp
+            val ox = (ball.first - p.size / 2).coerceIn(0, size - p.size)
+            val oy = (ball.second - p.size / 2).coerceIn(0, size - p.size)
+            for ((x, y) in walls) f[x - ox, y - oy] = WALL
+            if (blink || won) f[goal.first - ox, goal.second - oy] = GOAL
+            f[ball.first - ox, ball.second - oy] = 255
+            return f
+        }
         for ((x, y) in walls) if (p.isActive(x, y)) f[x, y] = WALL
         if (blink || won) f[goal.first, goal.second] = GOAL
         f[ball.first, ball.second] = 255

@@ -64,7 +64,10 @@ object Compositor {
 
     /** The background's loop with its effect. */
     fun background(p: DeviceProfile, bg: BackgroundLayer): Animation {
-        val src = runCatching { Animation.fromMuseumJson(p, bg.frames) }.getOrElse { Animation.single(Frame.blank(p)) }
+        val src = runCatching { Animation.fromMuseumJson(p, bg.frames) }
+            // a background saved on another matrix (a Phone (3) design opened on the 4a Pro) is redrawn at this size
+            .recoverCatching { e -> DeviceProfiles.all.filter { it !== p }.firstNotNullOfOrNull { o -> runCatching { Resample.adapt(Animation.fromMuseumJson(o, bg.frames), p) }.getOrNull() } ?: throw e }
+            .getOrElse { Animation.single(Frame.blank(p)) }
         // a one-frame picture stays exactly where it was placed (a glyph + text design's glyph sits above its
         // words); only a moving source is reduced to its poster, which centres it
         val still = if (src.frames.size == 1) src.frames[0].frame else Posters.of(src)
@@ -152,9 +155,9 @@ object Compositor {
         if (text != null) {
             when (behind) {
                 BehindText.CLEAR -> Unit
-                BehindText.DIM -> for (y in band.rows) for (x in 0 until n) out[y * n + x] = (out[y * n + x] * DIM).roundToInt()
+                BehindText.DIM -> for (y in band.rows(p)) for (x in 0 until n) out[y * n + x] = (out[y * n + x] * DIM).roundToInt()
                 // only round the text's band, so a picture above or below the words keeps its shape
-                BehindText.CUT_OUT -> for (y in (band.rows.first - 1).coerceAtLeast(0)..(band.rows.last + 1).coerceAtMost(n - 1)) for (x in 0 until n) {
+                BehindText.CUT_OUT -> for (y in (band.rows(p).first - 1).coerceAtLeast(0)..(band.rows(p).last + 1).coerceAtMost(n - 1)) for (x in 0 until n) {
                     var near = false
                     for (dy in -1..1) for (dx in -1..1) {
                         val xx = x + dx

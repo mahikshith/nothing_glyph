@@ -44,6 +44,27 @@ enum class TextBand(val label: String, val rows: IntRange) {
     FULL("Full", 0..24), TOP("Top", 4..10), MIDDLE("Middle", 9..15), BOTTOM("Bottom", 14..20);
 
     val centre: Int get() = (rows.first + rows.last + 1) / 2
+
+    /**
+     * [rows] on [p]'s grid: as declared on Phone (3). On a compact matrix the whole Glyph is every row, and a band
+     * keeps its seven rows round its [centre] there, so a 5-row font still has a dark row above and below.
+     */
+    fun rows(p: DeviceProfile): IntRange {
+        if (!p.isCompact) return rows
+        if (this == FULL) return 0 until p.size
+        val half = (rows.last - rows.first) / 2
+        val c = centre(p)
+        return (c - half).coerceAtLeast(0)..(c + half).coerceAtMost(p.size - 1)
+    }
+
+    /** [centre] on [p]'s grid: Phone (3)'s, or scaled to a compact matrix (6 of 13 for the whole Glyph, top and bottom 4 and 8). */
+    fun centre(p: DeviceProfile): Int = if (!p.isCompact) centre else scaledRow(p, centre)
+
+    /** Row [y] of Phone (3) on [p], rounded towards the middle so bands sit the same distance from both edges. */
+    private fun scaledRow(p: DeviceProfile, y: Int): Int {
+        val v = y * (p.size - 1) / (DeviceProfile.Phone3.size - 1).toDouble()
+        return if (v > (p.size - 1) / 2.0) kotlin.math.floor(v).toInt() else kotlin.math.ceil(v).toInt()
+    }
 }
 
 /**
@@ -163,6 +184,8 @@ object TextRender {
         }
         val ranked = words.distinct().sortedWith(compareBy<String>({ it.uppercase() in COMMON }, { -it.count(Char::isLetterOrDigit) }))
         for (w in ranked) for ((f, sp) in fonts) if (DotFonts.width(f, w, sp) <= usable(p, s, DotFonts.height(f))) return PosterPlan(f, sp, listOf(w))
+        // a compact matrix shows the start of the first word whole rather than letters cut at the edge
+        if (p.isCompact) return PosterPlan(DotFont.SMALL, 1, listOf(chunks(DotFont.SMALL, words.first(), usable(p, s, DotFonts.height(DotFont.SMALL)), 1).first()), fits = false)
         return PosterPlan(DotFont.SMALL, 1, listOf(words.first()), fits = false)
     }
 
@@ -175,7 +198,7 @@ object TextRender {
         val h = DotFonts.height(plan.font)
         if (plan.lines.size == 1) {
             val strip = DotFonts.strip(plan.font, plan.lines[0], plan.spacing)
-            return Frame.of(p, place(p, s, strip, (p.size - strip.w) / 2, top(s, strip.h)))
+            return Frame.of(p, place(p, s, strip, (p.size - strip.w) / 2, top(p, s, strip.h)))
         }
         val n = p.size
         val count = plan.lines.size
@@ -215,7 +238,7 @@ object TextRender {
 
     // ---- placing
 
-    private fun top(s: TextSpec, h: Int) = s.band.centre - h / 2
+    private fun top(p: DeviceProfile, s: TextSpec, h: Int) = s.band.centre(p) - h / 2
 
     /** [strip] at ([x], [y]) on a blank frame with the look applied. */
     private fun place(p: DeviceProfile, s: TextSpec, strip: Strip, x: Int, y: Int, value: Int = 255, yOffset: (Int) -> Int = { 0 }): IntArray {
@@ -303,8 +326,20 @@ object TextRender {
         return out.ifEmpty { listOf(" ") }
     }
 
+    /** [font] where it fits [p]'s rows; on a compact matrix a font taller than the room inside the rim gives way to Tall, then Regular. */
+    private fun compactFont(p: DeviceProfile, s: TextSpec, font: DotFont): DotFont {
+        if (!p.isCompact || DotFonts.height(font) <= textRows(p, s)) return font
+        return listOf(DotFont.TALL, DotFont.REGULAR).first { DotFonts.height(it) <= textRows(p, s) || it == DotFont.REGULAR }
+    }
+
+    /** Rows of [s]'s band that have dots inside the rim: the tallest letters that fit whole. */
+    internal fun textRows(p: DeviceProfile, s: TextSpec): Int {
+        val inner = inner(p, edgeDepth(s))
+        return s.band.rows(p).count { y -> y in 0 until p.size && inner[y] > 0 }
+    }
+
     /** The width the letters can use at the band's rows (the circle is narrower away from the middle). */
-    private fun usable(p: DeviceProfile, s: TextSpec, h: Int): Int = room(p, s, top(s, h), h).coerceAtLeast(5)
+    private fun usable(p: DeviceProfile, s: TextSpec, h: Int): Int = room(p, s, top(p, s, h), h).coerceAtLeast(5)
 
     /** The fewest dots inside the rim on rows [y0] until [y0] + [h], keeping off the ring (and, with a border, off the dots next to it). */
     private fun room(p: DeviceProfile, s: TextSpec, y0: Int, h: Int): Int {
@@ -327,7 +362,7 @@ object TextRender {
         val h = DotFonts.height(s.font)
         for (c in chunks(s.font, text, usable(b.p, s, h), s.spacing)) {
             val strip = DotFonts.strip(s.font, c, s.spacing)
-            each(place(b.p, s, strip, (b.p.size - strip.w) / 2, top(s, h)))
+            each(place(b.p, s, strip, (b.p.size - strip.w) / 2, top(b.p, s, h)))
         }
     }
 
@@ -339,7 +374,7 @@ object TextRender {
         if (s.direction == TextDirection.RING) return ring(b, s, text)
         if (s.direction == TextDirection.UP || s.direction == TextDirection.DOWN) return vertical(b, s, text)
         val strip = DotFonts.strip(s.font, text, s.spacing)
-        val y = top(s, strip.h)
+        val y = top(p, s, strip.h)
         val fits = strip.w <= n - 2
         val centre = (n - strip.w) / 2
         fun frame(x: Int, t: Int): IntArray {
@@ -425,7 +460,7 @@ object TextRender {
         val p = b.p
         val strip = DotFonts.strip(s.font, text, s.spacing)
         val ring = p.ring
-        val y = top(s, strip.h)
+        val y = top(p, s, strip.h)
         val width = usable(p, s, strip.h)
         val fits = strip.w <= width
         // words that don't fit one line take turns in the middle, each held still, while the lights run
@@ -451,7 +486,7 @@ object TextRender {
         val p = b.p
         val n = p.size
         val h = DotFonts.height(s.font)
-        val y = top(s, h)
+        val y = top(p, s, h)
         val width = usable(p, s, h)
         val full = DotFonts.width(s.font, text, s.spacing)
         val x0 = if (full <= width) (n - full) / 2 else 1
@@ -483,14 +518,14 @@ object TextRender {
     private fun letters(b: Builder, s: TextSpec, text: String) {
         val p = b.p
         val big = if (s.font == DotFont.SMALL || s.font == DotFont.REGULAR || s.font == DotFont.BOLD) DotFont.BIG else s.font
-        val font = if (s.band == TextBand.FULL) big else s.font
+        val font = compactFont(p, s, if (s.band == TextBand.FULL) big else s.font)
         for (ch in text) {
             if (ch == ' ') {
                 b.add(IntArray(p.cellCount), 300)
                 continue
             }
             val g = DotFonts.strip(font, ch.toString(), s.spacing)
-            b.add(place(p, s, g, (p.size - g.w) / 2, top(s, g.h)), 380)
+            b.add(place(p, s, g, (p.size - g.w) / 2, top(p, s, g.h)), 380)
             b.add(IntArray(p.cellCount), 70)
         }
         b.add(IntArray(p.cellCount), 300 + s.pauseMs)
@@ -499,7 +534,7 @@ object TextRender {
     private fun words(b: Builder, s: TextSpec, text: String) {
         val p = b.p
         val h = DotFonts.height(s.font)
-        val y = top(s, h)
+        val y = top(p, s, h)
         val width = usable(p, s, h)
         val slide = when (s.direction) {
             TextDirection.RIGHT -> -1 to 0
@@ -524,7 +559,7 @@ object TextRender {
     private fun bounce(b: Builder, s: TextSpec, text: String) {
         val p = b.p
         val h = DotFonts.height(s.font)
-        val y = top(s, h)
+        val y = top(p, s, h)
         val drops = intArrayOf(-14, -10, -6, -3, 0, -3, -4, -3, 0, -1, 0)
         for (c in chunks(s.font, text, usable(p, s, h), s.spacing)) {
             val strip = DotFonts.strip(s.font, c, s.spacing)
@@ -542,7 +577,7 @@ object TextRender {
         val r = Random(text.hashCode())
         for (c in chunks(s.font, text, usable(p, s, h), s.spacing)) {
             val strip = DotFonts.strip(s.font, c, s.spacing)
-            val target = place(p, s.copy(outline = false, invert = false, border = false), strip, (n - strip.w) / 2, top(s, h))
+            val target = place(p, s.copy(outline = false, invert = false, border = false), strip, (n - strip.w) / 2, top(p, s, h))
             val dots = target.indices.filter { target[it] > 0 }
             val starts = dots.map { cell ->
                 if (rain) (cell % n) to (cell / n - 6 - r.nextInt(14)) else r.nextInt(n) to r.nextInt(n)
@@ -595,7 +630,7 @@ object TextRender {
             for (k in listOf(0.15, 0.3, 0.5, 0.7, 0.85, 1.0)) {
                 val out = IntArray(px.size)
                 val c = (n - 1) / 2.0
-                val cy = s.band.centre.toDouble()
+                val cy = s.band.centre(p).toDouble()
                 for (y in 0 until n) for (x in 0 until n) {
                     val sx = (c + (x - c) / k).roundToInt()
                     val sy = (cy + (y - cy) / k).roundToInt()
@@ -611,11 +646,11 @@ object TextRender {
         val p = b.p
         val number = text.trim().toIntOrNull()?.takeIf { it in 1..99 }
         val from = number ?: 3
-        val font = if (s.band == TextBand.FULL) DotFont.BIG else s.font
+        val font = compactFont(p, s, if (s.band == TextBand.FULL) DotFont.BIG else s.font)
         for (i in from downTo (if (number != null) 0 else 1)) {
             val strip = DotFonts.strip(font, i.toString(), 1)
             val x = (p.size - strip.w) / 2
-            val px = place(p, s, strip, x, top(s, strip.h))
+            val px = place(p, s, strip, x, top(p, s, strip.h))
             b.add(px, 850)
             b.add(scale(px, 0.3f), 150)
         }
@@ -635,15 +670,19 @@ object TextRender {
         val n = p.size
         val order = listOf(DotFont.BIG, if (s.font == DotFont.SERIF) DotFont.SERIF else DotFont.TALL, s.font, DotFont.REGULAR, DotFont.SMALL).distinct()
             // in a band, letters keep a dark row above and below (a picture sits next to them)
-            .filter { s.band == TextBand.FULL || DotFonts.height(it) <= s.band.rows.count() - 2 }
+            .filter { s.band == TextBand.FULL || DotFonts.height(it) <= s.band.rows(p).count() - 2 }
+            // a compact matrix has fewer rows inside its rim than Big is tall
+            .filter { !p.isCompact || DotFonts.height(it) <= textRows(p, s) }
         for (f in order) {
             val strip = DotFonts.strip(f, text, s.spacing)
-            if (strip.w <= usable(p, s, strip.h) && strip.h <= s.band.rows.count()) {
-                return place(p, s, strip, (n - strip.w) / 2, top(s, strip.h))
+            if (strip.w <= usable(p, s, strip.h) && strip.h <= s.band.rows(p).count()) {
+                return place(p, s, strip, (n - strip.w) / 2, top(p, s, strip.h))
             }
         }
-        val y3 = (n - (3 * 6 - 1)) / 2
-        val lines = chunks(DotFont.SMALL, text, room(p, s, y3, 3 * 6 - 1), maxOf(1, s.spacing)).take(3)
+        // up to three lines of Small; a compact matrix has room for as many as fit inside its rim
+        val most = if (p.isCompact) ((textRows(p, s) + 1) / 6).coerceIn(1, 3) else 3
+        val y3 = (n - (most * 6 - 1)) / 2
+        val lines = chunks(DotFont.SMALL, text, room(p, s, y3, most * 6 - 1), maxOf(1, s.spacing)).take(most)
         val px = IntArray(p.cellCount)
         val y0 = (n - (lines.size * 6 - 1)) / 2
         lines.forEachIndexed { i, line ->

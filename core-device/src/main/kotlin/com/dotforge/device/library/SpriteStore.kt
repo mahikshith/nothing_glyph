@@ -68,14 +68,6 @@ internal object SpriteStore {
 
     private fun sameGrid(p: DeviceProfile) = p.size == source.size && p.radiusSquared == source.radiusSquared
 
-    /** Nearest-neighbour resize of a Phone (3) frame onto another grid. */
-    private fun resample(p: DeviceProfile, cells: IntArray): Frame {
-        val out = IntArray(p.cellCount)
-        for (cell in p.ledCells) {
-            val x = (cell % p.size + 0.5) * source.size / p.size
-            val y = (cell / p.size + 0.5) * source.size / p.size
-            out[cell] = cells[source.index(x.toInt().coerceIn(0, source.size - 1), y.toInt().coerceIn(0, source.size - 1))]
-        }
-        return Frame.of(p, out)
-    }
+    /** A Phone (3) frame redrawn on another grid (area-weighted, thin lines kept). */
+    private fun resample(p: DeviceProfile, cells: IntArray): Frame = Frame.of(p, com.dotforge.device.Resample.adapt(cells, source, p))
 }

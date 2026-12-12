@@ -1,5 +1,8 @@
 package com.dotforge.composition
 
+import com.dotforge.device.DeviceProfile
+import com.dotforge.device.DeviceProfiles
+
 /** Writes and recognises Nothing glyph ringtones (Ogg with the light track in the AUTHOR comment). */
 object GlyphRingtone {
     /** What Phone (3) Glyph Composer writes; the OS looks for "Glyph Composer" in it. */
@@ -9,9 +12,15 @@ object GlyphRingtone {
     /** Phone (3) matrix: 25x25 row-major columns. */
     const val PHONE3_COLUMNS = 625
 
+    /** Phone (4a) Pro matrix: 13x13 row-major columns. */
+    const val PHONE4A_PRO_COLUMNS = 169
+
     private val OURS = setOf("COMPOSER", "AUTHOR", "CUSTOM1", "CUSTOM2", "TITLE", "ALBUM")
 
-    /** The comments of a Phone (3) glyph ringtone. [rows] are 625 values 0-4095 per 60 fps frame. */
+    /**
+     * The comments of a matrix glyph ringtone. [rows] are one value 0-4095 per matrix cell (625 for Phone (3),
+     * 169 for Phone (4a) Pro) per 60 fps frame.
+     */
     fun comments(title: String, rows: List<IntArray>, custom1: String = GlyphAuthor.EMPTY_ZLIB): List<Pair<String, String>> {
         val cols = rows.firstOrNull()?.size ?: PHONE3_COLUMNS
         return listOf(
@@ -42,13 +51,20 @@ object GlyphRingtone {
         26 -> "Phone (2a)"
         36 -> "Phone (3a)"
         PHONE3_COLUMNS -> "Phone (3)"
+        PHONE4A_PRO_COLUMNS -> "Phone (4a) Pro"
         else -> null
     }
+
+    /** The matrix a row of [columns] values was made for (one value per cell), or null when it holds zones. */
+    fun matrixFor(columns: Int): DeviceProfile? = DeviceProfiles.all.firstOrNull { it.cellCount == columns }
 }
 
 /** What an imported file holds. */
 sealed interface ImportKind {
-    /** Lights for the Phone (3) matrix: kept as they are. */
+    /**
+     * Lights for a matrix (one value per cell): kept as they are on the same matrix and fitted to another one
+     * ([RingtoneConverter.keep]). Despite the name this also holds Phone (4a) Pro rows.
+     */
     data class Phone3(val rows: List<IntArray>) : ImportKind
 
     /** Lights for another phone: [columns] zones, converted to the matrix. */
@@ -64,7 +80,7 @@ sealed interface ImportKind {
             if (rows.isNullOrEmpty()) return AudioOnly
             val cols = rows.first().size
             val even = rows.map { r -> if (r.size == cols) r else IntArray(cols) { r.getOrElse(it) { 0 } } }
-            return if (cols == GlyphRingtone.PHONE3_COLUMNS) Phone3(even) else OtherPhone(even, cols)
+            return if (GlyphRingtone.matrixFor(cols) != null) Phone3(even) else OtherPhone(even, cols)
         }
     }
 }
