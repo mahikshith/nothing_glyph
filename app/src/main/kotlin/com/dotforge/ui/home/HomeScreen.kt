@@ -192,7 +192,8 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
     var alwaysOnSheet by remember { mutableStateOf(false) }
     var doubleSheet by remember { mutableStateOf(false) }
     // read again when the sheet closes
-    val aod = remember(alwaysOnSheet) { alwaysOnName() }
+    var presetsChanged by remember { mutableStateOf(0) }
+    val aod = remember(alwaysOnSheet, presetsChanged) { alwaysOnName() }
     Screen("DotForge", state = state, actions = { ProfileButton { nav.push(Page.Profile) } }) {
         deviceBanner(s.device)?.let { (text, button) ->
             if (s.device != DeviceState.OTHER || !prefs.otherPhoneRead) item(key = "device") {
@@ -220,6 +221,7 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
                 if (chooser != null) runCatching { ctx.startActivity(chooser) } else alwaysOnSheet = true
             })
         }
+        item(key = "presets") { PresetsSection(s.alwaysOn, onChanged = { presetsChanged++ }) { open = it } }
         // one compact row, with a 12 sp label (the spec's label size), not a section of its own
         item(key = "recent-label") {
             Text(

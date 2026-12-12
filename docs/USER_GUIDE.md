@@ -140,6 +140,7 @@ Home is the page that tells you what is going on. At the top you see **DotForge*
 - **Quick switches.** Six tiles, each with a name, a status line and a switch (see below).
 - **A spam line.** For example "3 spam calls blocked this week". Tap it to see what was blocked.
 - **Always-on.** Shows which face the Glyph uses when the screen is off (for example "Always-on: Clock"), with a **Change** button.
+- **Presets.** Eight finished designs, each drawn for your phone's matrix: Breathing orb, Bloom, Night sky, Daybreak, Orbit, Sound bars, Hyperspace and Blinking smile. Tap one and it shows on the Glyph and becomes what Always-on shows; Undo puts back what was there. Press and hold one to edit a copy or use it for alerts, people or a widget. They're also in the Library under Presets.
 - **Recent designs.** Small pictures of designs you used lately. Tap one to try it.
 
 ### The quick switches

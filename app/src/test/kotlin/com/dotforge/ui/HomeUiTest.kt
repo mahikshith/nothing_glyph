@@ -501,6 +501,47 @@ class HomeUiTest {
         rule.onNodeWithText("Add the widget").assertExists()
     }
 
+    // ---------------------------------------------------------------- presets
+
+    @Test fun aPresetGoesOnTheGlyphAndAlwaysOnInOneTapAndUndoPutsItBack() {
+        val face = AppGraph.toys.hubFace
+        val ids = AppGraph.toys.galleryIds
+        try {
+            home()
+            scrollTo("Presets")
+            val orb = AnimationLibrary.item("set-orb")!!
+            rule.onNode(hasScrollAction()).performScrollToNode(hasText(orb.name))
+            rule.onNodeWithText(orb.name).tap()
+            rule.waitForIdle()
+            assertEquals(HubFace.GALLERY, AppGraph.toys.hubFace)
+            assertEquals(setOf("lib:set-orb"), AppGraph.toys.galleryIds)
+            assertEquals("set-orb", com.dotforge.ui.home.Presets.current())
+            assertTrue(AppGraph.arbiter.active.value.any { it.id == com.dotforge.ui.library.LibraryActions.TRY_ID })
+            // Undo restores what Always-on showed and takes it off the Glyph
+            AppGraph.toys.hubFace = HubFace.CLOCK
+            val undo = com.dotforge.ui.home.Presets.apply(AnimationLibrary.item("set-bloom")!!)
+            undo()
+            assertEquals(HubFace.CLOCK, AppGraph.toys.hubFace)
+            assertEquals(setOf("lib:set-orb"), AppGraph.toys.galleryIds)
+            assertFalse(AppGraph.arbiter.active.value.any { it.id == com.dotforge.ui.library.LibraryActions.TRY_ID })
+        } finally {
+            AppGraph.arbiter.remove(com.dotforge.ui.library.LibraryActions.TRY_ID)
+            AppGraph.toys.hubFace = face
+            AppGraph.toys.galleryIds = ids
+        }
+    }
+
+    @Test fun pressAndHoldOnAPresetOpensItToChange() {
+        home()
+        scrollTo("Presets")
+        val bars = AnimationLibrary.item("set-bars")!!
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(bars.name))
+        rule.onNodeWithText(bars.name).performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.waitForIdle()
+        rule.onNodeWithText("Edit a copy").assertExists()
+        rule.onNodeWithText("Use for…").assertExists()
+    }
+
     private companion object {
         const val TRY = "home-test"
     }

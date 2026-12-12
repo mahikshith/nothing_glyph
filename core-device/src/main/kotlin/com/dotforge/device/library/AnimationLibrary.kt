@@ -7,6 +7,8 @@ import com.dotforge.device.Frame
 object Categories {
     /** A curated first page: bold shapes and smooth motion that read well on 25x25. Its items also live in a real category. */
     val Featured = Category("featured", "Featured")
+    /** Finished designs to use in one tap ([PresetGallery]), each drawn for its own grid. */
+    val Presets = Category("presets", "Presets")
     val Alerts = Category("alerts", "Alerts")
     val Love = Category("love", "Love")
     val Heartbreak = Category("heartbreak", "Heartbreak")
@@ -31,7 +33,7 @@ object Categories {
     val StoriesArt = Category("stories_art", "Stories & art")
 
     val all = listOf(
-        Featured, Alerts, Love, Heartbreak, Moods, Anime, Seasonal, NatureWeather, Time, Utility, Food, Travel, Work, Sports,
+        Featured, Presets, Alerts, Love, Heartbreak, Moods, Anime, Seasonal, NatureWeather, Time, Utility, Food, Travel, Work, Sports,
         Text, GlyphText, Loaders, Music, Games, Abstract, AnimalsFood, Symbols, StoriesArt,
     )
 
@@ -77,7 +79,7 @@ object AnimationLibrary {
             LibraryItem(g.id, g.name, if (g.id in ALERT_ICONS) Categories.Alerts else Categories.Symbols, listOf("icon", "alert", g.name.lowercase()),
                 null, ItemKind.ORIGINAL, if (g.animated) ItemForm.ANIMATION else ItemForm.STILL, native = true) { p -> g.animation(p) }
         }
-        dedupe(art + TextItems.texts + TextItems.layered + sprites + Generators.items + Originals.items + icons)
+        dedupe(art + TextItems.texts + TextItems.layered + sprites + Generators.items + Originals.items + icons + PresetGallery.items)
     }
 
     /**
