@@ -122,8 +122,21 @@ enum class Feature(val key: String, val title: String, val what: String, val opt
     ),
     ;
 
+    /** [what] for [p]: on a phone without the Glyph Button (Phone (4a) Pro) toys are always-on only. */
+    fun what(p: com.dotforge.device.DeviceProfile): String = if (this == TOYS && !p.hasGlyphTouch) TOYS_WHAT_NO_BUTTON else what
+
+    /** [how] for [p], as [what]. */
+    fun how(p: com.dotforge.device.DeviceProfile): String = if (this == TOYS && !p.hasGlyphTouch) TOYS_HOW_NO_BUTTON else how
+
     companion object {
         fun of(key: String): Feature? = entries.firstOrNull { it.key == key }
+
+        private const val TOYS_WHAT_NO_BUTTON = "Little things for the Glyph. The toy you pick in Glyph Toys stays on; this phone has no Glyph Button."
+        private const val TOYS_HOW_NO_BUTTON =
+            "A toy is something small that lives on the Glyph: a clock, a game, the weather. On this phone toys are " +
+                "always-on only: there's no Glyph Button to switch between them or long press. Tap Add to open Glyph Toys, " +
+                "Nothing's list, and pick the toy there. \"In Glyph Toys\" means it's in the list. On the Glyph sets the " +
+                "brightness and speed of every DotForge toy. DF Timer shows your timer from Timer & stopwatch."
     }
 }
 
@@ -272,7 +285,7 @@ fun FeatureLayout(feature: Feature, nav: Nav, extra: (LazyListScope.() -> Unit)?
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val device = LocalFeatureDevice.current ?: remember { com.dotforge.ui.alerts.deviceState(ctx) }
     Page(feature.title, onBack = nav::pop) {
-        item(key = "what") { Hint(feature.what) }
+        item(key = "what") { Hint(feature.what(AppGraph.profile)) }
         if (device == com.dotforge.ui.alerts.DeviceState.OTHER) item(key = "device") {
             com.dotforge.ui.design.StatusBanner(NOT_PHONE3, Modifier.padding(bottom = Tokens.Gap), info = true)
         }
@@ -295,11 +308,11 @@ fun FeatureLayout(feature: Feature, nav: Nav, extra: (LazyListScope.() -> Unit)?
             RowGroup(Modifier.padding(top = Tokens.Section)) { ListRow("How it works", trailing = { Chevron() }) { how = true } }
         }
     }
-    if (how) FullSheet({ how = false }, "How it works") { Text(feature.how, style = MaterialTheme.typography.bodyLarge) }
+    if (how) FullSheet({ how = false }, "How it works") { Text(feature.how(AppGraph.profile), style = MaterialTheme.typography.bodyLarge) }
 }
 
-/** What a Features page says on a phone that isn't a Phone (3). */
-const val NOT_PHONE3 = "The Glyph lights on Nothing Phone (3). On this phone you can set this up, and the previews play here."
+/** What a Features page says on a phone without a Glyph Matrix. */
+const val NOT_PHONE3 = "The Glyph lights on Nothing Phone (3) and Phone (4a) Pro. On this phone you can set this up, and the previews play here."
 
 /** The phone the Features pages run on; null reads it from the phone (screenshots and tests set it). */
 val LocalFeatureDevice = androidx.compose.runtime.compositionLocalOf<com.dotforge.ui.alerts.DeviceState?> { null }

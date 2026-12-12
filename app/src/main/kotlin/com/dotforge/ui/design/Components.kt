@@ -103,6 +103,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dotforge.AppGraph
 import com.dotforge.device.Animation
 import com.dotforge.device.DeviceProfile
 import com.dotforge.device.Frame
@@ -477,7 +478,7 @@ fun GlyphPreview(
     }
     val label = previewLabel(name, animation)
     Box(modifier.size(size.dp), contentAlignment = Alignment.Center) {
-        DotMatrix(frame?.pixels, animation?.profile ?: DeviceProfile.Phone3, Modifier.fillMaxSize().semantics { contentDescription = label })
+        DotMatrix(frame?.pixels, frame?.profile ?: animation?.profile ?: AppGraph.profile, Modifier.fillMaxSize().semantics { contentDescription = label })
         if (reduce && animated && !tapped && !userPlay && size != PreviewSize.SMALL) {
             IconButton(onClick = { tapped = true }, modifier = Modifier.background(Color.Black.copy(alpha = 0.6f), CircleShape)) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = "Play $name", tint = Color.White)
@@ -492,13 +493,15 @@ const val POSTER_HOLD_MS = 1_200L
 /** A still preview of [frame]. */
 @Composable
 fun GlyphPreview(frame: Frame?, name: String, modifier: Modifier = Modifier, size: PreviewSize = PreviewSize.SMALL) =
-    DotMatrix(frame?.pixels, frame?.profile ?: DeviceProfile.Phone3, modifier.size(size.dp).semantics { contentDescription = name })
+    DotMatrix(frame?.pixels, frame?.profile ?: AppGraph.profile, modifier.size(size.dp).semantics { contentDescription = name })
 
 /** A library glyph by id, playing if it is animated ([still]: its poster, for rows and picker tiles). */
 @Composable
 fun LibraryGlyph(id: String, modifier: Modifier = Modifier, size: PreviewSize = PreviewSize.SMALL, still: Boolean = false) {
     val g = remember(id) { GlyphLibrary.get(id) }
-    val anim = remember(id) { g?.animation(DeviceProfile.Phone3) }
+    // drawn natively for the preview phone (13x13 on Phone (4a) Pro), not shrunk from 25x25
+    val p = rememberPreviewProfile()
+    val anim = remember(id, p) { g?.animation(p) }
     if (still) GlyphPreview(remember(anim) { anim?.let(com.dotforge.device.Posters::of) }, g?.name ?: id, modifier, size)
     else GlyphPreview(anim, g?.name ?: id, modifier, size)
 }
@@ -512,20 +515,27 @@ fun IconCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: 
 
 private val SMALL_DOT_OFF = Color(0xFF262626)
 
-/** The round Glyph, drawn only (no input): the 489 real LEDs as circles, off ones in 20% grey; corners never drawn. */
+/**
+ * The round Glyph, drawn only (no input): the real LEDs as circles (489 on Phone (3), 137 on Phone (4a) Pro), off
+ * ones in 20% grey; corners never drawn. [pixels] is a [profile] frame; it is drawn on the preview phone
+ * ([AppGraph.previewProfile]) unless [followPreview] is false, and resampled when the sizes differ. The disc keeps
+ * its size, so a 13x13 matrix has bigger dots.
+ */
 @Composable
-fun DotMatrix(pixels: IntArray?, profile: DeviceProfile, modifier: Modifier = Modifier) {
+fun DotMatrix(pixels: IntArray?, profile: DeviceProfile, modifier: Modifier = Modifier, followPreview: Boolean = true) {
+    val target = if (followPreview) rememberPreviewProfile() else profile
+    val shown = remember(pixels, profile, target) { PhoneGrid.fit(pixels, profile, target) }
     Canvas(modifier) {
-        val cell = size.minDimension / profile.size
+        val cell = size.minDimension / target.size
         // at 40 dp a dot is under 2 dp: lit dots fill their cell and off ones go darker, so small previews stay
         // readable rather than a grey blur
         val small = cell < 3.dp.toPx()
-        for (i in profile.ledCells) {
-            val v = pixels?.getOrNull(i)?.coerceIn(0, 255) ?: 0
+        for (i in target.ledCells) {
+            val v = shown?.getOrNull(i)?.coerceIn(0, 255) ?: 0
             drawCircle(
                 color = if (v == 0) (if (small) SMALL_DOT_OFF else Tokens.DotOff) else Color.White.copy(alpha = 0.25f + 0.75f * v / 255f),
                 radius = cell * if (small && v > 0) 0.55f else 0.4f,
-                center = Offset((i % profile.size + 0.5f) * cell, (i / profile.size + 0.5f) * cell),
+                center = Offset((i % target.size + 0.5f) * cell, (i / target.size + 0.5f) * cell),
             )
         }
     }

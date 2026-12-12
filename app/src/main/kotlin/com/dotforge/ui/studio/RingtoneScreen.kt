@@ -399,7 +399,8 @@ fun parseClock(s: String): Long? {
 }
 
 private fun describe(kind: ImportKind): String = when (kind) {
-    is ImportKind.Phone3 -> "Glyph ringtone for Phone (3). Its lights are kept."
+    is ImportKind.Phone3 -> if (com.dotforge.AppGraph.profile.size == com.dotforge.device.DeviceProfile.Phone3.size) "Glyph ringtone for Phone (3). Its lights are kept."
+        else "Glyph ringtone for Phone (3). Its lights are fitted to the ${com.dotforge.ui.design.PhoneGrid.grid()} Glyph."
     is ImportKind.OtherPhone -> "Glyph ringtone from another phone. Pick how its lights sit on the Glyph."
     ImportKind.AudioOnly -> "Lights made from the music"
 }

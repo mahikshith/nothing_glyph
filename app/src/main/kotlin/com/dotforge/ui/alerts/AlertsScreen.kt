@@ -219,7 +219,7 @@ private fun LazyListScope.banners(b: AlertBanners, setup: Setup, onScreening: ()
         if (!b.access) add(Triple("Alerts are off. Notification access was turned off.", "Turn on") { setup.needNotificationAccess(); Unit })
         if (b.screeningLost) add(Triple("Spam calls aren't being blocked", "Fix", onScreening))
         when (b.device) {
-            DeviceState.OTHER -> add(Triple("DotForge lights the Glyph Matrix on Nothing Phone (3). On this phone you can still design and block spam.", null, {}))
+            DeviceState.OTHER -> add(Triple("DotForge lights the Glyph Matrix on Nothing Phone (3) and Phone (4a) Pro. On this phone you can still design and block spam.", null, {}))
             DeviceState.SERVICE_MISSING -> add(Triple("Update Nothing OS to use the Glyph", "Check for updates") {
                 setup.openAccessSettings()
             })

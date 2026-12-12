@@ -28,7 +28,10 @@ import kotlinx.coroutines.launch
 /**
  * Base class for Glyph Matrix toys. The system binds to the service and sends Glyph Button events through a
  * Messenger (shape from Nothing's GlyphMatrix Developer Kit README). Every event is also written to the
- * [EventLog] shown on the Diagnostics screen. Frames go to the toy channel through [GlyphDriver].
+ * [EventLog] shown on the Diagnostics screen. Frames go to the toy channel through [GlyphDriver], drawn for
+ * [profile] (the phone's own matrix, set in Application.onCreate before any toy binds). A phone without the Glyph
+ * Button ([DeviceProfile.hasGlyphTouch] false, the (4a) Pro) never sends presses, only always-on ticks, so a toy
+ * must show something useful without [onPress].
  */
 abstract class GlyphToyService : Service() {
 

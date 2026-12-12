@@ -141,7 +141,7 @@ private fun InstalledRow(toy: InstalledToy) {
             Text(toy.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (toy.summary.isNotBlank()) Text(toy.summary, color = Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                listOfNotNull(toy.appLabel, "long press".takeIf { toy.longPress }, "always-on display".takeIf { toy.aod }).joinToString(" · "),
+                listOfNotNull(toy.appLabel, "long press".takeIf { toy.longPress && com.dotforge.ui.design.PhoneGrid.hasGlyphButton }, "always-on display".takeIf { toy.aod }).joinToString(" · "),
                 color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

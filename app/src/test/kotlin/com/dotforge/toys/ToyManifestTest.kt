@@ -67,6 +67,22 @@ class ToyManifestTest {
         }
     }
 
+    @Test fun theAlwaysOnListMatchesTheManifest() {
+        val aod = toys().filter { meta(it)[ToyMeta.AOD] != null }.map { it.getAttributeNS(android, "name").substringAfterLast('.') }
+        assertEquals(ToyComponents.AOD, aod.toSet())
+        // the toys on at first all work always-on, so a (4a) Pro starts with some to pick
+        assertTrue(ToyComponents.AOD.containsAll(ToyComponents.DEFAULT_ON))
+    }
+
+    @Test fun aPhoneWithoutTheButtonOnlyShowsAlwaysOnToys() {
+        val pro = com.dotforge.device.DeviceProfile.Phone4aPro
+        val phone3 = com.dotforge.device.DeviceProfile.Phone3
+        assertTrue(ToyComponents.availableOn(phone3, "SnakeToy"))
+        assertFalse(ToyComponents.availableOn(pro, "SnakeToy"))
+        assertTrue(ToyComponents.availableOn(pro, "ClockToy"))
+        assertTrue(ToyComponents.availableOn(pro, "TimerToy"))
+    }
+
     @Test fun hubFacesCycle() {
         assertEquals(HubFace.GALLERY, HubFace.CLOCK.next())
         assertEquals(HubFace.CLOCK, HubFace.entries.last().next())

@@ -12,6 +12,7 @@ import com.dotforge.calls.SpamListStore
 import com.dotforge.calls.SpamListWorker
 import com.dotforge.device.Animation
 import com.dotforge.device.DeviceProfile
+import com.dotforge.device.DeviceProfiles
 import com.dotforge.driver.Channel
 import com.dotforge.driver.GlyphDriver
 import com.dotforge.engine.AlertPlayer
@@ -23,6 +24,7 @@ import com.dotforge.engine.Priority
 import com.dotforge.filter.Field
 import com.dotforge.notify.FaceDownSensor
 import com.dotforge.notify.MediaRingSettings
+import com.dotforge.phone.PhoneSettings
 import com.dotforge.system.SystemGlyphSettings
 import com.dotforge.system.SystemGlyphs
 import com.dotforge.ringtones.RingtoneLibrary
@@ -50,7 +52,10 @@ import kotlinx.coroutines.launch
 
 /** Process-wide objects, created once in [DotForgeApp.onCreate]. */
 object AppGraph {
-    /** The matrix of the phone the app runs on, fixed for the process (see PhoneDetection, set before init). */
+    /**
+     * The matrix of the phone the app runs on, fixed for the process: [com.dotforge.phone.PhoneSettings.detect]
+     * picks it and [DotForgeApp.onCreate] hands it to [GlyphDriver.configure] before [init].
+     */
     val profile: DeviceProfile get() = GlyphDriver.profile
 
     private val _previewProfile = MutableStateFlow(GlyphDriver.profile)
@@ -60,9 +65,15 @@ object AppGraph {
      */
     val previewProfile: StateFlow<DeviceProfile> = _previewProfile.asStateFlow()
 
-    /** Sets the preview phone; null goes back to this phone's own [profile]. */
+    /** Sets the preview phone (saved); null, or this phone's own profile, goes back to [profile]. */
     fun setPreviewProfile(other: DeviceProfile?) {
-        _previewProfile.value = other ?: profile
+        val p = other?.takeIf { it.id != profile.id }
+        _previewProfile.value = p ?: profile
+        if (::prefs.isInitialized) {
+            val e = prefs.edit()
+            if (p == null) e.remove(PhoneSettings.KEY_PREVIEW) else e.putString(PhoneSettings.KEY_PREVIEW, p.id)
+            e.apply()
+        }
     }
 
     lateinit var device: MatrixDevice
@@ -179,7 +190,9 @@ object AppGraph {
     }
 
     internal fun init(app: Application) {
-        prefs = app.getSharedPreferences("dotforge", Context.MODE_PRIVATE)
+        prefs = app.getSharedPreferences(PhoneSettings.PREFS, Context.MODE_PRIVATE)
+        // the saved "Preview as another phone", unless it names this phone
+        _previewProfile.value = DeviceProfiles.byId(prefs.getString(PhoneSettings.KEY_PREVIEW, null))?.takeIf { it.id != profile.id } ?: profile
         com.dotforge.ui.design.HapticsSetting.init(app.getSharedPreferences("ui", Context.MODE_PRIVATE))
         com.dotforge.ui.library.LibraryPrefs.init(app.getSharedPreferences("library", Context.MODE_PRIVATE))
         com.dotforge.ui.settings.DevMode.init(app.getSharedPreferences("ui", Context.MODE_PRIVATE))
@@ -265,6 +278,8 @@ class DotForgeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // which matrix this phone has (SDK, then Build.MODEL, then a hand pick): before anything acquires the driver
+        GlyphDriver.configure(PhoneSettings.detect(this).profile)
         AppGraph.init(this)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)

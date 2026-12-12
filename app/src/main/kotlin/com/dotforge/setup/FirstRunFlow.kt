@@ -43,11 +43,16 @@ data class Perms(
 }
 
 /**
- * First run (production design > User journeys): Welcome, the three core permission cards, the optional caller
- * name card, Pick apps, Done. Every step can be skipped; cards already allowed when they come up are passed over.
+ * First run (production design > User journeys): Welcome, the phone step, the three core permission cards, the
+ * optional caller name card, Pick apps, Done. Every step can be skipped; cards already allowed when they come up are
+ * passed over.
  */
 object FirstRunFlow {
-    enum class Step { WELCOME, NOTIFICATIONS, CALLS, KEEP_RUNNING, CALLER_NAME, PICK_APPS, DONE }
+    /**
+     * [PHONE]: "This is a Nothing Phone (4a) Pro" with Continue, or, on a phone DotForge can't name, a pick between
+     * the matrix phones. Asked once per install, never on a resumed one.
+     */
+    enum class Step { WELCOME, PHONE, NOTIFICATIONS, CALLS, KEEP_RUNNING, CALLER_NAME, PICK_APPS, DONE }
 
     /** The permission cards, in order; the first three are the core ones. */
     val CARDS = listOf(Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.CALLER_NAME)
@@ -58,11 +63,21 @@ object FirstRunFlow {
     /**
      * The steps for this phone. The caller name card needs Nothing's Glyph settings, so only a Phone (3) gets it.
      * [resumed] (after a restore, or an install that was already set up before First run existed): only the core
-     * cards and Done, never Welcome or Pick apps, so nothing already set up is changed.
+     * cards and Done, never Welcome, the phone step or Pick apps, so nothing already set up is changed.
+     * [askPhone]: the phone step is still to answer (see [askPhone]).
      */
-    fun order(phone3: Boolean, resumed: Boolean): List<Step> =
+    fun order(phone3: Boolean, resumed: Boolean, askPhone: Boolean = false): List<Step> =
         if (resumed) CORE + Step.DONE
-        else Step.entries.filter { s -> s != Step.CALLER_NAME || phone3 }
+        else Step.entries.filter { s -> (s != Step.CALLER_NAME || phone3) && (s != Step.PHONE || askPhone) }
+
+    /** Whether a fresh install still gets the phone step: it was never answered. A resumed install never does. */
+    fun askPhone(confirmed: Boolean, resumed: Boolean): Boolean = !confirmed && !resumed
+
+    /**
+     * What the phone step shows: the detected phone to confirm, or the pick between matrix phones when the phone
+     * couldn't be named.
+     */
+    fun phonePicker(detected: Boolean): Boolean = !detected
 
     /**
      * An install that was set up before First run existed: it has rules or designs of its own, settings someone
@@ -80,9 +95,15 @@ object FirstRunFlow {
         else -> false
     }
 
-    /** Where First run starts: Welcome, or for a resumed install the first card still to do (Done: nothing left). */
-    fun start(order: List<Step>, resumed: Boolean, p: Perms): Step =
-        if (resumed) from(0, order, p) else Step.WELCOME
+    /**
+     * Where First run starts: Welcome, or for a resumed install the first card still to do (Done: nothing left).
+     * [afterPhone]: DotForge just restarted for a phone picked on the phone step, so it carries on after it.
+     */
+    fun start(order: List<Step>, resumed: Boolean, p: Perms, afterPhone: Boolean = false): Step = when {
+        resumed -> from(0, order, p)
+        afterPhone -> from(order.indexOf(Step.WELCOME) + 1, order.filter { it != Step.PHONE }, p)
+        else -> Step.WELCOME
+    }
 
     /** The step after [from] ("Next", "Not now" or Continue), passing over cards that are already allowed. */
     fun next(from: Step, order: List<Step>, p: Perms): Step = from(order.indexOf(from) + 1, order, p)
@@ -209,7 +230,14 @@ object FirstRunPrefs {
 
     fun done(ctx: Context): Boolean = prefs(ctx).getBoolean(DONE, false)
 
-    fun markDone(ctx: Context) = prefs(ctx).edit().putBoolean(DONE, true).remove(RESTORED).commit()
+    fun markDone(ctx: Context) = prefs(ctx).edit().putBoolean(DONE, true).remove(RESTORED).remove(AFTER_PHONE).commit()
+
+    private const val AFTER_PHONE = "after_phone"
+
+    /** DotForge restarts for a phone picked on the phone step: First run carries on after it (see [FirstRunFlow.start]). */
+    fun markAfterPhone(ctx: Context) = prefs(ctx).edit().putBoolean(AFTER_PHONE, true).commit()
+
+    fun afterPhone(ctx: Context): Boolean = prefs(ctx).getBoolean(AFTER_PHONE, false)
 
     fun restored(ctx: Context): Boolean = prefs(ctx).getBoolean(RESTORED, false)
 

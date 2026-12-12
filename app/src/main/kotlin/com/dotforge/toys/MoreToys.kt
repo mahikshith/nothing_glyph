@@ -208,9 +208,10 @@ class NowPlayingToy : GlyphToyService() {
 }
 
 /**
- * DF Timer shows DotForge's timer (Features > Timer & stopwatch) on the Glyph Button: the timer the Glyph shows,
- * in its style, or the stopwatch. Press: pause or carry on (with nothing running, start the first preset; a
- * timer that ended is dismissed). Long press: stop it.
+ * DF Timer shows DotForge's timer (Features > Timer & stopwatch) on the Glyph Button or always-on: the timer the
+ * Glyph shows, in its style, or the stopwatch. Press: pause or carry on (with nothing running, start the first
+ * preset; a timer that ended is dismissed). Long press: stop it. A phone without the button (the (4a) Pro) only
+ * shows it, always-on.
  */
 class TimerToy : GlyphToyService() {
     private var burst = false

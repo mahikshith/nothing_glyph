@@ -62,10 +62,14 @@ import com.dotforge.backup.BackupStore
 import com.dotforge.device.AnimFrame
 import com.dotforge.device.Animation
 import com.dotforge.device.DeviceProfile
+import com.dotforge.device.DeviceProfiles
 import com.dotforge.device.DotText
 import com.dotforge.device.Frame
 import com.dotforge.engine.DisplayRequest
 import com.dotforge.engine.Priority
+import com.dotforge.phone.PhoneDetection
+import com.dotforge.phone.PhoneSettings
+import com.dotforge.phone.Resolution
 import com.dotforge.setup.CallsCard
 import com.dotforge.setup.FirstRunFlow
 import com.dotforge.setup.FirstRunFlow.Step
@@ -92,13 +96,16 @@ import com.dotforge.ui.design.Tag
 import com.dotforge.ui.design.Tokens
 import com.dotforge.ui.features.NOT_PHONE3
 import com.dotforge.ui.launcherApps
+import com.dotforge.ui.settings.PhoneChoices
+import com.dotforge.ui.settings.matrixFrame
 
 /** The hello animation: "HI" wiped in from the left, held, then faded. About 3.5 s; never faster than the preview cap. */
 object Hello {
     const val ID = "first-run-hello"
 
     fun animation(p: DeviceProfile): Animation {
-        val hi = DotText.centered(p.size, "HI", scale = 2)
+        // twice the size on a Phone (3); the (4a) Pro's 13x13 fits "HI" only at its own size
+        val hi = DotText.centered(p.size, "HI", scale = if (p.size >= 20) 2 else 1)
         val full = Frame.of(p, hi)
         val frames = ArrayList<AnimFrame>()
         for (c in 5..p.size step 3) frames += AnimFrame(Frame.of(p, IntArray(hi.size) { i -> if (i % p.size < c) hi[i] else 0 }), 170)
@@ -120,9 +127,11 @@ private fun defaultDialer(ctx: Context): String? = runCatching { ctx.getSystemSe
  * show a Done tick. POST_NOTIFICATIONS is not asked here: the timer asks when it first needs it.
  *
  * A resumed install (restored, or set up before First run existed) sees only the core cards still to do and Done.
+ * A fresh one gets the phone step after Welcome, once: the detected phone to confirm, or a pick when DotForge can't
+ * tell (picking another phone restarts DotForge, which then carries on after the phone step).
  *
- * [device], [apps], [backupFound], [startAt], [roleRefusals] and [resumed] stand in for the phone in screenshots
- * and tests.
+ * [device], [apps], [backupFound], [startAt], [roleRefusals], [resumed], [askPhone] and [phone] stand in for the
+ * phone in screenshots and tests; [onPhoneRestart] ends the process (tests pass their own).
  */
 @Composable
 fun FirstRun(
@@ -135,13 +144,19 @@ fun FirstRun(
     startAt: Step? = null,
     roleRefusals: Int = 0,
     resumed: Boolean? = null,
+    askPhone: Boolean? = null,
+    phone: Resolution? = null,
+    onPhoneRestart: (Context) -> Unit = PhoneSettings::restart,
 ) {
     val ctx = LocalContext.current
     val dev = device ?: remember { deviceState(ctx) }
     val again = resumed ?: remember { FirstRunPrefs.resumed(ctx) }
-    val order = remember(dev, again) { FirstRunFlow.order(dev == DeviceState.PHONE3, again) }
+    val ask = askPhone ?: remember(again) { FirstRunFlow.askPhone(PhoneSettings.confirmed(ctx), again) }
+    val found = phone ?: PhoneSettings.resolution
+    val afterPhone = remember { FirstRunPrefs.afterPhone(ctx) }
+    val order = remember(dev, again, ask) { FirstRunFlow.order(dev == DeviceState.PHONE3, again, ask) }
     val perms = setup.perms
-    var step by rememberSaveable { mutableStateOf(startAt ?: FirstRunFlow.start(order, again, perms)) }
+    var step by rememberSaveable { mutableStateOf(startAt ?: FirstRunFlow.start(order, again, perms, afterPhone)) }
     var refusals by rememberSaveable { mutableIntStateOf(roleRefusals) }
     // the hello plays on the Glyph once, not again after Back from Done and Continue
     var helloPlayed by rememberSaveable { mutableStateOf(false) }
@@ -154,6 +169,7 @@ fun FirstRun(
         TopRow(step, order, back?.let { b -> { step = b } }, onSkip = onDone.takeIf { step != Step.DONE && step != Step.WELCOME })
         when (step) {
             Step.WELCOME -> Welcome(dev, backupFound, onRestore) { next() }
+            Step.PHONE -> PhoneStep(found, onRestart = { FirstRunPrefs.markAfterPhone(ctx); onPhoneRestart(ctx) }, onNext = ::next)
             Step.NOTIFICATIONS -> Card(
                 "bell", "Notification access", NOTIFICATIONS_WHY,
                 done = perms.access, button = "Allow", line = "On the next screen, turn on DotForge.",
@@ -276,6 +292,50 @@ private fun ColumnScope.Welcome(device: DeviceState, backupFound: String?, onRes
                     style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary, textAlign = TextAlign.Center,
                 )
             }
+        },
+    )
+}
+
+// ---------------------------------------------------------------- the phone
+
+/**
+ * The phone step. Detected: "This is a Nothing Phone (4a) Pro", a small picture of its matrix and Continue. Not
+ * detected (another phone, an emulator): the pick between the matrix phones; another phone than the one this process
+ * runs as needs a restart ([onRestart]), said under the list before Continue is pressed.
+ */
+@Composable
+private fun ColumnScope.PhoneStep(phone: Resolution, onRestart: () -> Unit, onNext: () -> Unit) {
+    val ctx = LocalContext.current
+    val running = AppGraph.profile
+    val picker = FirstRunFlow.phonePicker(phone.detected)
+    var picked by rememberSaveable { mutableStateOf(phone.profile.id) }
+    val choice = DeviceProfiles.byId(picked) ?: phone.profile
+    val restart = picker && choice.id != running.id
+    StepLayout(
+        top = {
+            if (picker) {
+                Title("Which phone is this?")
+                Body("DotForge can't tell. Pick the one you'll use it with.")
+                Spacer(Modifier.height(Tokens.Gutter))
+                PhoneChoices(choice, onPick = { picked = it.id })
+                if (restart) Line("DotForge restarts to switch.")
+                Spacer(Modifier.height(Tokens.Gutter))
+            } else {
+                Spacer(Modifier.height(Tokens.Section))
+                GlyphPreview(remember(choice) { matrixFrame(choice) }, "${choice.name} matrix", size = PreviewSize.MEDIUM)
+                Title("This is a ${choice.name}")
+                Body(PhoneDetection.matrix(choice))
+            }
+        },
+        buttons = {
+            PrimaryButton("Continue", Modifier.fillMaxWidth()) {
+                when {
+                    !picker -> { PhoneSettings.markConfirmed(ctx); onNext() }
+                    PhoneSettings.pick(ctx, choice, running) -> onRestart()
+                    else -> onNext()
+                }
+            }
+            QuietSlot()
         },
     )
 }

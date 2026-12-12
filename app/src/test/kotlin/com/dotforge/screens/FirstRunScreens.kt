@@ -103,10 +103,13 @@ abstract class FirstRunScreens : ScreenshotTest() {
 
     private fun firstRun(
         start: Step? = null, device: DeviceState = DeviceState.PHONE3, apps: List<AppEntry> = many, found: String = "", refusals: Int = 0,
-        resumed: Boolean? = false, outside: Setup? = null,
+        resumed: Boolean? = false, outside: Setup? = null, phone: com.dotforge.phone.Resolution? = null,
     ) = show {
         val setup = outside ?: androidx.compose.runtime.remember { Setup(activity) }
-        FirstRun(setup, onRestore = {}, onDone = {}, device = device, apps = apps, backupFound = found, startAt = start, roleRefusals = refusals, resumed = resumed)
+        FirstRun(
+            setup, onRestore = {}, onDone = {}, device = device, apps = apps, backupFound = found, startAt = start, roleRefusals = refusals,
+            resumed = resumed, askPhone = phone != null, phone = phone, onPhoneRestart = {},
+        )
         SetupSheets(setup)
     }
 
@@ -132,6 +135,17 @@ abstract class FirstRunScreens : ScreenshotTest() {
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("The Glyph lights on", substring = true))
         settle()
         capture(f, "01c-welcome-not-a-phone-3")
+    }
+
+    // ---------------------------------------------------------------- the phone
+
+    @Test fun phone() {
+        firstRun(Step.PHONE, phone = com.dotforge.phone.Resolution(com.dotforge.device.DeviceProfile.Phone4aPro, com.dotforge.phone.PhoneSource.SDK))
+        settle()
+        capture(f, "01d-phone-detected-4a-pro")
+        firstRun(Step.PHONE, phone = com.dotforge.phone.Resolution(com.dotforge.device.DeviceProfile.Phone3, com.dotforge.phone.PhoneSource.DEFAULT))
+        settle()
+        capture(f, "01e-phone-pick")
     }
 
     // ---------------------------------------------------------------- the cards

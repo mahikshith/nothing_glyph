@@ -147,7 +147,7 @@ object AutomationRunner {
         return design?.let { AppGraph.designs.animation(it) } ?: Effects.pulse(profile)
     }
 
-    /** Plays a saved composition: its sound (media volume) and its Phone (3) lights at 30 fps. */
+    /** Plays a saved composition: its sound (media volume) and its Phone (3) lights at 30 fps, fitted to this phone's grid. */
     private fun play(ctx: Context, name: String): String {
         if (AppGraph.ringtones.items.value.isEmpty()) AppGraph.ringtones.refresh()
         val r = AppGraph.ringtones.items.value.firstOrNull { it.uri.toString() == name }
@@ -157,7 +157,11 @@ object AutomationRunner {
         val rows = (ImportKind.of(runCatching { RingtoneParser.parse(bytes) }.getOrNull()) as? ImportKind.Phone3)?.rows.orEmpty()
         val profile = AppGraph.profile
         val step = 2 // 60 fps rows, every second one
-        val frames = rows.indices.step(step).map { i -> AnimFrame(Frame.of(profile, RingtoneImporter.toLevels(rows[i])), step * 1000 / GlyphAuthor.FPS) }
+        // the rows are Phone (3)'s 25x25 cells: redrawn on this phone's grid (13x13 on Phone (4a) Pro)
+        val frames = rows.indices.step(step).mapNotNull { i ->
+            val cells = runCatching { com.dotforge.device.Resample.toProfile(RingtoneImporter.toLevels(rows[i]), profile) }.getOrNull() ?: return@mapNotNull null
+            AnimFrame(Frame.of(profile, cells), step * 1000 / GlyphAuthor.FPS)
+        }
         main.post {
             player?.release()
             player = runCatching {

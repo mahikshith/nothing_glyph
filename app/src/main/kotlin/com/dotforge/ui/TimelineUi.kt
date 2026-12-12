@@ -101,7 +101,7 @@ fun TimelineEditorPage(nav: Nav) {
     var rows by remember { mutableStateOf(emptyList<IntArray>()) }
     LaunchedEffect(timeline) {
         delay(60)
-        rows = withContext(Dispatchers.Default) { TimelineRenderer.render(timeline, editor.imported, AppGraph.profile) }
+        rows = withContext(Dispatchers.Default) { TimelineRenderer.render(timeline, editor.imported, RINGTONE_GRID) }
     }
     val part = session.part
     val wave by produceWave(session)
@@ -115,7 +115,7 @@ fun TimelineEditorPage(nav: Nav) {
     )
 
     fun save() {
-        val rendered = TimelineRenderer.render(timeline, editor.imported, AppGraph.profile)
+        val rendered = TimelineRenderer.render(timeline, editor.imported, RINGTONE_GRID)
         session.save(
             AppGraph.ringtones,
             override = rendered,
@@ -225,7 +225,7 @@ private fun LaneCanvas(editor: TimelineEditorState, lane: Lane, width: androidx.
     val frames = editor.timeline.frames
     val energy = remember(editor.imported, lane.region) {
         if (lane.region != Region.IMPORTED) null
-        else editor.imported?.let { rows -> FloatArray(rows.size) { f -> rows[f].sum().toFloat() / (489 * GlyphAuthor.MAX) } }
+        else editor.imported?.let { rows -> FloatArray(rows.size) { f -> rows[f].sum().toFloat() / (RINGTONE_GRID.ledCount * GlyphAuthor.MAX) } }
     }
     val selected = editor.selected
     Canvas(
@@ -395,3 +395,9 @@ private fun EditorSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) 
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding()) { content() }
     }
 }
+
+/**
+ * Ringtone lights are kept as Phone (3) Glyph Composer rows (the file format, and what import makes), on every
+ * phone; previews redraw them on this phone's grid.
+ */
+private val RINGTONE_GRID = com.dotforge.device.DeviceProfile.Phone3

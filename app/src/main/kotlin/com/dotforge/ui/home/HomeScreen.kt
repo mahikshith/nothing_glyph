@@ -261,7 +261,7 @@ private fun SectionTitle(text: String, end: (@Composable () -> Unit)? = null) =
 /** The note at the top for a phone that can't light the Glyph (row 67), with its one action. */
 private fun deviceBanner(d: DeviceState): Pair<String, String?>? = when (d) {
     DeviceState.PHONE3 -> null
-    DeviceState.OTHER -> "DotForge lights the Glyph Matrix on Nothing Phone (3). On this phone you can still design and block spam." to "Continue"
+    DeviceState.OTHER -> "DotForge lights the Glyph Matrix on Nothing Phone (3) and Phone (4a) Pro. On this phone you can still design and block spam." to "Continue"
     DeviceState.SERVICE_MISSING -> "Update Nothing OS to use the Glyph" to "Check for updates"
     DeviceState.GLYPH_OFF -> "The Glyph is off in Settings" to "Open Glyph settings"
 }
@@ -582,10 +582,10 @@ private fun HomeTileRow(first: @Composable (Modifier) -> Unit, second: @Composab
         second(Modifier.weight(1f).fillMaxHeight())
     }
 
-/** What the Glyph tiles say on a phone where the Glyph can't light (row 67); null on a working Phone (3). */
+/** What the Glyph tiles say on a phone where the Glyph can't light (row 67); null on a working matrix phone. */
 internal fun glyphNote(d: DeviceState): String? = when (d) {
     DeviceState.PHONE3 -> null
-    DeviceState.OTHER -> "Needs Phone (3)"
+    DeviceState.OTHER -> "Needs a Glyph Matrix"
     DeviceState.SERVICE_MISSING -> "Update Nothing OS"
     DeviceState.GLYPH_OFF -> "Glyph is off"
 }

@@ -288,7 +288,9 @@
         </service>
 
         <!-- Glyph Toys: added in Settings > Glyph Interface > Glyph Toys. Only DF Clock, DF Battery and DF Now Playing
-             are on at first, so the Glyph Button carousel isn't flooded; the Toys page switches the rest on. -->
+             are on at first, so the Glyph Button carousel isn't flooded; the Toys page switches the rest on.
+             aod_support="1" makes a toy an always-on Glyph Toy. Phone (4a) Pro has no Glyph Button and shows only
+             those (Settings > Glyph Interface > Flip to Glyph > Always-on Glyph Toy); keep ToyComponents.AOD in step. -->
         <service
             android:name=".toys.ClockToy"
             android:exported="true">
@@ -410,6 +412,8 @@
             <meta-data android:name="com.nothing.glyph.toy.summary" android:resource="@string/toy_timer_summary" />
             <meta-data android:name="com.nothing.glyph.toy.introduction" android:value="com.dotforge.ui.MainActivity" />
             <meta-data android:name="com.nothing.glyph.toy.longpress" android:value="1" />
+            <!-- a running timer is worth seeing always-on, and the (4a) Pro only has always-on toys -->
+            <meta-data android:name="com.nothing.glyph.toy.aod_support" android:value="1" />
         </service>
         <service
             android:name=".toys.CompassToy"

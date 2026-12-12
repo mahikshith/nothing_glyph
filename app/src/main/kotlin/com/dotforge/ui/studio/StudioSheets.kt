@@ -92,7 +92,7 @@ object Picked {
             type.startsWith("audio/") || type == "application/ogg" -> { nav.push(Page.GlyphRingtone(uri.toString())); null }
             else -> {
                 val text = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().takeIf { b -> b.size < 4_000_000 }?.decodeToString() } }.getOrNull()
-                val anim = text?.let { runCatching { Animation.fromMuseumJson(AppGraph.profile, it) }.getOrNull() }
+                val anim = text?.let { com.dotforge.ui.design.PhoneGrid.museum(it, AppGraph.profile) }
                 if (anim == null) return CANT_READ
                 val meta = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject }.getOrNull()
                 val title = (meta?.get("title") as? kotlinx.serialization.json.JsonPrimitive)?.content

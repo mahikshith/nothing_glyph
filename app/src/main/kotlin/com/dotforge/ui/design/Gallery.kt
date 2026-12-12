@@ -59,7 +59,7 @@ fun ComponentGallery(onBack: () -> Unit, sheet: Boolean = false, timingKind: Tim
             SectionLabel("Home tiles, 104")
             TilePair(
                 { EqualTile("Torch", if (on) "On · off in 4:12" else "Off", it, checked = on, onToggle = { v -> on = v }, onOpen = {}) },
-                { EqualTile("Visualiser", "Needs Phone (3)", it, checked = false, enabled = false, onOpen = {}) },
+                { EqualTile("Visualiser", "Needs a Glyph Matrix", it, checked = false, enabled = false, onOpen = {}) },
             )
             SectionLabel("Features cards, 120")
             TilePair(
@@ -94,7 +94,7 @@ fun ComponentGallery(onBack: () -> Unit, sheet: Boolean = false, timingKind: Tim
         item {
             SectionLabel("States")
             StatusBanner("Alerts are off. Notification access was turned off.", button = "Turn on")
-            StatusBanner("Needs Phone (3). On this phone you can still design and block spam.", Modifier.padding(top = Tokens.Small))
+            StatusBanner("Needs Phone (3) or Phone (4a) Pro. On this phone you can still design and block spam.", Modifier.padding(top = Tokens.Small))
             StatusBanner("Contacts not allowed. Type a number instead.", Modifier.padding(top = Tokens.Small), button = "Allow")
             LoadingRows(3, Modifier.padding(top = Tokens.Gap))
         }

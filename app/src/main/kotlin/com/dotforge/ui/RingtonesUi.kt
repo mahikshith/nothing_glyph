@@ -290,7 +290,8 @@ private fun ColumnScope.ReadyContent(session: ImportSession, src: RingtoneSource
 }
 
 private fun describe(src: RingtoneSource): String = when (val k = src.kind) {
-    is ImportKind.Phone3 -> "Glyph ringtone for Phone (3). Its lights are kept."
+    is ImportKind.Phone3 -> if (com.dotforge.AppGraph.profile.size == com.dotforge.device.DeviceProfile.Phone3.size) "Glyph ringtone for Phone (3). Its lights are kept."
+        else "Glyph ringtone for Phone (3). Its lights are fitted to the ${com.dotforge.ui.design.PhoneGrid.grid()} Glyph."
     is ImportKind.OtherPhone ->
         "Glyph ringtone for ${GlyphRingtone.phoneFor(k.columns) ?: "another phone"} (${k.columns} zones). Pick how the zones sit on the matrix."
     ImportKind.AudioOnly -> "Lights made from the music, from the part you pick (up to ${RingtoneImporter.MAX_SONG_MS / 1000} s)."

@@ -1,0 +1,60 @@
+package com.dotforge.phone
+
+import com.dotforge.device.DeviceProfile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Which matrix the app draws for: the SDK, then Build.MODEL, then a hand pick, then Phone (3). */
+class PhoneDetectionTest {
+    private val phone3 = DeviceProfile.Phone3
+    private val pro = DeviceProfile.Phone4aPro
+
+    @Test fun theSdkWinsOverEverything() {
+        assertEquals(Resolution(pro, PhoneSource.SDK), PhoneDetection.resolve(pro, "A024", "phone3"))
+        assertEquals(Resolution(phone3, PhoneSource.SDK), PhoneDetection.resolve(phone3, null, "phone4apro"))
+    }
+
+    @Test fun theModelIsTheBackupWhenTheSdkCantTell() {
+        assertEquals(Resolution(pro, PhoneSource.MODEL), PhoneDetection.resolve(null, "A069P", null))
+        assertEquals(Resolution(phone3, PhoneSource.MODEL), PhoneDetection.resolve(null, "A024", null))
+        // a detected phone ignores a wrong pick: the SDK only registers for the real matrix
+        assertEquals(Resolution(pro, PhoneSource.MODEL), PhoneDetection.resolve(null, "A069P", "phone3"))
+        assertEquals(Resolution(phone3, PhoneSource.MODEL), PhoneDetection.resolve(null, "A024", "phone4apro"))
+    }
+
+    @Test fun theStoredPickCountsOnlyOnAPhoneNothingCanName() {
+        assertEquals(Resolution(pro, PhoneSource.PICKED), PhoneDetection.resolve(null, "Pixel 9", "phone4apro"))
+        assertEquals(Resolution(phone3, PhoneSource.PICKED), PhoneDetection.resolve(null, "sdk_gphone64_x86_64", "phone3"))
+        // the plain Phone (4a) has a Glyph Bar, not a matrix: not detected, so a pick applies
+        assertEquals(Resolution(pro, PhoneSource.PICKED), PhoneDetection.resolve(null, "A069", "phone4apro"))
+    }
+
+    @Test fun nothingKnownIsPhone3AsBefore() {
+        assertEquals(Resolution(phone3, PhoneSource.DEFAULT), PhoneDetection.resolve(null, null, null))
+        assertEquals(Resolution(phone3, PhoneSource.DEFAULT), PhoneDetection.resolve(null, "A069", null))
+        assertEquals(Resolution(phone3, PhoneSource.DEFAULT), PhoneDetection.resolve(null, "Pixel 9", "a-phone-from-the-future"))
+    }
+
+    @Test fun onlyTheSdkAndTheModelCountAsDetected() {
+        assertTrue(Resolution(pro, PhoneSource.SDK).detected)
+        assertTrue(Resolution(pro, PhoneSource.MODEL).detected)
+        assertFalse(Resolution(pro, PhoneSource.PICKED).detected)
+        assertFalse(Resolution(phone3, PhoneSource.DEFAULT).detected)
+    }
+
+    @Test fun describesThePhoneForSettings() {
+        assertEquals("Nothing Phone (4a) Pro · 13×13 matrix", PhoneDetection.describe(pro))
+        assertEquals("Nothing Phone (3) · 25×25 matrix", PhoneDetection.describe(phone3))
+        assertEquals("13×13 matrix", PhoneDetection.matrix(pro))
+    }
+
+    @Test fun phoneSettingsStayOutOfBackups() {
+        for (k in listOf(PhoneSettings.KEY_PICKED, PhoneSettings.KEY_CONFIRMED, PhoneSettings.KEY_PREVIEW)) {
+            assertTrue(k, PhoneSettings.deviceOnly("dotforge", k))
+        }
+        assertFalse(PhoneSettings.deviceOnly("dotforge", "brightness"))
+        assertFalse(PhoneSettings.deviceOnly("toys", PhoneSettings.KEY_PICKED))
+    }
+}

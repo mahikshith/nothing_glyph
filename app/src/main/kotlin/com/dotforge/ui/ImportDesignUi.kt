@@ -95,7 +95,7 @@ fun rememberDesignImport(nav: Nav): DesignImport {
             readBitmap(ctx, uri)?.let { picture = name to it } ?: Toast.makeText(ctx, "Couldn't read that picture.", Toast.LENGTH_SHORT).show()
             return@rememberLauncherForActivityResult
         }
-        val anim = readText(ctx, uri)?.let { runCatching { Animation.fromMuseumJson(AppGraph.profile, it) }.getOrNull() }
+        val anim = readText(ctx, uri)?.let { com.dotforge.ui.design.PhoneGrid.museum(it, AppGraph.profile) }
         if (anim != null) open(saveDesign(name, anim))
         else readBitmap(ctx, uri)?.let { picture = name to it }
             ?: Toast.makeText(ctx, "Not a Dot Hub or Glyph Museum file, or a picture.", Toast.LENGTH_SHORT).show()

@@ -555,8 +555,9 @@ fun PlayBadge(modifier: Modifier = Modifier) = Icon(
 /** [item]'s fixed poster: the whole design held still. */
 @Composable
 fun Poster(item: LibraryItem, modifier: Modifier = Modifier) {
-    val p = AppGraph.profile
-    val poster = remember(item.id) { AnimationLibrary.thumbnail(item, p) }
+    // drawn natively for the preview phone, so a 13x13 poster isn't a shrunk 25x25 one
+    val p = com.dotforge.ui.design.rememberPreviewProfile()
+    val poster = remember(item.id, p) { AnimationLibrary.thumbnail(item, p) }
     DotMatrix(poster.pixels, p, modifier)
 }
 
@@ -566,14 +567,14 @@ fun Poster(item: LibraryItem, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun SheetPreview(item: LibraryItem) {
-    val p = AppGraph.profile
-    val anim = remember(item.id) { item.load(p) }
-    val poster = remember(item.id) { AnimationLibrary.thumbnail(item, p) }
+    val p = com.dotforge.ui.design.rememberPreviewProfile()
+    val anim = remember(item.id, p) { item.load(p) }
+    val poster = remember(item.id, p) { AnimationLibrary.thumbnail(item, p) }
     val moves = anim.frames.size > 1
     val reduce = LocalReduceMotion.current
     var playing by remember(item.id) { mutableStateOf(moves && !reduce) }
-    var frame by remember(item.id) { mutableStateOf(poster) }
-    LaunchedEffect(item.id, playing) {
+    var frame by remember(item.id, p) { mutableStateOf(poster) }
+    LaunchedEffect(item.id, p, playing) {
         if (!playing) { frame = poster; return@LaunchedEffect }
         delay(POSTER_HOLD_MS)
         val start = anim.frames.indexOfFirst { it.frame.pixels.contentEquals(poster.pixels) }.coerceAtLeast(0)
@@ -725,7 +726,7 @@ fun YoursGrid(modifier: Modifier, onPick: (Design) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                    DotMatrix(thumb?.pixels, AppGraph.profile, Modifier.fillMaxSize().semantics { contentDescription = d.name })
+                    DotMatrix(thumb?.pixels, thumb?.profile ?: AppGraph.profile, Modifier.fillMaxSize().semantics { contentDescription = d.name })
                     if (d.animated) PlayBadge(Modifier.align(Alignment.BottomStart))
                 }
                 TileName(d.name, Tokens.Secondary)

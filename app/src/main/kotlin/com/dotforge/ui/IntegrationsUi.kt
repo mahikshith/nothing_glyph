@@ -111,8 +111,8 @@ fun IntegrationsPage(nav: Nav, setup: Setup) {
 
         GroupTitle("ESSENTIAL KEY")
         Text(
-            "Nothing gives apps no supported way to use the Essential Key yet, so DotForge leaves it alone. " +
-                "The Glyph Button reaches Glyph Toys only; DotForge's toys use it.",
+            "Nothing gives apps no supported way to use the Essential Key yet, so DotForge leaves it alone." +
+                if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) " The Glyph Button reaches Glyph Toys only; DotForge's toys use it." else "",
             color = Muted, fontSize = 13.sp,
         )
     }

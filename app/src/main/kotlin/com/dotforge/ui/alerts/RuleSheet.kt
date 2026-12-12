@@ -155,7 +155,7 @@ fun RuleSheet(
         // what stops it showing as it should
         when {
             banners.device != DeviceState.PHONE3 ->
-                StatusBanner("Needs Phone (3) to light. Try it plays on screen.", Modifier.padding(top = Tokens.Gap))
+                StatusBanner("Needs Phone (3) or Phone (4a) Pro to light. Try it plays on screen.", Modifier.padding(top = Tokens.Gap))
             isApp && banners.doubleLights -> StatusBanner("Nothing also lights for $title", Modifier.padding(top = Tokens.Gap), button = "Fix", onClick = onDoubleLights)
         }
 

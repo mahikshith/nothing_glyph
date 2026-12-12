@@ -3,13 +3,27 @@ package com.dotforge.toys
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import com.dotforge.device.DeviceProfile
 
 /**
  * Which DF toys Nothing's toy manager sees. Each toy is a service component; a disabled one is gone from the
- * Glyph Button carousel. Only [DEFAULT_ON] start enabled (the manifest says so); the Toys page switches the rest.
+ * Glyph Button carousel (and, on a phone without the button, from the always-on toy list). Only [DEFAULT_ON]
+ * start enabled (the manifest says so); the Toys page switches the rest.
  */
 object ToyComponents {
     val DEFAULT_ON = setOf("ClockToy", "BatteryToy", "NowPlayingToy")
+
+    /**
+     * The toys that declare com.nothing.glyph.toy.aod_support (the manifest says so; a test keeps the two equal):
+     * the only ones a phone with [DeviceProfile.aodToysOnly] (the (4a) Pro) can show, as its always-on Glyph Toy.
+     */
+    val AOD = setOf(
+        "ClockToy", "BatteryToy", "PlayerToy", "GalleryToy", "HubToy", "NowPlayingToy", "TimerToy",
+        "WeatherToy", "DayDotsToy", "MoonToy",
+    )
+
+    /** Whether [simpleName] can show on [profile]: every toy on a Phone (3), only always-on ones on a (4a) Pro. */
+    fun availableOn(profile: DeviceProfile, simpleName: String): Boolean = !profile.aodToysOnly || simpleName in AOD
 
     fun component(ctx: Context, simpleName: String) = ComponentName(ctx.packageName, "com.dotforge.toys.$simpleName")
 

@@ -2,6 +2,8 @@ package com.dotforge.studio
 
 import com.dotforge.device.Animation
 import com.dotforge.device.DeviceProfile
+import com.dotforge.device.DeviceProfiles
+import com.dotforge.device.GlyphMuseumJson
 import com.dotforge.device.Layers
 import com.dotforge.device.PhotoSettings
 import com.dotforge.device.TextSpec
@@ -88,7 +90,7 @@ class DesignsRepository(private val profile: DeviceProfile, private val file: Fi
         if (file.exists()) return runCatching { json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList())
         // The single Studio animation of earlier versions becomes the first design.
         val legacy = legacyFile?.takeIf { it.exists() }?.let { f ->
-            runCatching { Animation.fromMuseumJson(profile, f.readText()) }.getOrNull()
+            runCatching { parseFrames(profile, f.readText()) }.getOrNull()
         } ?: return emptyList()
         val list = listOf(Design(name = "My design", animated = legacy.frames.size > 1, frames = legacy.toMuseumJson(), updatedAt = legacyFile.lastModified()))
         file.writeText(json.encodeToString(serializer, list))
@@ -103,8 +105,14 @@ class DesignsRepository(private val profile: DeviceProfile, private val file: Fi
 
     fun get(id: String?): Design? = id?.let { i -> _designs.value.firstOrNull { it.id == i } }
 
-    fun animation(design: Design): Animation? =
-        runCatching { Animation.fromMuseumJson(profile, design.frames) }.getOrNull()
+    /**
+     * What [design] plays, drawn for this phone. A design saved on another matrix phone (a restored backup) is
+     * resampled here, on load; its saved frames are never rewritten.
+     */
+    fun animation(design: Design): Animation? = frames(design.frames)
+
+    /** Any saved frames JSON ([Design.frames], [Design.drawing]) drawn for this phone; null when it can't be read. */
+    fun frames(json: String): Animation? = runCatching { parseFrames(profile, json) }.getOrNull()
 
     /** Saves [design] and moves it to the top. */
     fun save(design: Design) = save(listOf(design) + _designs.value.filterNot { it.id == design.id })
@@ -181,4 +189,17 @@ class DesignsRepository(private val profile: DeviceProfile, private val file: Fi
 
     /** A design the editor didn't close cleanly (shown as "Continue Design 14?"), unless it is open now. */
     fun recoverable(): Design? = if (editorOpen) null else get(_editing.value)
+}
+
+/**
+ * Dot Hub / Glyph Museum JSON made on any known matrix, drawn on [profile]. The source matrix is told by the
+ * frames' LED count (489 for a Phone (3), 137 for a Phone (4a) Pro); frames from another matrix are resampled with
+ * [com.dotforge.device.Resample], so a design restored from another phone plays instead of failing. JSON of an
+ * unknown size throws, as [Animation.fromMuseumJson] does.
+ */
+fun parseFrames(profile: DeviceProfile, json: String): Animation {
+    val leds = GlyphMuseumJson.decode(json).frames.firstOrNull()?.values?.size
+    val source = if (leds == null || leds == profile.ledCount) profile else DeviceProfiles.all.firstOrNull { it.ledCount == leds } ?: profile
+    val animation = Animation.fromMuseumJson(source, json)
+    return if (source === profile) animation else com.dotforge.device.Resample.adapt(animation, profile)
 }

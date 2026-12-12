@@ -100,7 +100,10 @@ fun ToysFeature(nav: Nav, setup: Setup) {
         item(key = "main") {
             RowGroup {
                 ListRow(
-                    "Glyph Toys", subtitle = "Nothing's list of the toys the Glyph Button switches between", subtitleLines = 3,
+                    "Glyph Toys",
+                    subtitle = if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Nothing's list of the toys the Glyph Button switches between"
+                    else "Nothing's list of toys. On this phone the toy you pick stays on.",
+                    subtitleLines = 3,
                     trailing = { Chevron() },
                 ) { InstalledToys.openManager(ctx) }
                 RowDivider()
@@ -143,7 +146,12 @@ fun ToysFeature(nav: Nav, setup: Setup) {
         timing, TimingKind.ANIMATION, sample, "A toy", { glyph = false },
         title = "On the Glyph", plainLine = toysLine(timing),
         parts = TimingParts(
-            showForSlot = { PartNote("Set by each toy: it shows while you pick it with the Glyph Button. The Glyph rests after 30 s without a press.") },
+            showForSlot = {
+                PartNote(
+                    if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Set by each toy: it shows while you pick it with the Glyph Button. The Glyph rests after 30 s without a press."
+                    else "Set by each toy: it shows while it's the always-on toy.",
+                )
+            },
             speedTitle = "Animation speed",
             repeatSlot = { PartNote("Set by each toy: animations loop while the toy shows.") },
             more = false,
@@ -155,7 +163,8 @@ fun ToysFeature(nav: Nav, setup: Setup) {
 
 /** The line over the list: how many are in Glyph Toys, and the one instruction. */
 internal fun toysHint(list: Map<String, Boolean>?): String {
-    val step = "Tap Add, then turn the toy on in Glyph Toys. Press the Glyph Button on the back to switch between them."
+    val step = if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Tap Add, then turn the toy on in Glyph Toys. Press the Glyph Button on the back to switch between them."
+    else "Tap Add, then pick the toy in Glyph Toys. It stays on; this phone has no Glyph Button."
     if (list == null) return step
     val n = Toy.entries.count { list[it.cls] == true }
     return (if (n == 1) "1 in Glyph Toys. " else "$n in Glyph Toys. ") + step

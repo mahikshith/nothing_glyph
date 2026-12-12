@@ -241,12 +241,12 @@ class HomeUiTest {
 
     @Test fun notAPhone3HasANoteWithContinueAndEveryGlyphTileOff() {
         home(status = HomeStatus(device = DeviceState.OTHER))
-        rule.onNodeWithText("DotForge lights the Glyph Matrix on Nothing Phone (3). On this phone you can still design and block spam.").assertExists()
+        rule.onNodeWithText("DotForge lights the Glyph Matrix on Nothing Phone (3) and Phone (4a) Pro. On this phone you can still design and block spam.").assertExists()
         rule.onNodeWithContentDescription("Note").assertExists()
         rule.onNodeWithText("Designs play here on screen.").assertExists()
         scrollTo("Live progress")
         for (t in listOf("Torch", "Alerts", "Quiet", "Visualiser", "Battery", "Live progress")) switch(t).assertIsNotEnabled()
-        assertEquals(6, rule.onAllNodesWithText("Needs Phone (3) ›").fetchSemanticsNodes().size)
+        assertEquals(6, rule.onAllNodesWithText("Needs a Glyph Matrix ›").fetchSemanticsNodes().size)
         rule.onNode(hasScrollAction()).performScrollToIndex(0)
         rule.onNodeWithText("Continue").tap()
         rule.waitForIdle()
@@ -257,7 +257,7 @@ class HomeUiTest {
         home(status = HomeStatus(device = DeviceState.GLYPH_OFF))
         rule.onNodeWithText("The Glyph is off in Settings").assertExists()
         rule.onNodeWithText("Open Glyph settings").assertExists()
-        rule.onNodeWithText("Needs Phone (3) ›").assertDoesNotExist()
+        rule.onNodeWithText("Needs a Glyph Matrix ›").assertDoesNotExist()
         scrollTo("Live progress")
         assertEquals(6, rule.onAllNodesWithText("Glyph is off ›").fetchSemanticsNodes().size)
         val opensSettings = androidx.compose.ui.test.SemanticsMatcher("opens Glyph settings") { it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == "Open Glyph settings" }
@@ -266,7 +266,7 @@ class HomeUiTest {
         rule.onNode(hasScrollAction()).performScrollToIndex(0)
         rule.onNodeWithText("Update Nothing OS to use the Glyph").assertExists()
         rule.onNodeWithText("Check for updates").assertExists()
-        rule.onNodeWithText("Needs Phone (3) ›").assertDoesNotExist()
+        rule.onNodeWithText("Needs a Glyph Matrix ›").assertDoesNotExist()
         scrollTo("Live progress")
         assertEquals(6, rule.onAllNodesWithText("Update Nothing OS ›").fetchSemanticsNodes().size)
     }

@@ -156,24 +156,45 @@ enum class Toy(val nameRes: Int, val summaryRes: Int, val short: String, val cls
         fun playIcon(p: DeviceProfile): Frame {
             val f = Frame.blank(p)
             val c = p.size / 2
-            for (x in c - 4..c + 5) {
-                val half = ((c + 5 - x) * 0.6).toInt()
+            val l = scaled(4, p)
+            val r = scaled(5, p)
+            for (x in c - l..c + r) {
+                val half = ((c + r - x) * 0.6).toInt()
                 for (y in c - half..c + half) if (p.isActive(x, y)) f[x, y] = 255
             }
             return f
         }
 
-        /** A snake winding towards its food, two dots thick so it reads small. */
+        /** A snake winding towards its food, two dots thick so it reads small (one dot on a 13x13 matrix). */
         fun snakeIcon(p: DeviceProfile): Frame {
             val f = Frame.blank(p)
             val c = p.size / 2
-            val body = (c - 8..c + 4).map { it to c + 4 } + (c - 4..c + 4).map { c + 4 to it } + (c - 2..c + 4).map { it to c - 4 }
-            body.forEach { (x, y) -> for (dy in 0..1) for (dx in 0..1) if (p.isActive(x + dx, y + dy)) f[x + dx, y + dy] = 255 }
-            for (dy in 0..1) for (dx in 0..1) if (p.isActive(c - 7 + dx, c - 5 + dy)) f[c - 7 + dx, c - 5 + dy] = 255
+            val t = if (p.size >= 25) 2 else 1
+            fun k(v: Int) = scaled(v, p)
+            val body = (c - k(8)..c + k(4)).map { it to c + k(4) } + (c - k(4)..c + k(4)).map { c + k(4) to it } + (c - k(2)..c + k(4)).map { it to c - k(4) }
+            body.forEach { (x, y) -> for (dy in 0 until t) for (dx in 0 until t) if (p.isActive(x + dx, y + dy)) f[x + dx, y + dy] = 255 }
+            for (dy in 0 until t) for (dx in 0 until t) if (p.isActive(c - k(7) + dx, c - k(5) + dy)) f[c - k(7) + dx, c - k(5) + dy] = 255
             return f
         }
+
+        /** [v] dots on a 25x25 matrix, as many on [p]'s grid (the same on Phone (3)). */
+        private fun scaled(v: Int, p: DeviceProfile): Int = kotlin.math.round(v * p.size / 25f).toInt()
     }
 }
+
+/** [toy]'s summary for this phone: without the Glyph Button (Phone (4a) Pro) its press lines are left out. */
+@Composable
+fun toySummary(toy: Toy): String {
+    val text = stringResource(toy.summaryRes)
+    return if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) text else withoutPresses(text)
+}
+
+/** "Big dot clock, works on AOD. Long press: date." to "Big dot clock, works on AOD.": no Press / Long press / Double press lines. Pure. */
+internal fun withoutPresses(summary: String): String =
+    summary.replace("Press the Glyph Button or s", "S")
+        .split(Regex("(?<=\\.)\\s+"))
+        .filterNot { it.startsWith("Press:") || it.startsWith("Long press:") || it.startsWith("Double press:") }
+        .joinToString(" ")
 
 /** Nothing's Glyph Toys manager, else the Glyph settings, else system Settings. */
 fun openToysManager(ctx: Context) = InstalledToys.openManager(ctx)
@@ -181,7 +202,7 @@ fun openToysManager(ctx: Context) = InstalledToys.openManager(ctx)
 @Composable
 private fun howToSteps(toy: Toy) =
     "1.  Tap Open Glyph Toys.\n2.  Turn on ${stringResource(toy.nameRes)}.\n" +
-        "3.  Press the Glyph Button on the back until it shows."
+        "3.  ${com.dotforge.ui.design.PhoneGrid.toyShows}"
 
 /** Tap on a toy: how to turn it on in Glyph Toys. */
 @Composable
@@ -195,7 +216,7 @@ fun ToyHowToDialog(toy: Toy, onDismiss: () -> Unit, onSettings: () -> Unit) {
         title = { Text(stringResource(toy.nameRes)) },
         text = {
             Column {
-                Text(stringResource(toy.summaryRes), color = Muted, modifier = Modifier.padding(bottom = 12.dp))
+                Text(toySummary(toy), color = Muted, modifier = Modifier.padding(bottom = 12.dp))
                 Text(howToSteps(toy))
             }
         },
@@ -260,7 +281,7 @@ fun ToySettingsPage(toy: Toy, nav: Nav) {
             Box(Modifier.fillMaxWidth().padding(vertical = Tokens.Gutter), contentAlignment = Alignment.Center) {
                 GlyphPreview(preview, "$name on the Glyph", size = PreviewSize.LARGE)
             }
-            Hint(stringResource(toy.summaryRes))
+            Hint(toySummary(toy))
         }
         item(key = "status") {
             RowGroup(Modifier.padding(top = Tokens.Small)) {
@@ -274,7 +295,7 @@ fun ToySettingsPage(toy: Toy, nav: Nav) {
 /** Under the status: what to do next, one instruction everywhere. */
 internal fun statusHelp(status: ToyStatus, hidden: Boolean): String = when {
     hidden -> "Hidden from the Glyph Toys list. Add to Glyph Toys shows it again."
-    status == ToyStatus.IN -> "Press the Glyph Button on the back until it shows."
+    status == ToyStatus.IN -> com.dotforge.ui.design.PhoneGrid.toyShows
     status == ToyStatus.UNKNOWN -> "This phone doesn't say if it's there. Add to Glyph Toys opens the list."
     else -> "Tap Add to Glyph Toys, then turn it on in the list."
 }
@@ -452,7 +473,10 @@ private fun WeatherOptions(changed: () -> Unit) {
     SectionLabel("Units")
     ChipChoices(listOf(false, true), f, { if (it) "°F" else "°C" }) { f = it; prefs.weatherFahrenheit = it; changed() }
     RowGroup(Modifier.padding(top = Tokens.Section)) {
-        DesignSwitchRow("Show rain chance", "Press the Glyph Button to see today's chance of rain", rain) { rain = it; prefs.weatherRain = it }
+        // the rain chance shows on a press of the Glyph Button: a phone without one (Phone (4a) Pro) has no switch
+        if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) {
+            DesignSwitchRow("Show rain chance", "Press the Glyph Button to see today's chance of rain", rain) { rain = it; prefs.weatherRain = it }
+        }
     }
     Hint("Weather from Open-Meteo. Only the place goes to it; nothing else leaves your phone.")
 }

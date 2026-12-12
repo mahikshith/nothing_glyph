@@ -32,7 +32,11 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.Lifecycle
 import com.dotforge.AppGraph
+import com.dotforge.device.DeviceProfile
 import com.dotforge.notify.GlyphNotificationListener
+import com.dotforge.phone.PhoneSettings
+import com.dotforge.phone.PhoneSource
+import com.dotforge.phone.Resolution
 import com.dotforge.rules.SimpleRules
 import com.dotforge.screens.ScreenshotApp
 import com.dotforge.setup.FirstRunFlow.Step
@@ -70,9 +74,13 @@ class FirstRunUiTest {
     private val ctx: Context get() = rule.activity
     private lateinit var before: List<com.dotforge.rules.Rule>
 
+    private fun forgetPhone() = ctx.getSharedPreferences(PhoneSettings.PREFS, Context.MODE_PRIVATE).edit()
+        .remove(PhoneSettings.KEY_PICKED).remove(PhoneSettings.KEY_CONFIRMED).commit()
+
     @Before fun fresh() {
         before = AppGraph.rules.rules.value
         FirstRunPrefs.reset(ctx)
+        forgetPhone()
         ShadowRoleManager.reset()
         // NotificationManagerCompat keeps the last list it read while the setting is unset: say "none" outright
         Settings.Secure.putString(ctx.contentResolver, "enabled_notification_listeners", "")
@@ -81,17 +89,24 @@ class FirstRunUiTest {
 
     @After fun clean() {
         FirstRunPrefs.reset(ctx)
+        forgetPhone()
         AppGraph.arbiter.clearAll()
         // put Alerts back as it was
         AppGraph.rules.rules.value.filter { r -> before.none { it.id == r.id } }.forEach { AppGraph.rules.delete(it.id) }
         before.forEach(AppGraph.rules::upsert)
     }
 
-    private fun firstRun(start: Step? = null, device: DeviceState = DeviceState.PHONE3, apps: List<AppEntry>? = emptyList(), onDone: () -> Unit = {}): Setup {
+    private fun firstRun(
+        start: Step? = null, device: DeviceState = DeviceState.PHONE3, apps: List<AppEntry>? = emptyList(), onDone: () -> Unit = {},
+        askPhone: Boolean = false, phone: Resolution? = null, onRestart: (Context) -> Unit = {},
+    ): Setup {
         val setup = Setup(rule.activity)
         rule.setContent {
             DotForgeTheme {
-                FirstRun(setup, onRestore = {}, onDone = onDone, device = device, apps = apps, backupFound = "", startAt = start)
+                FirstRun(
+                    setup, onRestore = {}, onDone = onDone, device = device, apps = apps, backupFound = "", startAt = start,
+                    askPhone = askPhone, phone = phone, onPhoneRestart = onRestart,
+                )
                 SetupSheets(setup)
             }
         }
@@ -282,6 +297,53 @@ class FirstRunUiTest {
         rule.waitForIdle()
         appRow("Maps").assertIsOff()
         rule.onNodeWithText("Continue with 1").assertExists()
+    }
+
+    // ---------------------------------------------------------------- the phone step
+
+    @Test fun aDetectedPhoneIsConfirmedOnceWithContinue() {
+        firstRun(askPhone = true, phone = Resolution(DeviceProfile.Phone4aPro, PhoneSource.SDK))
+        rule.onNodeWithText("Get started").tap()
+        rule.waitForIdle()
+        rule.onNodeWithText("This is a Nothing Phone (4a) Pro").assertExists()
+        rule.onNodeWithText("13×13 matrix").assertExists()
+        // one short screen: no list of phones to pick from
+        rule.onNodeWithText("Nothing Phone (3)").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Step 1 of 6").assertExists()
+        rule.onNodeWithText("Continue").tap()
+        rule.waitForIdle()
+        rule.onNodeWithText("Notification access").assertExists()
+        assertTrue(PhoneSettings.confirmed(ctx))
+        // asked once: the next First run has no phone step
+        assertFalse(com.dotforge.setup.FirstRunFlow.askPhone(PhoneSettings.confirmed(ctx), resumed = false))
+    }
+
+    @Test fun aPhoneThatCantBeNamedPicksAndKeepsGoingWhenNothingChanges() {
+        var restarted = false
+        firstRun(Step.PHONE, askPhone = true, phone = Resolution(DeviceProfile.Phone3, PhoneSource.DEFAULT), onRestart = { restarted = true })
+        rule.onNodeWithText("Which phone is this?").assertExists()
+        rule.onNodeWithText("Nothing Phone (4a) Pro").assertExists()
+        rule.onNodeWithText("DotForge restarts to switch.").assertDoesNotExist()
+        // Phone (3) is what this process already runs as: no restart
+        rule.onNodeWithText("Continue").tap()
+        rule.waitForIdle()
+        rule.onNodeWithText("Notification access").assertExists()
+        assertFalse(restarted)
+        assertEquals("phone3", ctx.getSharedPreferences(PhoneSettings.PREFS, Context.MODE_PRIVATE).getString(PhoneSettings.KEY_PICKED, null))
+    }
+
+    @Test fun pickingAnotherPhoneRestartsAndFirstRunCarriesOnAfterIt() {
+        var restarted = false
+        firstRun(Step.PHONE, askPhone = true, phone = Resolution(DeviceProfile.Phone3, PhoneSource.DEFAULT), onRestart = { restarted = true })
+        rule.onNodeWithText("Nothing Phone (4a) Pro").tap()
+        rule.waitForIdle()
+        rule.onNodeWithText("DotForge restarts to switch.").assertExists()
+        rule.onNodeWithText("Continue").tap()
+        rule.waitForIdle()
+        assertTrue(restarted)
+        assertEquals("phone4apro", ctx.getSharedPreferences(PhoneSettings.PREFS, Context.MODE_PRIVATE).getString(PhoneSettings.KEY_PICKED, null))
+        assertTrue(PhoneSettings.confirmed(ctx))
+        assertTrue(FirstRunPrefs.afterPhone(ctx))
     }
 
     // ---------------------------------------------------------------- Welcome, Done, never twice

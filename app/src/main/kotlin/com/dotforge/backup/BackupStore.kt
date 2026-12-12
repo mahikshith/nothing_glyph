@@ -14,6 +14,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.dotforge.phone.PhoneSettings
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -83,6 +84,8 @@ object BackupStore {
             val all = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).all
             put(name, buildJsonObject {
                 all.forEach { (k, v) ->
+                    // which phone this is (and its preview choice) belongs to this phone, not to the backup
+                    if (PhoneSettings.deviceOnly(name, k)) return@forEach
                     when (v) {
                         is Boolean -> put(k, v)
                         is Int -> put(k, buildJsonObject { put("i", v) })
@@ -96,12 +99,15 @@ object BackupStore {
         }
     }
 
-    private fun restoreSettings(ctx: Context, settings: JsonObject, replace: Boolean) {
+    internal fun restoreSettings(ctx: Context, settings: JsonObject, replace: Boolean) {
         settings.forEach { (name, values) ->
             if (name !in SETTINGS_FILES || values !is JsonObject) return@forEach
-            val e = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
-            if (replace) e.clear()
+            val sp = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val e = sp.edit()
+            // "Replace everything" clears the file but keeps this phone's own settings (which phone, preview phone)
+            if (replace) sp.all.keys.filterNot { PhoneSettings.deviceOnly(name, it) }.forEach { e.remove(it) }
             values.forEach { (k, v) ->
+                if (PhoneSettings.deviceOnly(name, k)) return@forEach
                 when {
                     v is JsonPrimitive && v.isString -> e.putString(k, v.content)
                     v is JsonPrimitive -> v.booleanOrNull?.let { e.putBoolean(k, it) }

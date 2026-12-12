@@ -149,7 +149,7 @@ class EditorStart(
 enum class PhoneState(val text: String) {
     ON("Live on Glyph"), OFF("Not on the Glyph"), TORCH("The Glyph torch is on, so your design waits"),
     BUSY("Another light is using the Glyph. Your design shows when it ends."),
-    FACE_DOWN("Face down: the Glyph is off. Turn the phone over to see it."), NOT_PHONE3("Show on Glyph needs a Phone (3)");
+    FACE_DOWN("Face down: the Glyph is off. Turn the phone over to see it."), NOT_PHONE3("Show on Glyph needs a ${com.dotforge.ui.design.PhoneGrid.PHONES}");
 }
 
 /**
@@ -291,8 +291,8 @@ fun EditorScreen(designId: String?, animated: Boolean, draft: String?, nav: Nav,
                         snacks?.show("Pasted")
                     }
                 }, onCopy = {
-                    val sel = s.selection ?: Region.all(AppGraph.profile)
-                    EditorClipboard.clip = Regions.copy(s.doc.current, AppGraph.profile, sel)
+                    val sel = s.selection ?: Region.all(s.doc.profile)
+                    EditorClipboard.clip = Regions.copy(s.doc.current, s.doc.profile, sel)
                     EditorClipboard.from = sel
                     snacks?.show("Copied")
                 })
@@ -676,7 +676,7 @@ private fun OptionsBar(s: EditorSession, onShade: () -> Unit, onPaste: () -> Uni
             }
             Tool.SELECT -> {
                 val sel = s.selection
-                OptionChip("All", "Select all") { s.selection = Region.all(AppGraph.profile); s.edit { } }
+                OptionChip("All", "Select all") { s.selection = Region.all(s.doc.profile); s.edit { } }
                 OptionChip(null, "Copy", icon = DfIcons.Copy, enabled = true) { onCopy() }
                 OptionChip(null, "Paste", icon = DfIcons.Paste, enabled = EditorClipboard.clip != null) { onPaste() }
                 OptionChip(null, "Flip left-right", icon = DfIcons.FlipH, enabled = sel != null) { sel?.let { r -> s.edit { flipRegion(r, true) } } }

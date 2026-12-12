@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.sp
 import com.dotforge.device.Animation
 import com.dotforge.device.DeviceProfile
 import com.dotforge.device.Frame
+import com.dotforge.ui.design.PhoneGrid
 import com.dotforge.ui.design.Tokens
+import com.dotforge.ui.design.rememberPreviewProfile
 import kotlinx.coroutines.delay
 
 /** The accent colour (named for the default skin). */
@@ -54,9 +56,10 @@ fun DotTitle(text: String, modifier: Modifier = Modifier, dot: Dp = 4.dp, color:
     )
 
 /**
- * The round matrix: one dot per real LED. [pixels] is a full-grid frame (0-255) or null for all off.
- * If [onCell] is set, taps and drags report grid cells (the Create editor). [version] forces a redraw after a
- * caller mutates [pixels] in place.
+ * The round matrix: one dot per real LED. [pixels] is a full-grid [profile] frame (0-255) or null for all off.
+ * If [onCell] is set, taps and drags report [profile]'s grid cells (the Create editor). Without it, it is a
+ * preview: drawn on the preview phone ([com.dotforge.AppGraph.previewProfile]), resampled when the sizes differ.
+ * [version] forces a redraw after a caller mutates [pixels] in place.
  */
 @Composable
 fun MatrixView(
@@ -86,16 +89,19 @@ fun MatrixView(
                 }
             }
     }
+    // the editor draws on its own grid; previews follow the preview phone
+    val target = if (onCell != null) profile else rememberPreviewProfile()
+    val shown = remember(pixels, profile, target, version) { PhoneGrid.fit(pixels, profile, target) }
     Canvas(modifier.then(input)) {
         if (version < 0) return@Canvas // reading version makes in-place edits redraw
-        val cell = size.width / profile.size
+        val cell = size.width / target.size
         drawCircle(Color(0xFF050505), radius = size.width / 2f)
-        for (i in profile.ledCells) {
-            val v = pixels?.getOrNull(i)?.coerceIn(0, 255) ?: 0
+        for (i in target.ledCells) {
+            val v = shown?.getOrNull(i)?.coerceIn(0, 255) ?: 0
             drawCircle(
                 color = if (v == 0) DotOff else Color.White.copy(alpha = 0.25f + 0.75f * v / 255f),
                 radius = cell * 0.38f,
-                center = Offset((i % profile.size + 0.5f) * cell, (i / profile.size + 0.5f) * cell),
+                center = Offset((i % target.size + 0.5f) * cell, (i / target.size + 0.5f) * cell),
             )
         }
     }

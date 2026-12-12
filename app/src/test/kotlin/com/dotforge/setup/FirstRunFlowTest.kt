@@ -46,6 +46,43 @@ class FirstRunFlowTest {
         assertTrue(FirstRunFlow.isExisting(ownRules = false, designs = false, settings = false, firstInstallMs = 5, lastUpdateMs = 9))
     }
 
+    // ---------------------------------------------------------------- the phone step
+
+    @Test fun aFreshInstallConfirmsThePhoneOnceRightAfterWelcome() {
+        val order = FirstRunFlow.order(phone3 = true, resumed = false, askPhone = true)
+        assertEquals(
+            listOf(Step.WELCOME, Step.PHONE, Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.CALLER_NAME, Step.PICK_APPS, Step.DONE),
+            order,
+        )
+        assertEquals(Step.PHONE, FirstRunFlow.next(Step.WELCOME, order, none))
+        // the phone step is never passed over, even with every permission allowed
+        assertEquals(Step.PHONE, FirstRunFlow.next(Step.WELCOME, order, all))
+        assertEquals(Step.NOTIFICATIONS, FirstRunFlow.next(Step.PHONE, order, none))
+        assertEquals(Step.PHONE, FirstRunFlow.back(Step.NOTIFICATIONS, order))
+        assertEquals(1 to 6, FirstRunFlow.position(Step.PHONE, order))
+    }
+
+    @Test fun thePhoneStepShowsOnlyUntilAnsweredAndNeverOnAResumedInstall() {
+        assertTrue(FirstRunFlow.askPhone(confirmed = false, resumed = false))
+        assertFalse(FirstRunFlow.askPhone(confirmed = true, resumed = false))
+        // a Phone (3) that was already set up (or restored) is detected silently: no new step
+        assertFalse(FirstRunFlow.askPhone(confirmed = false, resumed = true))
+        assertFalse(Step.PHONE in FirstRunFlow.order(phone3 = true, resumed = true, askPhone = true))
+        assertFalse(Step.PHONE in phone3)
+    }
+
+    @Test fun thePickShowsOnlyWhenThePhoneCantBeNamed() {
+        assertFalse(FirstRunFlow.phonePicker(detected = true))
+        assertTrue(FirstRunFlow.phonePicker(detected = false))
+    }
+
+    @Test fun afterARestartForAPickedPhoneFirstRunCarriesOnAfterThePhoneStep() {
+        val order = FirstRunFlow.order(phone3 = false, resumed = false, askPhone = false)
+        assertEquals(Step.NOTIFICATIONS, FirstRunFlow.start(order, resumed = false, p = none, afterPhone = true))
+        assertEquals(Step.CALLS, FirstRunFlow.start(order, resumed = false, p = none.copy(access = true), afterPhone = true))
+        assertEquals(Step.WELCOME, FirstRunFlow.start(order, resumed = false, p = none, afterPhone = false))
+    }
+
     @Test fun notNowMovesOnOneCardAtATimeWhenNothingIsAllowed() {
         var s = Step.WELCOME
         val seen = mutableListOf<Step>()

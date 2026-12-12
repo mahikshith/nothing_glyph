@@ -132,13 +132,16 @@ fun lastBackupText(lastMs: Long, now: Long = System.currentTimeMillis()): String
     else "Last backup " + DateUtils.getRelativeTimeSpanString(lastMs, now, DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
 
 /**
- * Profile: a placeholder account card, then every Settings row: Permissions (a status dot and text each),
- * Backup and restore, Haptics, Help, About. Opened only from the avatar on Home.
+ * Profile: a placeholder account card, then every Settings row: Permissions (a status dot and text each), Phone
+ * (which matrix, and previews as another phone), Backup and restore, Haptics, Help, About. Opened only from the
+ * avatar on Home.
  */
 @Composable
 fun ProfilePage(nav: Nav, permissions: List<PermissionItem>, helpOpen: Boolean = false) {
     val ctx = LocalContext.current
     var help by rememberSaveable { mutableStateOf(helpOpen) }
+    var pickPhone by rememberSaveable { mutableStateOf(false) }
+    var previewPhone by rememberSaveable { mutableStateOf(false) }
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty() }
     val snacks = com.dotforge.ui.design.rememberSnacks()
     var taps by remember { mutableIntStateOf(0) }
@@ -157,6 +160,8 @@ fun ProfilePage(nav: Nav, permissions: List<PermissionItem>, helpOpen: Boolean =
                 ) { nav.push(Page.Permissions) }
             }
         }
+
+        item(key = "phone") { PhoneSection(onPick = { pickPhone = true }, onPreview = { previewPhone = true }) }
 
         item(key = "app") {
             SectionLabel("DotForge")
@@ -211,6 +216,8 @@ fun ProfilePage(nav: Nav, permissions: List<PermissionItem>, helpOpen: Boolean =
     }
 
     if (help) HowItWorksSheet { help = false }
+    if (pickPhone) PhonePickerSheet { pickPhone = false }
+    if (previewPhone) PreviewPhoneSheet { previewPhone = false }
 }
 
 /** Developer rows in Profile, shown after tapping the version 7 times (prefs "ui"). */

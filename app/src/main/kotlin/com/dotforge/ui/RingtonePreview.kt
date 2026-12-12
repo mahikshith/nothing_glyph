@@ -50,6 +50,7 @@ import com.dotforge.device.Frame
 import com.dotforge.engine.DisplayRequest
 import com.dotforge.engine.Priority
 import com.dotforge.ringtones.RingtoneImporter
+import com.dotforge.ui.design.PhoneGrid
 import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -133,11 +134,12 @@ fun rememberRingtonePreview(file: File, offsetMs: Long, lengthMs: Long?, rows: L
     LifecycleResumeEffect(preview) { onPauseOrDispose { preview.playing = false } }
 
     val index = (preview.posMs * GlyphAuthor.FPS / 1000).toInt()
-    val pixels = remember(rows, index) { rows.getOrNull(index)?.let(RingtoneImporter::toLevels) }
+    val profile = AppGraph.profile
+    // ringtone lights are stored as Phone (3) rows: drawn on this phone's grid (13x13 on Phone (4a) Pro)
+    val pixels = remember(rows, index) { rows.getOrNull(index)?.let(RingtoneImporter::toLevels)?.let { PhoneGrid.fit(it, profile) } }
     val lastPost = remember { longArrayOf(0L) }
     // each preview has its own request, so a page leaving does not clear the next page's frame
     val requestId = remember { "ringtone-${previews++}" }
-    val profile = AppGraph.profile
     LaunchedEffect(pixels) {
         val now = SystemClock.uptimeMillis()
         if (preview.playing && now - lastPost[0] < 33) return@LaunchedEffect

@@ -59,14 +59,17 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * The matrix being edited: only the 489 real LEDs, as circles; off dots in 20% grey. The previous frame shows
+ * The matrix being edited: only the real LEDs (489 on Phone (3)'s 25x25 grid, 137 on Phone (4a) Pro's 13x13), as
+ * circles; off dots in 20% grey. The grid, the touch cells and every tool follow the document's profile, so a
+ * 13x13 matrix gets cells about twice as big in the same square. The previous frame shows
  * as outlined rings (onion skin) so it can't be mistaken for dim dots. One finger draws; a second finger cancels
  * the stroke and pinches (1x-3x) or pans. While playing, a tap pauses and never draws.
  */
 @Composable
 fun EditorCanvas(s: EditorSession, side: Dp, modifier: Modifier = Modifier, onPicked: (Int) -> Unit = {}) {
-    val p = AppGraph.profile
+    val p = s.doc.profile
     val n = p.size
+    val zoomCap = maxZoom(n)
     @Suppress("UNUSED_EXPRESSION") s.tick
     val pixels = s.visible()
     val prev = if (s.onion && !s.playing && s.doc.size > 1 && s.layer == LayerKind.DRAWING && s.doc.cur > 0) s.doc.frames[s.doc.cur - 1] else null
@@ -129,7 +132,7 @@ fun EditorCanvas(s: EditorSession, side: Dp, modifier: Modifier = Modifier, onPi
                                 val b = pressed[1]
                                 val before = hypot((a.previousPosition - b.previousPosition).x, (a.previousPosition - b.previousPosition).y)
                                 val now = hypot((a.position - b.position).x, (a.position - b.position).y)
-                                if (before > 1f) s.zoom = (s.zoom * now / before).coerceIn(1f, MAX_ZOOM)
+                                if (before > 1f) s.zoom = (s.zoom * now / before).coerceIn(1f, zoomCap)
                                 val mid = (a.position + b.position) / 2f - (a.previousPosition + b.previousPosition) / 2f
                                 s.pan = clampPan(s.pan + mid * s.zoom, s.zoom, size.width.toFloat())
                                 if (s.zoom == 1f) s.pan = Offset.Zero
@@ -193,8 +196,11 @@ fun rememberTraceImage(file: String?): ImageBitmap? {
     return img
 }
 
-/** Pinch zoom stops at 3x: a dot is then about 40 dp, easy to hit with a finger. */
+/** Pinch zoom stops at 3x on a 25x25 grid: a dot is then about 40 dp, easy to hit with a finger. */
 const val MAX_ZOOM = 3f
+
+/** The pinch zoom cap for an [n]x[n] grid: dots stop at about the same size (3x at 25, about 1.6x at 13). */
+fun maxZoom(n: Int): Float = (MAX_ZOOM * n / 25f).coerceIn(1.5f, MAX_ZOOM)
 
 /** Keeps the zoomed matrix covering its box. */
 fun clampPan(o: Offset, zoom: Float, w: Float): Offset {

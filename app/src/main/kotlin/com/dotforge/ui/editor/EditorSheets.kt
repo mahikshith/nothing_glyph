@@ -132,7 +132,7 @@ fun EffectsSheet(s: EditorSession, onDismiss: () -> Unit, snacks: Snacks?) {
     var move by remember { mutableStateOf<MoveEffect?>(null) }
     var strength by remember { mutableFloatStateOf(1f) }
     var length by remember { mutableFloatStateOf(1f) }
-    val p = AppGraph.profile
+    val p = s.doc.profile
     val frame = Frame.of(p, s.doc.current)
     val moving = remember(move, strength, length, s.tick) { move?.make(frame, strength, length) }
     FullSheet(
@@ -408,7 +408,7 @@ fun PickDesignSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                        DotMatrix(thumb?.pixels, AppGraph.profile, Modifier.fillMaxSize().semantics { contentDescription = d.name })
+                        DotMatrix(thumb?.pixels, thumb?.profile ?: AppGraph.profile, Modifier.fillMaxSize().semantics { contentDescription = d.name })
                         if (d.animated) com.dotforge.ui.library.PlayBadge(Modifier.align(Alignment.BottomStart))
                     }
                     com.dotforge.ui.library.TileName(d.name, Tokens.Secondary)

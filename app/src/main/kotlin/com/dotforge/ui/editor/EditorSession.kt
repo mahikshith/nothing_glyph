@@ -17,12 +17,14 @@ import com.dotforge.device.LayerKind
 import com.dotforge.device.Layers
 import com.dotforge.device.Playback
 import com.dotforge.device.Region
+import com.dotforge.device.Resample
 import com.dotforge.device.Timing
 import com.dotforge.engine.DisplayRequest
 import com.dotforge.engine.Priority
 import com.dotforge.studio.Design
 import com.dotforge.studio.DesignKind
 import com.dotforge.studio.TracePhoto
+import com.dotforge.ui.design.PhoneGrid
 import java.io.File
 import java.util.UUID
 
@@ -113,7 +115,8 @@ class EditorSession(
      * Photo to dots "Add as frame": [a]'s frames go in after the current frame as one undo step, and the first
      * is selected. A single photo takes the current frame's time. Returns how many went in (0 at 300 frames).
      */
-    fun addFrames(a: Animation): Int {
+    fun addFrames(picked: Animation): Int {
+        val a = Resample.adapt(picked, doc.profile)
         val add = if (a.frames.size == 1) Animation.single(a.frames[0].frame, doc.durations[doc.cur]) else a
         val before = doc.size
         edit { insertAfter(add) }
@@ -188,7 +191,8 @@ class EditorSession(
         val l = doc.layers
         if (l == null) return doc.frames[i]
         val start = doc.durations.take(i).sum()
-        return com.dotforge.device.Compositor.frameAt(AppGraph.profile, l, Animation(AppGraph.profile, listOf(com.dotforge.device.AnimFrame(Frame(AppGraph.profile, doc.frames[i]), doc.durations[i]))), start)
+        val p = doc.profile
+        return com.dotforge.device.Compositor.frameAt(p, l, Animation(p, listOf(com.dotforge.device.AnimFrame(Frame(p, doc.frames[i]), doc.durations[i]))), start)
     }
 
     val hasDots: Boolean get() = doc.frames.any { f -> f.any { it > 0 } } || doc.layers != null
@@ -251,7 +255,8 @@ class EditorSession(
     /** Mirrors what the matrix shows to the Glyph (debounced by the caller to 100 ms). */
     fun mirror() {
         if (!showOnPhone) { AppGraph.arbiter.remove(PHONE_ID); return }
-        val a = if (playing) Animation(AppGraph.profile, doc.rendered().frames) else Animation.single(Frame.of(AppGraph.profile, visible()), 60_000)
+        val p = doc.profile
+        val a = if (playing) Animation(p, doc.rendered().frames) else Animation.single(Frame.of(p, visible()), 60_000)
         AppGraph.arbiter.post(DisplayRequest(PHONE_ID, Priority.STUDIO_PREVIEW, a, loop = true, label = "Editor: ${doc.name}"))
     }
 
@@ -265,13 +270,14 @@ class EditorSession(
             val p = AppGraph.profile
             val d = AppGraph.designs.get(designId)
             if (d != null) {
-                val drawing = d.drawing?.takeIf { d.layers != null }?.let { runCatching { Animation.fromMuseumJson(p, it) }.getOrNull() }
-                val a = drawing ?: AppGraph.designs.animation(d) ?: Animation.single(Frame.blank(p), Playback.DEFAULT_MS)
-                val doc = EditorDoc(p, a, name = d.name, timing = d.timing ?: Timing(), layers = d.layers)
+                // a design made on the other phone (a backup, a share) is redrawn on this phone's grid
+                val drawing = d.drawing?.takeIf { d.layers != null }?.let { PhoneGrid.museum(it, p) }
+                val a = drawing ?: AppGraph.designs.animation(d) ?: PhoneGrid.museum(d.frames, p) ?: Animation.single(Frame.blank(p), Playback.DEFAULT_MS)
+                val doc = EditorDoc(p, Resample.adapt(a, p), name = d.name, timing = d.timing ?: Timing(), layers = d.layers)
                 return EditorSession(d.id, false, doc, d.kind, d, d.author, d.animated)
             }
             val name = draft?.name?.take(EditorDoc.MAX_NAME) ?: AppGraph.designs.nextName()
-            val a = draft?.animation ?: Animation.single(Frame.blank(p), Playback.DEFAULT_MS)
+            val a = draft?.animation?.let { Resample.adapt(it, p) } ?: Animation.single(Frame.blank(p), Playback.DEFAULT_MS)
             val doc = EditorDoc(p, a, name = name, layers = draft?.layers)
             val s = EditorSession(UUID.randomUUID().toString(), true, doc, draft?.kind ?: DesignKind.DRAW, null, draft?.author, animated || a.frames.size > 1)
             // an import or library pick is already worth keeping
