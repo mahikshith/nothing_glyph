@@ -32,35 +32,58 @@ internal object PresetGallery {
             item("bars", "Sound bars", "music equaliser beat bars", ::soundBars),
             item("warp", "Hyperspace", "stars space warp speed", ::hyperspace),
             item("smile", "Blinking smile", "face smile happy blink", ::smile),
+            item("rain", "Digital rain", "code rain matrix falling", PresetGalleryMore::digitalRain),
+            item("ripples", "Raindrops", "rain pond ripples calm", PresetGalleryMore::raindrops),
+            item("fire", "Fireside", "fire flame campfire warm cosy", PresetGalleryMore::fireside),
+            item("beat", "Radial beat", "music equaliser beat round", PresetGalleryMore::radialBeat),
+            item("cube", "Spinning cube", "3d cube wireframe geometry", PresetGalleryMore::spinningCube),
+            item("galaxy", "Galaxy swirl", "space galaxy spiral stars", PresetGalleryMore::galaxySwirl),
+            item("serpent", "Serpent", "snake game figure eight", PresetGalleryMore::serpent),
+            item("rally", "Paddle rally", "game ball paddles retro", PresetGalleryMore::paddleRally),
+            item("pulse", "Heart monitor", "heartbeat pulse health line", PresetGalleryMore::heartMonitor),
+            item("bursts", "Starbursts", "fireworks celebrate party", PresetGalleryMore::starbursts),
+            item("eclipse", "Eclipse", "sun moon corona space", PresetGalleryMore::eclipse),
+            item("lava", "Lava lamp", "blobs retro calm lamp", PresetGalleryMore::lavaLamp),
+            item("helix", "Double helix", "dna science twist", PresetGalleryMore::doubleHelix),
+            item("tunnel", "Tunnel", "corridor depth hypnotic", PresetGalleryMore::tunnel),
+            item("prism", "Prism", "kaleidoscope mirror pattern", PresetGalleryMore::prism),
+            item("life", "Pulsar", "game of life cells oscillator", PresetGalleryMore::pulsar),
+            item("dice", "Lucky dice", "dice roll luck game", PresetGalleryMore::luckyDice),
+            item("level", "Bubble level", "spirit level bubble tool", PresetGalleryMore::bubbleLevel),
+            item("snow", "Snowfall", "snow winter flakes cold", PresetGalleryMore::snowfall),
+            item("cradle", "Cradle", "pendulum balls swing physics", PresetGalleryMore::cradle),
         )
     }
+
+    /** The eight Home shows first: a mix of calm, playful and bold. The rest are a tap away under See all. */
+    val homePicks = listOf("set-orb", "set-rain", "set-bloom", "set-fire", "set-night", "set-beat", "set-cube", "set-smile")
 
     private fun item(id: String, name: String, tags: String, make: (DeviceProfile) -> Animation) =
         LibraryItem("set-$id", name, Categories.Presets, listOf("preset") + tags.split(' '), native = true, maker = make)
 
     // ---------------------------------------------------------------- drawing helpers
 
-    private fun c(p: DeviceProfile) = (p.size - 1) / 2.0
+    internal fun c(p: DeviceProfile) = (p.size - 1) / 2.0
 
-    private fun frame(p: DeviceProfile, value: (x: Int, y: Int) -> Double): Frame {
+    internal fun frame(p: DeviceProfile, value: (x: Int, y: Int) -> Double): Frame {
         val out = IntArray(p.cellCount)
         for (cell in p.ledCells) out[cell] = value(cell % p.size, cell / p.size).roundToInt().coerceIn(0, 255)
         return Frame(p, out)
     }
 
-    private fun loop(p: DeviceProfile, n: Int, ms: Int, draw: (t: Double) -> Frame) =
+    internal fun loop(p: DeviceProfile, n: Int, ms: Int, draw: (t: Double) -> Frame) =
         Animation(p, List(n) { AnimFrame(draw(it.toDouble() / n), ms) })
 
-    private fun smooth(e0: Double, e1: Double, v: Double): Double {
+    internal fun smooth(e0: Double, e1: Double, v: Double): Double {
         val t = ((v - e0) / (e1 - e0)).coerceIn(0.0, 1.0)
         return t * t * (3 - 2 * t)
     }
 
     /** A soft dot of [radius] at (cx, cy): full in its core, fading over one cell. */
-    private fun dot(x: Int, y: Int, cx: Double, cy: Double, radius: Double): Double =
+    internal fun dot(x: Int, y: Int, cx: Double, cy: Double, radius: Double): Double =
         1 - smooth(radius - 0.5, radius + 0.5, hypot(x - cx, y - cy))
 
-    private fun wave(t: Double) = 0.5 - 0.5 * cos(2 * PI * t)
+    internal fun wave(t: Double) = 0.5 - 0.5 * cos(2 * PI * t)
 
     // ---------------------------------------------------------------- the presets
 

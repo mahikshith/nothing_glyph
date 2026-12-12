@@ -200,6 +200,9 @@ object AnimationLibrary {
 
     private val featured by lazy { featuredIds.map { requireNotNull(resolve(it)) { "unknown featured id $it" } }.distinct() }
 
+    /** The ids of the presets Home shows first; the whole set is [items] of [Categories.Presets]. */
+    val presetHomePicks: List<String> get() = PresetGallery.homePicks
+
     /** Items of [category]; [Categories.Featured] lists the curated picks, which keep their own real category too. */
     fun items(category: Category): List<LibraryItem> = if (category == Categories.Featured) featured else byCategory[category].orEmpty()
 

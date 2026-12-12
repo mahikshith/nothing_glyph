@@ -17,7 +17,9 @@ class PresetGalleryTest {
     @Test fun aSmallCuratedSetComesRightAfterFeatured() {
         assertEquals(Categories.Presets, Categories.all[1])
         assertEquals(PresetGallery.items.map { it.id }, presets.map { it.id })
-        assertTrue(presets.size in 6..10)
+        assertTrue(presets.size in 20..40)
+        assertEquals(8, PresetGallery.homePicks.size)
+        for (id in PresetGallery.homePicks) assertTrue(id, presets.any { it.id == id })
         assertEquals(presets.size, presets.map { it.name.lowercase() }.toSet().size)
         for (item in presets) assertTrue(item.id, item.id.startsWith("set-") && AnimationLibrary.item(item.id) === item)
     }

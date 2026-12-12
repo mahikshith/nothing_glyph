@@ -70,7 +70,7 @@ Every step explains why it is needed. Tap **Allow** to open the Android screen f
 | **Calls** | Lets DotForge block spam calls and show who is calling, using your contacts. Android asks twice: once to let DotForge screen calls, then for your contacts. |
 | **Show the caller's name** (optional) | A tip about ringtone lights. See below. |
 
-**Your contacts never leave your phone.** Before Android asks for Contacts, DotForge shows what it does with them: contacts are read on the phone and never uploaded, there is no DotForge account or server, and they're only used to spot spam and follow your rules. DotForge does go online to download things like the spam number list, ringtones and the weather (the weather uses your rough location), but it never sends your contacts.
+**Your contacts never leave your phone.** Before Android asks for Contacts, DotForge shows a short note: contacts stay on your phone, only for spam and your rules. In full: contacts are read on the phone and never uploaded, there is no DotForge account or server, and they're only used to spot spam and follow your rules. DotForge does go online to download things like the spam number list, ringtones and the weather (the weather uses your rough location), but it never sends your contacts.
 
 If you installed DotForge from a file instead of a store, Android may say it **blocked access** to notifications. DotForge then shows three steps: tap **Open App info**, tap the three dots at the top right and choose **Allow restricted settings**, then come back and tap **Try again**.
 
@@ -140,7 +140,7 @@ Home is the page that tells you what is going on. At the top you see **DotForge*
 - **Quick switches.** Six tiles, each with a name, a status line and a switch (see below).
 - **A spam line.** For example "3 spam calls blocked this week". Tap it to see what was blocked.
 - **Always-on.** Shows which face the Glyph uses when the screen is off (for example "Always-on: Clock"), with a **Change** button.
-- **Presets.** Eight finished designs, each drawn for your phone's matrix: Breathing orb, Bloom, Night sky, Daybreak, Orbit, Sound bars, Hyperspace and Blinking smile. Tap one and it shows on the Glyph and becomes what Always-on shows; Undo puts back what was there. Press and hold one to edit a copy or use it for alerts, people or a widget. They're also in the Library under Presets.
+- **Presets.** 28 finished designs, each drawn for your phone's matrix (Phone (3) and Phone (4a) Pro get their own art). Home shows eight; **All** opens the rest: Breathing orb, Bloom, Night sky, Daybreak, Orbit, Sound bars, Hyperspace, Blinking smile, Digital rain, Raindrops, Fireside, Radial beat, Spinning cube, Galaxy swirl, Serpent, Paddle rally, Heart monitor, Starbursts, Eclipse, Lava lamp, Double helix, Tunnel, Prism, Pulsar, Lucky dice, Bubble level, Snowfall and Cradle. Tap one and it shows on the Glyph and becomes what Always-on shows; Undo puts back what was there. Press and hold one to edit a copy or use it for alerts, people or a widget. They're also in the Library under Presets.
 - **Recent designs.** Small pictures of designs you used lately. Tap one to try it.
 
 ### The quick switches
