@@ -108,6 +108,12 @@ abstract class FeaturesScreens : ScreenshotTest() {
         settle()
     }
 
+    /** Scrolls the page to its last item. */
+    private fun toEnd() {
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(androidx.compose.ui.test.hasTestTag(com.dotforge.ui.features.FEATURE_END_TAG))
+        settle()
+    }
+
     /** Scrolls the open sheet to [text]. */
     private fun sheetTo(text: String) {
         rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText(text, substring = true))
@@ -163,7 +169,7 @@ abstract class FeaturesScreens : ScreenshotTest() {
         page("timer")
         settle()
         capture(f, "10-timer-idle")
-        scrollTo("How it works")
+        toEnd()
         capture(f, "11c-timer-also")
         openOnTheGlyph()
         // the finish mid-firework in the pinned preview
@@ -189,7 +195,7 @@ abstract class FeaturesScreens : ScreenshotTest() {
         page("timer", access = false)
         settle()
         capture(f, "18d-timer-one-thing-to-allow")
-        scrollTo("How it works")
+        toEnd()
         capture(f, "18b-timer-clock-needs-access")
     }
 
@@ -281,7 +287,7 @@ abstract class FeaturesScreens : ScreenshotTest() {
         capture(f, "17-stopwatch-running-laps")
         scrollTo("Lap 1")
         capture(f, "17b-stopwatch-laps")
-        scrollTo("How it works")
+        toEnd()
         capture(f, "17d-stopwatch-lower")
         GlyphTimers.stopwatchPause()
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)
@@ -350,7 +356,7 @@ abstract class FeaturesScreens : ScreenshotTest() {
         AppGraph.liveProgress.setAlarmLead(15)
         AppGraph.liveProgress.setCalendarLead(10)
         page("progress")
-        scrollTo("Calendar access is off")
+        scrollTo("Event ring needs calendar access")
         capture(f, "25-live-progress-leads-calendar-off")
     }
 

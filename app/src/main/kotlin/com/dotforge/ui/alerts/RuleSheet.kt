@@ -113,6 +113,8 @@ fun RuleSheet(
     var block by remember { mutableStateOf(startBlock) }
     var more by remember { mutableStateOf(startMore) }
     var callSheet by remember { mutableStateOf<String?>(null) }
+    // an info panel: "people" (whose glyph wins) or "names" (where a caller's name comes from)
+    var help by remember { mutableStateOf<String?>(null) }
     fun save(x: Rule) = AppGraph.rules.upsert(x)
 
     val title = ruleTitle(r, label)
@@ -138,7 +140,7 @@ fun RuleSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = Tokens.Gap),
             )
             if (!r.enabled) Text(
-                "Off right now. Turn it on with its switch in the list.",
+                "Off · switch it on in the list",
                 style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = Tokens.Tiny),
@@ -148,12 +150,12 @@ fun RuleSheet(
         // what stops it showing as it should
         when {
             banners.device != DeviceState.PHONE3 ->
-                StatusBanner("Lights only on Phone (3) and Phone (4a) Pro. Try it plays on screen.", Modifier.padding(top = Tokens.Gap))
-            isApp && banners.doubleLights -> StatusBanner("Nothing's own light also shows for $title", Modifier.padding(top = Tokens.Gap), button = "Fix", onClick = onDoubleLights)
+                StatusBanner("No Glyph Matrix here. Try it plays on screen.", Modifier.padding(top = Tokens.Gap))
+            isApp && banners.doubleLights -> StatusBanner("Nothing's own light shows too", Modifier.padding(top = Tokens.Gap), button = "Fix", onClick = onDoubleLights)
         }
 
         // ---- When: what it listens for
-        SectionLabel("When")
+        if (isPerson) SectionLabel("When", infoDescription = "About people and groups") { help = "people" } else SectionLabel("When")
         RowGroup {
             when {
                 isCalls -> FactRow("A call rings")
@@ -173,11 +175,9 @@ fun RuleSheet(
                 }
             }
         }
-        if (isGroup) Hint("Their glyph replaces the app's glyph. Someone you add on their own comes first.")
-        else if (isPerson) Hint("Their glyph replaces the app's glyph, in every app.")
 
         // ---- The Glyph: what shows, for how long, and the sound
-        SectionLabel("The Glyph")
+        if (isCalls) SectionLabel("The Glyph", infoDescription = "About caller names") { help = "names" } else SectionLabel("The Glyph")
         if (isCalls) {
             Text("While it rings, show", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small), modifier = Modifier.padding(bottom = Tokens.Small)) {
@@ -185,7 +185,7 @@ fun RuleSheet(
             }
             // right under the choice it affects, and only while a name is picked
             if (banners.ringtoneLights && r.callShow != CallShow.GLYPH) StatusBanner(
-                "To show names, set Glyph ringtone lights to Sound only", Modifier.padding(bottom = Tokens.Small), button = "Change setting",
+                "Names need ringtone lights on Sound only", Modifier.padding(bottom = Tokens.Small), button = "Change",
             ) { runCatching { ctx.startActivity(NothingSettings.glyphSettings(ctx.packageManager).intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
         val glyphRow = !isCalls || r.callShow != CallShow.NAME
@@ -216,7 +216,7 @@ fun RuleSheet(
                 val alarm = AppGraph.liveProgress.alarmLead.collectAsStateWithLifecycle().value
                 RowDivider()
                 PickRow(
-                    "Ring before events and alarms",
+                    "Before events and alarms",
                     when {
                         cal <= 0 && alarm <= 0 -> "Off · Set it in Live progress"
                         cal == alarm -> "$cal min before · In Live progress"
@@ -227,7 +227,7 @@ fun RuleSheet(
         }
         // said only when it is true: the dots really come from the app's icon
         if (r.glyph == GlyphStyle.APP_ICON && pkg != null) {
-            Hint(if (hasAppIcon(pkg)) "Drawn from $title's icon." else "$title's icon can't be drawn in dots, so the Chat bubble glyph shows.")
+            Hint(if (hasAppIcon(pkg)) "Drawn from the app icon" else "Icon can't be drawn · Chat bubble shows")
         }
 
         // missed and screened calls: their own glyphs (they were under Old screens > Calls)
@@ -249,7 +249,7 @@ fun RuleSheet(
             val n = rules.count { SimpleRules.pattern(it) != null && it.packages.contains(pkg) }
             SectionLabel("Blocking")
             RowGroup {
-                PickRow("Block a person or group", if (blocked == 0) "Their messages won't light or make a sound" else "$blocked blocked in $title") { block = true }
+                PickRow("Block a person or group", if (blocked == 0) "No light or sound for them" else "$blocked blocked in $title") { block = true }
                 RowDivider()
                 ListRow(if (n == 0) "Spam rules for $title" else "Spam rules for $title ($n)", trailing = { Chevron() }) { onSpamRules(pkg) }
             }
@@ -298,18 +298,17 @@ fun RuleSheet(
                 }
                 if (isApp || isPerson) {
                     RowDivider()
-                    SwitchRow("Light once per chat per minute", "Skips repeats from a busy chat", r.noRepeat) { save(r.copy(noRepeat = it)) }
+                    SwitchRow("Skip repeats", "Once a minute per chat", r.noRepeat) { save(r.copy(noRepeat = it)) }
                 }
                 if (isPerson) {
                     RowDivider()
-                    SwitchRow("Also in group chats", "When they write in a group", r.groupChats) { save(r.copy(groupChats = it)) }
+                    SwitchRow("Also in group chats", null, r.groupChats) { save(r.copy(groupChats = it)) }
                 }
                 if (isApp || isPerson) {
                     RowDivider()
                     PickRow(WHO_WINS_TITLE, "Calls, then people, then apps") { nav.push(Page.WhoWins) }
                 }
             }
-            if (isCalls) Hint("The caller's name comes from Contacts, then caller ID apps, then the number. Spam calls show the Spam glyph.")
         }
 
         if (isApp || isPerson) {
@@ -340,11 +339,15 @@ fun RuleSheet(
         }
     }
     when (textSheet) {
-        "words" -> ListSheet("Only with these words", "Light only when the message has one of these words.", SimpleRules.words(r), pattern = SimpleRules.wordsPattern(r), onDismiss = { textSheet = null }) { list, p -> save(SimpleRules.withWords(r, list, p)) }
-        "chats" -> ListSheet("Only these chats", "Type chat or group names, as $title shows them.", SimpleRules.chats(r), pattern = null, onDismiss = { textSheet = null }) { list, _ -> save(SimpleRules.withChats(r, list)) }
+        "words" -> ListSheet("Only with these words", null, SimpleRules.words(r), pattern = SimpleRules.wordsPattern(r), onDismiss = { textSheet = null }) { list, p -> save(SimpleRules.withWords(r, list, p)) }
+        "chats" -> ListSheet("Only these chats", "As $title shows them", SimpleRules.chats(r), pattern = null, onDismiss = { textSheet = null }) { list, _ -> save(SimpleRules.withChats(r, list)) }
         "times" -> TimesSheet(r, onDismiss = { textSheet = null }) { save(it) }
     }
     if (tryIt) TryItSheet(r, title, banners.device, onDismiss = { tryIt = false })
+    when (help) {
+        "people" -> PeopleHelpSheet(onDismiss = { help = null })
+        "names" -> CallerNamesSheet(onDismiss = { help = null })
+    }
     when (callSheet) {
         "missed" -> MissedCallSheet(onDismiss = { callSheet = null })
         "screened" -> ScreenedCallSheet(onDismiss = { callSheet = null })
@@ -452,7 +455,7 @@ fun GlyphPicker(r: Rule, title: String, isApp: Boolean, onDismiss: () -> Unit, o
                 }
             }
         } else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.Small), verticalArrangement = Arrangement.spacedBy(Tokens.Small), maxItemsInEachRow = COLUMNS) {
-            if (designs.isEmpty()) Hint("Nothing saved yet. Designs you make in Studio show here.")
+            if (designs.isEmpty()) Hint("No saved designs yet")
             else designs.forEach { d ->
                 GlyphTile(d.name, r.glyph == GlyphStyle.DESIGN && r.designId == d.id, {
                     GlyphPreview(remember(d.id) { AppGraph.designAnimation(d.id)?.let(com.dotforge.device.Posters::of) }, d.name)
@@ -539,7 +542,7 @@ private fun ShowForPicker(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit
                 Chip("Off", m == 0) { onSave(SimpleRules.withRemind(r, 0)) }
                 Timing.REMIND_CHIPS.forEach { x -> Chip(if (x == 1) "Every 1 min" else "$x min", m == x) { onSave(SimpleRules.withRemind(r, x)) } }
             }
-            Hint("It stays on until you open or swipe away the notification, or tap Stop on Home. With Remind me, it rests and then lights again.")
+            Hint("Remind me lights it again after a pause")
         }
     }
 }
@@ -562,7 +565,7 @@ private fun SoundPicker(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) 
                 } else onSave(r.copy(sound = m))
             }
         }
-        Hint("You never hear two sounds. With No sound or a custom tune, the app's own sound is muted. The notification stays in your list.")
+        Hint("Never two sounds. The notification stays.")
     }
 }
 
@@ -575,29 +578,29 @@ private fun CallRingPicker(r: Rule, setup: Setup, onDismiss: () -> Unit, onSave:
         onSave(r.copy(callRingtone = uri.toString(), callRingtoneName = name))
     }
     FullSheet(onDismiss, "When ${r.name} calls", half = true) {
-        OptionRow("Their glyph", "Their glyph and name show while it rings", selected = r.callRingtone == null) { onSave(r.copy(callRingtone = null, callRingtoneName = null)) }
-        OptionRow("A Glyph ringtone", "Nothing's ringtone lights play its pattern", selected = r.callRingtone != null) {
+        OptionRow("Their glyph", "Glyph and name while it rings", selected = r.callRingtone == null) { onSave(r.copy(callRingtone = null, callRingtoneName = null)) }
+        OptionRow("A Glyph ringtone", "Nothing's ringtone light pattern", selected = r.callRingtone != null) {
             if (!setup.screening) setup.needCallScreening()
             launcher.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE))
         }
-        Hint("Both need Call screening. To see their glyph, set Glyph ringtone lights to Sound only.")
+        Hint("Needs Call screening. Set ringtone lights to Sound only.")
     }
 }
 
 /** Words or chat names, one per line or comma separated. [pattern] null hides "Use pattern". */
 @Composable
-private fun ListSheet(title: String, hint: String, values: List<String>, pattern: Boolean?, onDismiss: () -> Unit, onSave: (List<String>, Boolean) -> Unit) {
+private fun ListSheet(title: String, hint: String?, values: List<String>, pattern: Boolean?, onDismiss: () -> Unit, onSave: (List<String>, Boolean) -> Unit) {
     var text by remember { mutableStateOf(values.joinToString(", ")) }
     var regex by remember { mutableStateOf(pattern == true) }
     val list = text.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
     val bad = regex && list.any { !com.dotforge.rules.RuleEngine.isValidPattern(it) }
     FullSheet(onDismiss, title, half = true, confirm = "Save", confirmEnabled = !bad, onConfirm = { onSave(list, regex); onDismiss() }) {
-        Hint(hint)
+        hint?.let { Hint(it) }
         LabeledField(
             if (regex) "Pattern" else title, text, { text = it }, placeholder = if (regex) "A regular expression" else "Separate with commas",
             error = "That pattern doesn't work".takeIf { bad }, showError = bad,
         )
-        if (pattern != null) SwitchRow("Use pattern", "For experts: a regular expression", regex, inset = 0.dp) { regex = it }
+        if (pattern != null) SwitchRow("Use pattern", "Regular expression", regex, inset = 0.dp) { regex = it }
     }
 }
 
@@ -622,7 +625,7 @@ private fun TimesSheet(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
             TimeRow("To", to) { to = it }
         }
         Hint(if (from == to) "All day" else "From ${hhmm(from)} to ${hhmm(to)}" + if (to < from) ", overnight" else "")
-        SwitchRow("Only when the phone is locked", "Not while you're using it", locked, inset = 0.dp) { locked = it }
+        SwitchRow("Only when the phone is locked", null, locked, inset = 0.dp) { locked = it }
         // no "only when face down": face down, Nothing hides lights from apps, so such an alert would never show
     }
 }
@@ -630,3 +633,12 @@ private fun TimesSheet(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
 /** Shown under section labels in the sheet. */
 @Composable
 fun SheetLabel(text: String) = SectionLabel(text)
+
+/** The Phone calls sheet > The Glyph > info: where the caller's name comes from. */
+@Composable
+fun CallerNamesSheet(onDismiss: () -> Unit) = com.dotforge.ui.design.EdgeSheet(onDismiss, "Caller names") {
+    com.dotforge.ui.design.HelpPoint(1, "Contacts first", "A saved name always wins.")
+    com.dotforge.ui.design.HelpPoint(2, "Then caller ID apps", "They fill in names you haven't saved.")
+    com.dotforge.ui.design.HelpPoint(3, "Then the number", "When no one knows the name.")
+    com.dotforge.ui.design.HelpPoint(4, "Spam", "Spam calls show the Spam glyph.")
+}

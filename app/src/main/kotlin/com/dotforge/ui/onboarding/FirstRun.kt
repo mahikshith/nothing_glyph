@@ -184,7 +184,7 @@ fun FirstRun(
 }
 
 /** The Notification access card's sentence, also the Permissions page's (Android's next screen says the rest). */
-const val NOTIFICATIONS_WHY = "DotForge reads notifications on this phone to light the Glyph. Nothing leaves the phone."
+const val NOTIFICATIONS_WHY = "Lights the Glyph from your notifications. Nothing leaves the phone."
 
 /** Back, where this step sits ("Step 2 of 5" as dots), and Skip setup. */
 @Composable
@@ -276,7 +276,7 @@ private fun ColumnScope.Welcome(device: DeviceState, backupFound: String?, onRes
                 "DotForge", Modifier.fillMaxWidth().padding(top = Tokens.Section).semantics { heading() },
                 style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center,
             )
-            Body("Light the Glyph for the apps and people you pick, and keep spam out.")
+            Body("Light the Glyph for what matters. Keep spam out.")
             if (device != DeviceState.PHONE3) StatusBanner(NOT_PHONE3, Modifier.padding(top = Tokens.Section), info = true)
         },
         buttons = {
@@ -311,7 +311,7 @@ private fun ColumnScope.PhoneStep(phone: Resolution, onRestart: () -> Unit, onNe
         top = {
             if (picker) {
                 Title("Which phone is this?")
-                Body("DotForge can't tell. Pick the one you'll use it with.")
+                Body("Pick the one you'll use it with")
                 Spacer(Modifier.height(Tokens.Gutter))
                 PhoneChoices(choice, onPick = { picked = it.id })
                 if (restart) Line("DotForge restarts to switch.")
@@ -413,7 +413,7 @@ private fun ColumnScope.CallsStep(setup: Setup, refusals: Int, onRefused: () -> 
     val card = CallsCard.of(setup.screening, setup.contacts, refusals, contactsBlocked = setup.contactsBlocked(), roleMissing = roleMissing)
     Card(
         "phone", "Calls",
-        "Lets DotForge block spam calls and show who's calling, using your contacts.",
+        "Block spam and see who's calling, using contacts",
         done = card.action == CallsCard.Action.NEXT, button = card.button, line = card.line, warning = card.warning,
         onAllow = {
             when (card.action) {
@@ -451,8 +451,8 @@ private fun ColumnScope.CallerNameStep(setup: Setup, done: Boolean, onNext: () -
     )
 }
 
-const val CALLER_NAME_WHY = "To see who's calling, set Glyph ringtone lights to Sound only. Nothing's own ringtone light show turns off."
-const val CALLER_NAME_STEPS = "Open Glyph Interface, then Ringtone lights, and pick Sound only."
+const val CALLER_NAME_WHY = "Set ringtone lights to Sound only. Nothing's light show stops."
+const val CALLER_NAME_STEPS = "Glyph Interface > Ringtone lights > Sound only"
 
 // ---------------------------------------------------------------- Pick apps
 
@@ -476,12 +476,12 @@ private fun ColumnScope.PickAppsStep(preset: List<AppEntry>?, onNext: () -> Unit
     StepLayout(
         top = {
             Title("Pick your apps")
-            Body("Each one lights the Glyph with its own icon, shown on the right. Change them any time in Alerts.")
+            Body("Each lights its own icon. Change them in Alerts.")
             Spacer(Modifier.height(Tokens.Gutter))
             when {
                 offered == null -> LoadingRows(4)
                 else -> {
-                    if (offered.isEmpty()) Hint("No messaging or call apps found. See all apps to pick any app.")
+                    if (offered.isEmpty()) Hint("No messaging apps found")
                     else AppRows(offered, picked, dialer, ::toggle)
                     val rest = all.orEmpty().filterNot { a -> offered.any { it.packageName == a.packageName } }
                     if (!everything && rest.isNotEmpty()) TextButton(
@@ -556,9 +556,9 @@ private fun ColumnScope.Done(device: DeviceState, missing: List<String>, played:
             Spacer(Modifier.height(Tokens.Section))
             GlyphPreview(hello, "Hello", Modifier.size(bigPreview()), size = PreviewSize.LARGE, userPlay = firstTime)
             Title(if (missing.isEmpty()) "You're set" else "Almost set")
-            Body("Change your apps in Alerts and your permissions in Profile.")
+            Body("Change apps in Alerts, permissions in Profile")
             com.dotforge.setup.Perms.needLine(missing)?.let { need ->
-                Line("$need. Home shows how to fix ${if (missing.size == 1) "it" else "them"}.")
+                Line("$need. Fix on Home.")
             }
         },
         buttons = {

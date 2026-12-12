@@ -222,7 +222,7 @@ class FirstRunUiTest {
         firstRun(Step.CALLER_NAME)
         rule.onNodeWithText("Optional").assertExists()
         // the fallback says where to go inside Settings
-        rule.onNodeWithText("Open Glyph Interface, then Ringtone lights, and pick Sound only.").assertExists()
+        rule.onNodeWithText("Glyph Interface > Ringtone lights > Sound only").assertExists()
         rule.onNodeWithText("Open settings").tap()
         assertEquals(Settings.ACTION_SETTINGS, nextStarted()?.action)
     }
@@ -233,7 +233,7 @@ class FirstRunUiTest {
         shadowOf(ctx.packageManager).addIntentFilterForActivity(glyphs, IntentFilter("android.settings.ACTION_GLYPHS_SETTINGS").apply { addCategory(Intent.CATEGORY_DEFAULT) })
         assertEquals("android.settings.ACTION_GLYPHS_SETTINGS", NothingSettings.glyphSettings(ctx.packageManager).intent.action)
         firstRun(Step.CALLER_NAME)
-        rule.onNodeWithText("To see who's calling, set Glyph ringtone lights to Sound only. Nothing's own ringtone light show turns off.").assertExists()
+        rule.onNodeWithText("Set ringtone lights to Sound only. Nothing's light show stops.").assertExists()
         rule.onNodeWithText("Open Glyph Interface").tap()
         assertEquals("android.settings.ACTION_GLYPHS_SETTINGS", nextStarted()?.action)
         // Sound only, read back on resume: Done
@@ -281,7 +281,7 @@ class FirstRunUiTest {
         assertTrue(rules.first { it.id == SimpleRules.PHONE_CALLS }.enabled)
         // nothing allowed in this test: Done names what is missing
         rule.onNodeWithText("Almost set").assertExists()
-        rule.onNodeWithText("3 things need permission. Home shows how to fix them.").assertExists()
+        rule.onNodeWithText("3 things need permission. Fix on Home.").assertExists()
     }
 
     @Test fun withOnlyPhoneInstalledOnlyPhoneIsOfferedAndTicked() {
@@ -359,7 +359,7 @@ class FirstRunUiTest {
         var home = false
         firstRun(Step.DONE, onDone = { home = true })
         assertTrue(AppGraph.arbiter.active.value.any { it.id == Hello.ID } || AppGraph.arbiter.frame.value != null)
-        rule.onNodeWithText("Change your apps in Alerts and your permissions in Profile.").assertExists()
+        rule.onNodeWithText("Change apps in Alerts, permissions in Profile").assertExists()
         rule.onNodeWithText("Skip setup").assertDoesNotExist()
         rule.onNodeWithText("Go to Home").tap()
         assertTrue(home)

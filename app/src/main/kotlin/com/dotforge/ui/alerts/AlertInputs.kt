@@ -225,7 +225,7 @@ fun PeoplePicker(
     } else {
         val shown = contacts.filter { hit(it.name) && recent.none { r -> r.equals(it.name, ignoreCase = true) } }.take(MAX_CONTACTS)
         SectionLabel("Contacts")
-        if (shown.isEmpty()) Text(if (q.isEmpty()) "No contacts yet." else "No contact called “$q”. Tap Add to use the name.", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
+        if (shown.isEmpty()) Text(if (q.isEmpty()) "No contacts yet." else "No contact “$q” · Tap Add to use it", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
         else RowGroup {
             shown.forEachIndexed { i, c ->
                 if (i > 0) RowDivider(leading = true)

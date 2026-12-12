@@ -57,7 +57,7 @@ object PhoneGrid {
     /** The one line on how a toy that is in Glyph Toys gets onto the Glyph. */
     val toyShows: String
         get() = if (hasGlyphButton) "Press the Glyph Button on the back until it shows."
-        else "It shows when it's the always-on toy in Glyph Toys. This phone has no Glyph Button."
+        else "Shows when it's the always-on toy in Glyph Toys."
 }
 
 /** The phone the on-screen previews draw, as Compose state. */

@@ -116,7 +116,7 @@ fun rememberPermissions(setup: Setup): List<PermissionItem> {
             if (setup.contacts) setup.openAppInfo() else setup.needContacts()
         },
         PermissionItem("Microphone", "Only for the Music visualiser", permissionState(setup.microphone, live), "music") { setup.needMicrophone() },
-        PermissionItem("Show DotForge notifications", "The timer on the lock screen, and quiet copies of silenced ones", permissionState(setup.notifications, posts), "chat") { setup.needNotifications() },
+        PermissionItem("Show DotForge notifications", "Lock screen timer and silenced copies", permissionState(setup.notifications, posts), "chat") { setup.needNotifications() },
         PermissionItem("Modify system settings", "Only to set Glyph ringtones", permissionState(setup.systemSettings, false), "ring") { setup.openWriteSettings() },
         PermissionItem("Location", "Only for DF Weather's \"Where I am\"", permissionState(location, false), "pin") { open(appInfo) },
         PermissionItem("Usage access", "Only for DF Day dots' screen time", permissionState(usage, false), "clock") {
@@ -168,11 +168,11 @@ fun ProfilePage(nav: Nav, permissions: List<PermissionItem>, helpOpen: Boolean =
                 ListRow("Backup and restore", subtitle = lastBackupText(BackupStore.lastMs), trailing = { Chevron() }) { nav.push(Page.Backup) }
                 RowDivider()
                 // parity row 92: the widget, from here as well as Features > Toys
-                ListRow("Home screen widget", subtitle = "A design or the live Glyph on your home screen", subtitleLines = 3, trailing = { Chevron() }) {
-                    if (!com.dotforge.widget.GlyphWidgetProvider.requestPin(ctx)) snacks?.show("Touch and hold your home screen, then Widgets > DotForge.", action = "")
+                ListRow("Home screen widget", subtitle = "A design or the live Glyph", subtitleLines = 3, trailing = { Chevron() }) {
+                    if (!com.dotforge.widget.GlyphWidgetProvider.requestPin(ctx)) snacks?.show("Hold your home screen, then Widgets > DotForge", action = "")
                 }
                 RowDivider()
-                SwitchRow("Haptics", "A light tick when you flip a switch", HapticsSetting.on) { HapticsSetting.set(it) }
+                SwitchRow("Haptics", null, HapticsSetting.on) { HapticsSetting.set(it) }
             }
         }
 
@@ -181,7 +181,7 @@ fun ProfilePage(nav: Nav, permissions: List<PermissionItem>, helpOpen: Boolean =
             RowGroup {
                 ListRow("How DotForge works", trailing = { Chevron() }) { help = true }
                 RowDivider()
-                ListRow("My glyph didn't light", subtitle = "See what happened to each alert", trailing = { Chevron() }) { nav.showHistory() }
+                ListRow("My glyph didn't light", subtitle = "Check History", trailing = { Chevron() }) { nav.showHistory() }
             }
         }
 
@@ -197,7 +197,7 @@ fun ProfilePage(nav: Nav, permissions: List<PermissionItem>, helpOpen: Boolean =
                 RowDivider()
                 ListRow("Licences", trailing = { Chevron() }) { nav.push(Page.Licences) }
                 RowDivider()
-                ListRow("Diagnostics", subtitle = "Logs to share if something breaks", trailing = { Chevron() }) { nav.push(Page.Diagnostics) }
+                ListRow("Diagnostics", subtitle = "Logs to share", trailing = { Chevron() }) { nav.push(Page.Diagnostics) }
             }
             Hint("Everything runs on this phone. No account, no ads, no tracking.", Modifier.padding(top = Tokens.Small))
         }
@@ -246,7 +246,7 @@ fun ProfileCard() =
             PersonAvatar(size = 56.dp)
             Column(Modifier.weight(1f)) {
                 Text("Your profile", style = MaterialTheme.typography.titleLarge)
-                Text("Sign-in and cloud backup come in a later update.", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
+                Text("Sign-in comes later", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
             }
         }
     }
@@ -304,7 +304,7 @@ fun StateLabel(state: PermissionState, modifier: Modifier = Modifier) =
 @Composable
 fun PermissionsPage(nav: Nav, permissions: List<PermissionItem>) =
     PageLayout("Permissions", onBack = nav::pop) {
-        item(key = "what") { Hint("Tap one to open Android's page for it. Nothing leaves this phone.") }
+        item(key = "what") { Hint("Nothing leaves this phone") }
         listOf("Needed for the basics" to permissions.filter { it.core }, "Optional" to permissions.filterNot { it.core }).forEach { (label, items) ->
             if (items.isNotEmpty()) item(key = label) {
                 SectionLabel(label)
@@ -321,19 +321,14 @@ fun PermissionsPage(nav: Nav, permissions: List<PermissionItem>) =
 /** Profile > Help > How DotForge works: the few rules a user needs, in plain words. */
 @Composable
 fun HowItWorksSheet(onDismiss: () -> Unit) {
-    FullSheet(onDismiss, "How DotForge works") {
-        HELP.forEach { (title, body) ->
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Tokens.Gutter))
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Tiny))
-        }
+    com.dotforge.ui.design.EdgeSheet(onDismiss, "How DotForge works") {
+        HELP.forEachIndexed { i, (title, body) -> com.dotforge.ui.design.HelpPoint(i + 1, title, body) }
     }
 }
 
 val HELP = listOf(
-    "Alerts" to "DotForge reads your notifications on this phone and lights the Glyph on the back for the apps and people you pick.",
-    "Until I check" to "An alert set to show until you check stays until its notification is gone (read or dismissed anywhere), you open the app that sent it, or you tap Stop on Home. It stops waiting after 4 hours.",
-    "Face down" to "Nothing hides lights from apps when the phone is face down or in a pocket. DotForge alerts show when the phone is face up.",
-    "Nothing's own lights" to "When Nothing shows its own light (charging, its own notification lights), ours wait and come back afterwards.",
-    "Spam" to "Spam calls are declined silently and stay in your call log. Spam texts and app notifications are hidden; the message stays in its app.",
-    "Your data" to "Everything stays on this phone. Back up from Profile so a new phone or a reinstall gets your designs and rules back.",
+    "Alerts" to "Your picks light the Glyph until you check, for up to 4 hours.",
+    "When they show" to "Face up only, and after Nothing's own lights.",
+    "Spam" to "Calls stay in your call log. Messages stay in their app.",
+    "Your data" to "Everything stays on this phone. Back up from Profile.",
 )

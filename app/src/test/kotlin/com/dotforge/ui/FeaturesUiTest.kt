@@ -158,8 +158,8 @@ class FeaturesUiTest {
         page("timer")
         rule.onNodeWithText("Style preview · Ring drain").assertExists()
         // the face-down line only matters while something shows
-        rule.onNodeWithText("Face down hides the Glyph. Stand the phone up.").assertDoesNotExist()
-        rule.onNodeWithText("unless you pick one", substring = true).assertExists()
+        rule.onNodeWithText("Face down hides the Glyph").assertDoesNotExist()
+        rule.onNodeWithText("Timers and a stopwatch on the Glyph").assertExists()
         rule.onNodeWithText("Start a timer").assertExists()
         rule.onNodeWithContentDescription("Start a 1 minute timer").assertHeightIsAtLeast(48.dp)
     }
@@ -167,7 +167,7 @@ class FeaturesUiTest {
     @Test fun faceDownLineWhileRunning() {
         GlyphTimers.start(5 * 60_000)
         page("timer")
-        rule.onNodeWithText("Face down hides the Glyph. Stand the phone up.").assertExists()
+        rule.onNodeWithText("Face down hides the Glyph").assertExists()
     }
 
     @Test fun pageOrderPresetsThenTimersThenOnTheGlyphThenStyleThenAlso() {
@@ -380,7 +380,7 @@ class FeaturesUiTest {
 
     @Test fun liveProgressSaysPlainlyWhatItNeeds() {
         page("progress")
-        rule.onNodeWithText("Works when the app shows the arrival time in its notification.", substring = true).assertExists()
+        rule.onNodeWithText("A ring for anything on its way").assertExists()
         rule.onNodeWithText("Nothing on the way", substring = true).assertExists()
     }
 
@@ -415,7 +415,7 @@ class FeaturesUiTest {
         page("progress", access = false)
         rule.onNode(hasText("Live progress") and isToggleable()).assertIsOff().assertIsNotEnabled()
         rule.onNodeWithText("Needs access").assertExists()
-        rule.onNodeWithText("Let DotForge read notifications", substring = true).assertExists()
+        rule.onNodeWithText("Rings need notification access").assertExists()
     }
 
     @Test fun nowRowsCanStopShowing() {

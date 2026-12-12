@@ -130,7 +130,7 @@ abstract class FirstRunScreens : ScreenshotTest() {
     @Test fun welcomeNotAPhone3() {
         firstRun(device = DeviceState.OTHER)
         settle()
-        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("The Glyph lights on", substring = true))
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("No Glyph Matrix here", substring = true))
         settle()
         capture(f, "01c-welcome-not-a-phone-3")
     }

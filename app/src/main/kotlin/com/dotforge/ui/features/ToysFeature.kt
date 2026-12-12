@@ -90,19 +90,18 @@ fun ToysFeature(nav: Nav, setup: Setup) {
     FeatureLayout(Feature.TOYS, nav, extra = {
         item(key = "widget") {
             RowGroup(Modifier.padding(top = Tokens.Section)) {
-                ListRow("Add the widget", subtitle = "A design or the live Glyph on your home screen", subtitleLines = 3, trailing = { Chevron() }) {
+                ListRow("Add the widget", subtitle = "A design or the live Glyph", subtitleLines = 3, trailing = { Chevron() }) {
                     manual = !GlyphWidgetProvider.requestPin(ctx)
                 }
             }
-            if (manual) Hint("Your launcher can't add it from here. Touch and hold your home screen, then Widgets > DotForge.")
+            if (manual) Hint("Hold your home screen, then Widgets > DotForge")
         }
     }) {
         item(key = "main") {
             RowGroup {
                 ListRow(
                     "Glyph Toys",
-                    subtitle = if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Nothing's list of the toys the Glyph Button switches between"
-                    else "Nothing's list of toys. On this phone the toy you pick stays on.",
+                    subtitle = "Nothing's toy list",
                     subtitleLines = 3,
                     trailing = { Chevron() },
                 ) { InstalledToys.openManager(ctx) }
@@ -148,12 +147,12 @@ fun ToysFeature(nav: Nav, setup: Setup) {
         parts = TimingParts(
             showForSlot = {
                 PartNote(
-                    if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Set by each toy: it shows while you pick it with the Glyph Button. The Glyph rests after 30 s without a press."
-                    else "Set by each toy: it shows while it's the always-on toy.",
+                    if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Set by each toy · rests after 30 s idle"
+                    else "Set by each toy · stays on",
                 )
             },
             speedTitle = "Animation speed",
-            repeatSlot = { PartNote("Set by each toy: animations loop while the toy shows.") },
+            repeatSlot = { PartNote("Set by each toy · loops while shown") },
             more = false,
             compactBrightness = true,
         ),
@@ -163,11 +162,10 @@ fun ToysFeature(nav: Nav, setup: Setup) {
 
 /** The line over the list: how many are in Glyph Toys, and the one instruction. */
 internal fun toysHint(list: Map<String, Boolean>?): String {
-    val step = if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Tap Add, then turn the toy on in Glyph Toys. Press the Glyph Button on the back to switch between them."
-    else "Tap Add, then pick the toy in Glyph Toys. It stays on; this phone has no Glyph Button."
+    val step = if (com.dotforge.ui.design.PhoneGrid.hasGlyphButton) "Tap Add, then turn it on in Glyph Toys" else "Tap Add, then pick it in Glyph Toys"
     if (list == null) return step
     val n = Toy.entries.count { list[it.cls] == true }
-    return (if (n == 1) "1 in Glyph Toys. " else "$n in Glyph Toys. ") + step
+    return if (n == 0) step else "$n in Glyph Toys"
 }
 
 /** A DotForge toy: its bright icon, its name (with New), where it stands, Add when it isn't added, a chevron. */
@@ -204,7 +202,7 @@ internal fun toysSummary(t: Timing): String {
 
 internal fun toysLine(t: Timing): String {
     val c = t.clamped()
-    return "Every DotForge toy shows at ${c.brightness}% and moves at ${paceName(c.speed).lowercase()} speed."
+    return "Every DotForge toy at ${c.brightness}%, ${paceName(c.speed).lowercase()} speed"
 }
 
 /** A toy for the On the Glyph row and sheet: the clock with a comet going round it. */

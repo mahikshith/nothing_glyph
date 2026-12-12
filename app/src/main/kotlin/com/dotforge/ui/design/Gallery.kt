@@ -93,8 +93,8 @@ fun ComponentGallery(onBack: () -> Unit, sheet: Boolean = false, timingKind: Tim
         }
         item {
             SectionLabel("States")
-            StatusBanner("Alerts are off. Notification access was turned off.", button = "Turn on")
-            StatusBanner("Needs Phone (3) or Phone (4a) Pro. On this phone you can still design and block spam.", Modifier.padding(top = Tokens.Small))
+            StatusBanner("Alerts need notification access", button = "Turn on")
+            StatusBanner("No Glyph Matrix here. Designs and spam blocking still work.", Modifier.padding(top = Tokens.Small))
             StatusBanner("Contacts not allowed. Type a number instead.", Modifier.padding(top = Tokens.Small), button = "Allow")
             LoadingRows(3, Modifier.padding(top = Tokens.Gap))
         }

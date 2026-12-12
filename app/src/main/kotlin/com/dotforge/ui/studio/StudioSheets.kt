@@ -59,7 +59,7 @@ import java.io.File
 
 /** What a picked file becomes (row 8: one Import entry routes each file by type). */
 object Picked {
-    const val CANT_READ = "DotForge can't read this file. It opens images, GIFs, videos, Glyph Museum or Dot Hub designs and Glyph ringtones."
+    const val CANT_READ = "DotForge can't open this file. Try images, GIFs, videos, designs or Glyph ringtones."
 
     /** What Photo to dots makes of picked media: several photos, one photo, a GIF or a video; null for anything else. */
     fun media(ctx: Context, uris: List<Uri>): MediaSource? {
@@ -187,7 +187,7 @@ fun UseForSheet(d: Design, nav: Nav, fresh: Boolean, unsaved: Boolean = false, o
         onDismiss, "Use ${d.name} for…",
         subtitle = when {
             // a library design is saved to your designs only once it is used somewhere
-            unsaved -> "Tick where it should show. Done saves a copy to your designs."
+            unsaved -> "Done saves a copy to your designs."
             fresh -> "Saved. Pick where it should show, or Not now."
             else -> null
         },

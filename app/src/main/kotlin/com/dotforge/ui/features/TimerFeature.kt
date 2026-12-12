@@ -145,11 +145,11 @@ fun TimerFeature(nav: Nav, setup: Setup) {
     }
     // what is left to allow, as one line under the presets
     val asks = listOfNotNull(
-        Ask("Notifications", "So Time's up fills the screen and the timer shows on the lock screen") { post.launch(Manifest.permission.POST_NOTIFICATIONS) }.takeIf { !canPost },
-        Ask("Exact alarms", "So a timer ends on the second, not late") {
+        Ask("Notifications", "For Time's up and the lock screen") { post.launch(Manifest.permission.POST_NOTIFICATIONS) }.takeIf { !canPost },
+        Ask("Exact alarms", "So timers end on time") {
             runCatching { exactLauncher.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName))) }
         }.takeIf { !exact },
-        Ask("Notification access", "So the Clock app's timers show on the Glyph") { setup.needNotificationAccess() }.takeIf { mirror && !setup.notificationAccess },
+        Ask("Notification access", "To show Clock app timers") { setup.needNotificationAccess() }.takeIf { mirror && !setup.notificationAccess },
     )
 
     FeatureLayout(Feature.TIMER, nav) {
@@ -162,7 +162,7 @@ fun TimerFeature(nav: Nav, setup: Setup) {
             val styleName = if (tab == 1) watchStyle.label else style.label
             val description = shown?.let { GlyphTimers.label(it) } ?: "$styleName style preview"
             val caption = if (shown == null) "Style preview · $styleName" else "On the Glyph now"
-            val status = shown?.let { GlyphTimers.label(it) } ?: if (tab == 1) "Start the stopwatch below." else "Nothing running. Pick a time below."
+            val status = shown?.let { GlyphTimers.label(it) } ?: if (tab == 1) "Ready" else "Nothing running"
             val dim = if (shown == null) Modifier.alpha(0.6f) else Modifier
             Column(Modifier.fillMaxWidth().padding(vertical = Tokens.Small), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (short) {
@@ -181,7 +181,7 @@ fun TimerFeature(nav: Nav, setup: Setup) {
                 }
                 // only while the Glyph shows something: then it matters which way up the phone lies
                 if (shown != null) Text(
-                    "Face down hides the Glyph. Stand the phone up.", Modifier.fillMaxWidth().padding(top = Tokens.Tiny),
+                    "Face down hides the Glyph", Modifier.fillMaxWidth().padding(top = Tokens.Tiny),
                     style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary, textAlign = if (short) TextAlign.Start else TextAlign.Center,
                 )
                 if (shown is TimerShown.Done) {
@@ -225,19 +225,19 @@ fun TimerFeature(nav: Nav, setup: Setup) {
         item(key = "also") {
             SectionLabel("Also")
             RowGroup {
-                SwitchRow("Sound", "Rings with your alarm sound while the finish runs", sound, onCheckedChange = GlyphTimers::setSound)
+                SwitchRow("Sound", "Alarm sound when it ends", sound, onCheckedChange = GlyphTimers::setSound)
                 RowDivider()
-                SwitchRow("Vibrate", "Buzzes while the finish runs", vibrate, onCheckedChange = GlyphTimers::setVibrate)
+                SwitchRow("Vibrate", null, vibrate, onCheckedChange = GlyphTimers::setVibrate)
                 RowDivider()
                 val access = setup.notificationAccess
                 SwitchRow(
                     "Show Clock app timers",
-                    if (!access) "Needs notification access" else "Timers and the stopwatch you start in the Clock app show on the Glyph too",
+                    if (!access) "Needs notification access" else null,
                     mirror && access, enabled = access, onCheckedChange = GlyphTimers::setMirrorClock,
                 )
             }
             // promised only once it's true: Time's up needs the notification permission
-            if (canPost) Hint("When a timer ends, Time's up fills the screen, even on the lock screen.")
+            if (canPost) Hint("Time's up fills the screen, even when locked")
         }
     }
 
@@ -255,14 +255,14 @@ fun TimerFeature(nav: Nav, setup: Setup) {
         title = "On the Glyph", plainLine = finishLine(timing), parts = FINISH_PARTS, onChange = GlyphTimers::setTiming,
         extra = {
             androidx.compose.material3.HorizontalDivider(Modifier.padding(top = Tokens.Section), color = Tokens.Hairline)
-            SwitchRow("Last 10 seconds", "Each second counts down big, with a ring flash", lastTen, inset = 0.dp, onCheckedChange = GlyphTimers::setLastTen)
+            SwitchRow("Last 10 seconds", "Big countdown with a ring flash", lastTen, inset = 0.dp, onCheckedChange = GlyphTimers::setLastTen)
             Row(Modifier.fillMaxWidth().padding(vertical = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
-                Text("The last 3 seconds and the finish, on the Glyph", Modifier.weight(1f).padding(end = Tokens.Gutter), style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
+                Text("The last 3 seconds and the finish", Modifier.weight(1f).padding(end = Tokens.Gutter), style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
                 SecondaryButton("Try it", onClick = GlyphTimers::tryFinish)
             }
         },
     )
-    if (allow) FullSheet({ allow = false }, "Allow", subtitle = "Each one makes timers work better", confirm = null) {
+    if (allow) FullSheet({ allow = false }, "Allow", confirm = null) {
         asks.forEach { a -> OptionRow(a.title, a.why, chevron = false) { a.go(); allow = false } }
         if (asks.isEmpty()) Hint("All set.")
     }
@@ -330,11 +330,11 @@ private val FINISH_PARTS = TimingParts(
     compactBrightness = true,
 )
 
-/** "The finish runs for 30 s, then plays again every 1 min until you dismiss it." */
+/** "Runs 30 s, then every 1 min until dismissed." */
 internal fun finishLine(t: com.dotforge.device.Timing): String = when (t.showFor) {
-    com.dotforge.device.ShowFor.SECONDS -> "The finish runs for ${runText(t.seconds)}" +
-        if (t.remindMinutes > 0) ", then plays again every ${t.remindMinutes} min until you dismiss it." else ", once."
-    else -> "The finish runs until you dismiss it."
+    com.dotforge.device.ShowFor.SECONDS -> "Runs ${runText(t.seconds)}" +
+        if (t.remindMinutes > 0) ", then every ${t.remindMinutes} min until dismissed." else ", once."
+    else -> "Runs until dismissed."
 }
 
 /** What the preview shows: what the Glyph shows now; null when nothing runs (the style's demo plays). */
@@ -442,20 +442,20 @@ private fun TimerRow(t: GlyphTimer, now: Long, shown: Boolean, others: Boolean, 
 private fun TimerActions(t: GlyphTimer, now: Long, onGlyph: Boolean, onStop: () -> Unit, onDismiss: () -> Unit) {
     val clock = t.source == TimerSource.CLOCK
     FullSheet(onDismiss, t.name, subtitle = if (t.over(now)) "Time's up" else TimerFaces.clock(t.left(now)) + " left", confirm = null) {
-        if (!onGlyph && !t.over(now)) OptionRow("Show this one on the Glyph", "Instead of the one that ends first", chevron = false) {
+        if (!onGlyph && !t.over(now)) OptionRow("Show this one on the Glyph", "Instead of the next to end", chevron = false) {
             GlyphTimers.showOnGlyph(t.id)
             onDismiss()
         }
         if (!clock) {
-            OptionRow("+1 min", "Adds a minute; an ended timer starts again", chevron = false) { GlyphTimers.plusMinute(t.id); onDismiss() }
+            OptionRow("+1 min", "Restarts an ended timer", chevron = false) { GlyphTimers.plusMinute(t.id); onDismiss() }
             if (!t.over(now)) OptionRow(if (t.running) "Pause" else "Resume", null, chevron = false) {
                 if (t.running) GlyphTimers.pause(t.id) else GlyphTimers.resume(t.id)
                 onDismiss()
             }
             if (t.over(now)) OptionRow("Dismiss", "It goes off the Glyph", chevron = false) { GlyphTimers.dismiss(t.id); onDismiss() }
-            else OptionRow("Stop", "It goes off the Glyph; you can undo", destructive = true, chevron = false) { onStop(); onDismiss() }
+            else OptionRow("Stop", "You can undo", destructive = true, chevron = false) { onStop(); onDismiss() }
         } else {
-            Hint("This timer runs in the Clock app. Pause or stop it there.")
+            Hint("Runs in the Clock app. Pause or stop it there.")
             OptionRow("Stop showing on the Glyph", "Until the Clock app's timer ends", chevron = false) { GlyphTimers.dismiss(t.id); onDismiss() }
         }
     }

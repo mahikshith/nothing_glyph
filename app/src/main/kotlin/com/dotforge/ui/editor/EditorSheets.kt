@@ -155,7 +155,7 @@ fun EffectsSheet(s: EditorSession, onDismiss: () -> Unit, snacks: Snacks?) {
         if (s.doc.size > 1) {
             SectionLabel("Apply to")
             Segmented(listOf("This frame", "All frames"), if (all) 1 else 0) { all = it == 1 }
-            Hint("For Change it and Replace shade. Make it move works on this frame.")
+            Hint("Make it move uses this frame only.")
         }
         SectionLabel("Change it")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
@@ -169,7 +169,7 @@ fun EffectsSheet(s: EditorSession, onDismiss: () -> Unit, snacks: Snacks?) {
         ReplaceShade(s, all)
 
         SectionLabel("Make it move", Modifier.padding(top = Tokens.Section))
-        Hint("Turns frame ${s.doc.cur + 1} into moving frames. Undo takes it back.")
+        Hint("Turns frame ${s.doc.cur + 1} into moving frames")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
             MoveEffect.entries.forEach { m -> Chip(m.label, move == m) { move = if (move == m) null else m } }
         }
@@ -334,13 +334,13 @@ object Guide {
 private class GuideStep(val title: String, val text: String, val demo: (com.dotforge.device.DeviceProfile) -> Animation)
 
 private val GUIDE = listOf(
-    GuideStep("Each frame is one picture", "Draw a picture, then add the next one. Played in order, they move.") { p ->
+    GuideStep("Each frame is one picture", "Draw one, then the next. In order, they move.") { p ->
         Animation.single(com.dotforge.device.GlyphLibrary.all.first().still(p), 1000)
     },
     GuideStep("+ Copy starts from this frame", "Change a few dots in each copy. Small changes look smooth.") { p ->
         AnimationLibrary.all.firstOrNull { it.id.contains("heart") }?.load(p) ?: AnimationLibrary.all.first().load(p)
     },
-    GuideStep("Play to watch it", "Timing sets the speed. The faint rings show the frame before.") { p ->
+    GuideStep("Play to watch it", "Timing sets the speed. Faint rings show the last frame.") { p ->
         AnimationLibrary.all.first().load(p)
     },
 )
@@ -663,7 +663,7 @@ fun TraceSheet(s: EditorSession, onDismiss: () -> Unit, snacks: Snacks?, onPick:
     val t = s.trace
     var opacity by remember(t?.file) { mutableFloatStateOf((t?.opacity ?: TracePhoto.DEFAULT_OPACITY).toFloat()) }
     FullSheet(onDismiss, "Trace photo", subtitle = "Only you see it") {
-        Hint("A photo under the grid to draw over. It never goes to the Glyph or into your frames.")
+        Hint("Draw over it. It never reaches the Glyph or your frames.")
         if (t == null) {
             PrimaryButton("Choose a photo", Modifier.fillMaxWidth().padding(top = Tokens.Section), onClick = onPick)
             return@FullSheet

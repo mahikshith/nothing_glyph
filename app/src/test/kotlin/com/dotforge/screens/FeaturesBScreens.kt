@@ -259,7 +259,7 @@ abstract class FeaturesBScreens : ScreenshotTest() {
         settle()
         open()
         capture(f, "41-music-on-the-glyph-sheet")
-        sheetLower("High lights the quiet parts")
+        sheetLower("High lights quiet parts")
         capture(f, "41b-music-on-the-glyph-sheet-lower")
     }
 

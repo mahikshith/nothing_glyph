@@ -124,7 +124,7 @@ class HomeUiTest {
 
     @Test fun nothingShowingSaysSoAndOffersADesign() {
         home()
-        rule.onNodeWithText("Nothing on the Glyph. Alerts appear here as they arrive.").assertExists()
+        rule.onNodeWithText("Nothing showing. Alerts appear here.").assertExists()
         rule.onNodeWithText("Choose a design").assertExists()
         rule.onNodeWithText("Stop").assertDoesNotExist()
         rule.onNodeWithText("Stop all").assertDoesNotExist()
@@ -195,7 +195,7 @@ class HomeUiTest {
         // lost access first: said, but only the permission banner asks for it
         AppGraph.filters.updateFilters { it.copy(alertsPaused = true, quietUntil = System.currentTimeMillis() + 3_600_000) }
         home(status = HomeStatus(access = false))
-        rule.onNodeWithText("Alerts are off until Notification access is allowed.").assertExists()
+        rule.onNodeWithText("Alerts off · Needs notification access").assertExists()
         rule.onNodeWithText("Notification access needs permission").assertExists()
         assertTrue(rule.onAllNodesWithText("Allow").fetchSemanticsNodes().isEmpty())
         // then paused, then Quiet
@@ -206,15 +206,15 @@ class HomeUiTest {
         rule.onNodeWithText("Quiet until", substring = true).assertExists()
         AppGraph.filters.updateFilters { it.copy(quietUntil = 0L) }
         rule.waitForIdle()
-        rule.onNodeWithText("Nothing on the Glyph. Alerts appear here as they arrive.").assertExists()
+        rule.onNodeWithText("Nothing showing. Alerts appear here.").assertExists()
     }
 
     @Test fun theLinesUnderTheMatrix() {
         val n = HomeNow()
-        assertEquals("Nothing on the Glyph. Alerts appear here as they arrive.", nowLine(n, DeviceState.PHONE3))
+        assertEquals("Nothing showing. Alerts appear here.", nowLine(n, DeviceState.PHONE3))
         assertEquals("Designs play here on screen.", nowLine(n, DeviceState.OTHER))
         assertEquals("Update Nothing OS to light the Glyph.", nowLine(n, DeviceState.SERVICE_MISSING))
-        assertEquals("Nothing can light the Glyph until it's on in Settings.", nowLine(n, DeviceState.GLYPH_OFF))
+        assertEquals("Turn on the Glyph in Settings to light it.", nowLine(n, DeviceState.GLYPH_OFF))
         assertEquals("Alerts paused · calls still light", nowLine(n, DeviceState.PHONE3, noticeLine(Notice.PAUSED)))
         assertEquals("Quiet until 16:37", noticeLine(Notice.QUIET, "On until 16:37"))
         assertEquals(Notice.ACCESS, notice(false, com.dotforge.rules.FilterSettings(alertsPaused = true), true))
@@ -242,7 +242,7 @@ class HomeUiTest {
 
     @Test fun notAPhone3HasANoteWithContinueAndEveryGlyphTileOff() {
         home(status = HomeStatus(device = DeviceState.OTHER))
-        rule.onNodeWithText("DotForge lights the Glyph Matrix on Nothing Phone (3) and Phone (4a) Pro. On this phone you can still design and block spam.").assertExists()
+        rule.onNodeWithText("No Glyph Matrix here. Designs and spam blocking still work.").assertExists()
         rule.onNodeWithContentDescription("Note").assertExists()
         rule.onNodeWithText("Designs play here on screen.").assertExists()
         scrollTo("Live progress")

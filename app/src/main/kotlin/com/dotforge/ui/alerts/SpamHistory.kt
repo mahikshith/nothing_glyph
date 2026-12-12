@@ -131,12 +131,9 @@ fun LazyListScope.spamItems(
             }
         }
     }
-    if (list.isEmpty()) item(key = "spam-rules-empty") { Hint("Block numbers that start with a code, or messages with certain words.") }
-    item(key = "strangers-label") { SectionLabel("Strangers and hidden callers") }
+    if (list.isEmpty()) item(key = "spam-rules-empty") { Hint("Block by number prefix or words") }
+    item(key = "strangers-label") { SectionLabel("Strangers and hidden callers", infoDescription = "What blocking does") { open(AlertSheet.HowBlocking) } }
     item(key = "strangers") { Strangers(rules, setup) }
-    item(key = "how-blocking") {
-        ListRow("What blocking does", subtitle = "Calls stop ringing. Messages stay in their app.", inset = 0.dp, trailing = { Chevron() }) { open(AlertSheet.HowBlocking) }
-    }
 }
 
 /** "Messages that mention: lottery, you have won…", the starter spam words' row title. */
@@ -205,10 +202,10 @@ private fun Strangers(rules: List<Rule>, setup: com.dotforge.ui.Setup) {
             Text("People not in your contacts", style = MaterialTheme.typography.bodyLarge)
             Text(
                 when {
-                    callsOn && messagesOn -> "Their calls don't ring and stay in your call log. Their messages are hidden."
-                    callsOn -> "Their calls don't ring. They stay in your call log."
-                    messagesOn -> "Their messages are hidden. They stay in their app."
-                    else -> "Off · Pick calls, messages or both"
+                    callsOn && messagesOn -> "Calls don't ring · Messages hidden"
+                    callsOn -> "Calls don't ring · Still in call log"
+                    messagesOn -> "Messages hidden · Still in their app"
+                    else -> "Off · Pick calls or messages"
                 },
                 style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary,
             )
@@ -226,10 +223,10 @@ private fun Strangers(rules: List<Rule>, setup: com.dotforge.ui.Setup) {
             if (callsOn && !setup.screening) NeedsLine("Needs call screening", "Allow") { setup.needCallScreening() }
         }
         RowDivider()
-        SwitchRow("Hidden numbers", "Calls with no caller ID don't ring. They stay in your call log.", hidden?.enabled == true) { on -> set(RuleEngine.HIDDEN_CALLS, hidden, on, call = true) }
+        SwitchRow("Hidden numbers", "No caller ID · Won't ring", hidden?.enabled == true) { on -> set(RuleEngine.HIDDEN_CALLS, hidden, on, call = true) }
         if (hidden?.enabled == true && !setup.screening) NeedsLine("Needs call screening", "Allow", Modifier.padding(start = Tokens.Gutter)) { setup.needCallScreening() }
         RowDivider()
-        SwitchRow("Faked numbers", "Declined when the network says the caller ID is fake. They stay in your call log.", faked?.enabled == true) { on -> set(RuleEngine.FAKED_CALLS, faked, on, call = true) }
+        SwitchRow("Faked numbers", "Declined when caller ID is fake", faked?.enabled == true) { on -> set(RuleEngine.FAKED_CALLS, faked, on, call = true) }
         if (faked?.enabled == true && !setup.screening) NeedsLine("Needs call screening", "Allow", Modifier.padding(start = Tokens.Gutter)) { setup.needCallScreening() }
     }
 }
@@ -256,10 +253,10 @@ private fun CommunityList(rules: List<Rule>) {
     val status by AppGraph.spamList.status.collectAsStateWithLifecycle()
     val r = rules.firstOrNull { it.id == "spam-list" }
     val line = when {
-        status.error != null && status.fetchedAt > 0 -> "Couldn't update. Using the list from ${HistoryText.dayTitle(status.fetchedAt)}."
-        status.error != null -> "Couldn't update. Check your connection."
-        status.fetchedAt > 0 -> "Updated weekly · Checked on your phone · Last updated ${agoText(status.fetchedAt)}"
-        else -> "Updated weekly · Checked on your phone · Not updated yet"
+        status.error != null && status.fetchedAt > 0 -> "Couldn't update · Using ${HistoryText.dayTitle(status.fetchedAt)}'s list"
+        status.error != null -> "Couldn't update · Check connection"
+        status.fetchedAt > 0 -> "Checked on your phone · Updated ${agoText(status.fetchedAt)}"
+        else -> "Checked on your phone · Not updated yet"
     }
     SwitchRow("Community spam list", line, r?.enabled == true, leading = { com.dotforge.ui.design.IconCircle(Icons.Filled.Info) }) { on ->
         if (r == null) AppGraph.rules.ensurePreset("spam-list") else AppGraph.rules.upsert(r.copy(enabled = on))
@@ -348,7 +345,7 @@ fun AddRuleSheet(s: AlertSheet.AddBlock, setup: com.dotforge.ui.Setup, onDismiss
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Hint(
                     if (gone.size == 1) "Took out a condition a call can't meet: ${com.dotforge.rules.MoreConditions.sentence(gone[0])}."
-                    else "Took out ${gone.size} conditions a call can't meet: calls have no title, message or notification type.",
+                    else "Took out ${gone.size} conditions calls can't meet.",
                     Modifier.weight(1f),
                 )
                 TextButton(onClick = { more = more.copy(conditions = more.conditions + gone); where = was; takenOut = null }, modifier = Modifier.heightIn(min = Tokens.Target)) {
@@ -428,7 +425,7 @@ fun SpamAlertSheet(onDismiss: () -> Unit) {
         OptionRow("A short Blocked glyph", "2 s, once", preview = { GlyphPreview(stillOf(Effects.spam(AppGraph.profile)), "Blocked glyph") }, selected = s.glyphOn) {
             AppGraph.filters.updateSpam { it.copy(glyphOn = true, glyph = GlyphStyle.SPAM) }
         }
-        OptionRow("Nothing", "Blocked quietly. It still shows in History.", preview = { GlyphPreview(com.dotforge.device.Frame.blank(AppGraph.profile), "No glyph") }, selected = !s.glyphOn) { AppGraph.filters.updateSpam { it.copy(glyphOn = false) } }
+        OptionRow("Nothing", "Blocked quietly · Still in History", preview = { GlyphPreview(com.dotforge.device.Frame.blank(AppGraph.profile), "No glyph") }, selected = !s.glyphOn) { AppGraph.filters.updateSpam { it.copy(glyphOn = false) } }
         SectionLabel("Sound")
         OptionRow("No sound", "Spam is silenced", selected = s.soundUri == null) { AppGraph.filters.updateSpam { it.copy(soundUri = null, soundName = null) } }
         if (s.soundUri != null) OptionRow("Custom tune: ${s.soundName ?: "chosen"}", "Plays instead of the app's sound", selected = true) {}
@@ -449,10 +446,10 @@ fun LazyListScope.historyItems(
     if (shown.isEmpty()) {
         item(key = "history-empty") {
             when (filter) {
-                HistoryFilter.ALL -> EmptyState("Nothing here yet. Alerts that light, get blocked or get skipped show here for 30 days.", "Choose apps that light", glyph = "clock", onClick = toApps)
+                HistoryFilter.ALL -> EmptyState("Alerts show here for 30 days", "Choose apps that light", glyph = "clock", onClick = toApps)
                 HistoryFilter.LIT -> EmptyState("Nothing has lit in the last 30 days.", glyph = "clock")
                 HistoryFilter.BLOCKED -> EmptyState("Nothing blocked in the last 30 days.", glyph = "clock")
-                HistoryFilter.SKIPPED -> EmptyState("Nothing skipped. Alerts held back by Quiet or a face-down phone show here.", glyph = "clock")
+                HistoryFilter.SKIPPED -> EmptyState("Nothing held back by Quiet or face down", glyph = "clock")
             }
         }
         return
@@ -538,7 +535,7 @@ fun HistorySheet(key: String, label: (String) -> String, onDismiss: () -> Unit, 
         val who = e.sender.ifBlank { e.number }.trim()
         if (e.outcome != Outcome.BLOCKED && !e.call && e.packageName.isNotBlank() && who.isNotEmpty()) {
             val existing = SimpleRules.senderBlock(AppGraph.rules.rules.value, e.packageName, who)
-            if (existing == null) OptionRow("Block $who", "Their messages in ${e.appLabel.ifBlank { "this app" }} won't light or make a sound") {
+            if (existing == null) OptionRow("Block $who", "No light or sound in ${e.appLabel.ifBlank { "this app" }}") {
                 val r = SimpleRules.blockSender(e.packageName, who)
                 AppGraph.rules.upsert(r)
                 onDismiss()
@@ -579,8 +576,8 @@ fun BlockSendersSheet(pkg: String, title: String, onDismiss: () -> Unit) {
             AppGraph.rules.upsert(r)
             snacks?.show("Blocked $who", undo = { AppGraph.rules.delete(r.id) })
         }
-        Hint("Their messages in $title won't light or make a sound. Their notification is cleared. Calls still ring.")
-        if (shown.isEmpty()) Hint("Nobody has written in $title lately. Type a name, group or number below.")
+        Hint("No light, sound or notification. Calls still ring.")
+        if (shown.isEmpty()) Hint("No one wrote lately. Type a name below.")
         else {
             SectionLabel("Recent in $title")
             RowGroup {
@@ -624,11 +621,10 @@ fun AllowListSheet(onDismiss: () -> Unit) {
     val rules by AppGraph.rules.rules.collectAsStateWithLifecycle()
     FullSheet(onDismiss, "Always let through") {
         val snacks = rememberSnacks()
-        Hint("No rule or spam list ever blocks them.")
         RowGroup(Modifier.padding(top = Tokens.Small)) {
             val contacts = rules.firstOrNull { it.id == "spam-contacts" }
             val repeat = rules.firstOrNull { it.id == "spam-repeated" }
-            SwitchRow("Contacts", "Everyone in your contacts", contacts?.enabled == true) { on ->
+            SwitchRow("Contacts", null, contacts?.enabled == true) { on ->
                 if (contacts == null) AppGraph.rules.ensurePreset("spam-contacts") else AppGraph.rules.upsert(contacts.copy(enabled = on))
             }
             RowDivider()
@@ -636,8 +632,8 @@ fun AllowListSheet(onDismiss: () -> Unit) {
                 if (repeat == null) AppGraph.rules.ensurePreset("spam-repeated") else AppGraph.rules.upsert(repeat.copy(enabled = on))
             }
         }
-        SectionLabel("Numbers and senders you let through")
-        if (entries.isEmpty()) Hint("Nobody yet. In History, tap a blocked call or message, then Not spam.")
+        SectionLabel("Numbers and senders")
+        if (entries.isEmpty()) Hint("None yet. Tap Not spam in History.")
         else RowGroup {
             entries.forEachIndexed { i, k ->
                 if (i > 0) RowDivider()

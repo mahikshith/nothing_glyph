@@ -84,16 +84,16 @@ fun TryItSheet(
             GlyphPreview(anim, title, size = PreviewSize.LARGE, playing = left == 0, posterFrame = remember(r) { posterOf(r, title) })
             val line = when {
                 left > 0 -> "Flip your phone over · $left"
-                !onPhone -> "Playing on screen. The Glyph lights only on Phone (3) and Phone (4a) Pro."
-                busy != null -> "The Glyph is busy with $busy. It plays here on screen until that ends."
-                faceDown -> "Face down, Nothing hides app lights. Turn the phone face up to see it."
+                !onPhone -> "Playing on screen · No Glyph Matrix here"
+                busy != null -> "Glyph busy with $busy · Playing on screen"
+                faceDown -> "Face down hides app lights · Turn it over"
                 else -> "Playing on the Glyph"
             }
             Text(
                 line, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = Tokens.Gutter).semantics { liveRegion = LiveRegionMode.Polite },
             )
-            Text("Tap anywhere to stop.", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = Tokens.Tiny))
+            Text("Tap to stop", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = Tokens.Tiny))
         }
         if (left > 0) PrimaryButton("Play now", Modifier.fillMaxWidth().padding(top = Tokens.Small)) { left = 0 }
     }

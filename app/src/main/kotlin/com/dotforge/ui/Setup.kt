@@ -379,18 +379,18 @@ fun SetupSheets(setup: Setup) {
         AccessFlow.Step.EXPLAIN -> Sheet(
             onDismiss = setup::accessNotNow,
             title = "Allow notification access",
-            body = "DotForge reads notifications on this phone to light the Glyph Matrix. Nothing leaves the phone.",
+            body = "Lights the Glyph from your notifications. Nothing leaves the phone.",
             primary = "Open settings" to setup::openAccessSettings,
             secondary = null,
         )
         AccessFlow.Step.UNLOCK -> Sheet(
             onDismiss = setup::accessNotNow,
             title = "Android blocked access",
-            body = "DotForge was installed from a file, so Android locks this setting until you allow it:\n\n" +
+            body = "Android locks this for apps installed from a file.\n\n" +
                 "1.  Tap Open App info.\n" +
-                "2.  Tap ⋮ (top right), then Allow restricted settings.\n" +
+                "2.  Tap ⋮, then Allow restricted settings.\n" +
                 "3.  Come back and tap Try again.\n\n" +
-                "No such option? Tap Try again, tap the greyed-out switch once, then come back here.",
+                "No such option? Tap the greyed-out switch once, then try again.",
             primary = "Open App info" to setup::openAppInfo,
             secondary = "Try again" to setup::openAccessSettings,
         )
@@ -401,8 +401,7 @@ fun SetupSheets(setup: Setup) {
         Sheet(
             onDismiss = setup::micNotNow,
             title = "Allow the microphone",
-            body = "The visualiser reads the sound that is playing on this phone, which Android counts as microphone " +
-                "access. If no music data comes through, it listens with the microphone instead. Nothing is recorded or saved.",
+            body = "Hears what your phone plays, or the microphone if it can't. Nothing is recorded.",
             primary = "Allow" to { setup.allowMic { micLauncher.launch(Manifest.permission.RECORD_AUDIO) } },
             secondary = null,
         )
@@ -414,8 +413,7 @@ fun SetupSheets(setup: Setup) {
             onDismiss = setup::screeningNotNow,
             title = "Let DotForge screen calls",
             // row 65: say what changes before Android asks
-            body = "DotForge becomes your Caller ID and spam app. Your phone app still works, but its own spam filter may " +
-                "turn off. Calls are checked on this phone; nothing about them leaves it.",
+            body = "DotForge becomes your Caller ID and spam app. Your phone app's spam filter may turn off. Calls are checked only on this phone.",
             primary = "Allow" to { setup.allowScreening { screeningLauncher.launch(it) } },
             secondary = null,
         )
@@ -426,8 +424,7 @@ fun SetupSheets(setup: Setup) {
         Sheet(
             onDismiss = setup::postNotNow,
             title = "Keep silenced notifications",
-            body = "Android can't mute another app's notification, so DotForge removes it and puts a quiet copy in " +
-                "your shade. That copy needs permission to post notifications; without it, silenced ones are hidden.",
+            body = "Silenced notifications are kept as a quiet copy. Without this, they're hidden.",
             primary = "Allow" to { setup.allowPost { postLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } },
             secondary = null,
         )
@@ -437,8 +434,7 @@ fun SetupSheets(setup: Setup) {
         Sheet(
             onDismiss = setup::installNotNow,
             title = "Allow installing toys",
-            body = "Toys from GitHub are apps, so Android asks you to let DotForge install apps. Turn on Allow from " +
-                "this source, come back and tap Install again. Android still asks before each install.",
+            body = "Turn on Allow from this source, then tap Install again. Android still asks each time.",
             primary = "Open settings" to setup::allowInstall,
             secondary = null,
         )
@@ -448,7 +444,7 @@ fun SetupSheets(setup: Setup) {
         Sheet(
             onDismiss = setup::contactsNotNow,
             title = "Allow Contacts",
-            body = "Lets rules and the spam filter recognise people you know.",
+            body = "Lets rules and spam blocking know your contacts.",
             primary = "Allow" to { setup.allowContacts { contactsLauncher.launch(Manifest.permission.READ_CONTACTS) } },
             secondary = null,
             extra = { PrivacyNote(Modifier.padding(bottom = 24.dp)) },

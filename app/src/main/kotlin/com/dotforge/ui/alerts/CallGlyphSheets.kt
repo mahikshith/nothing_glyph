@@ -80,7 +80,7 @@ fun MissedCallSheet(onDismiss: () -> Unit) {
     val anim = remember(s.missedStyle, s.missedDesign) { callAnimation(s.missedStyle, s.missedDesign) { Effects.missedCall(AppGraph.profile) } }
     fun set(t: (CallSettings) -> CallSettings) = AppGraph.calls.updateSettings(t)
     FullSheet(onDismiss, "Missed calls") {
-        SwitchRow("Light for missed calls", "It stays on until you check, and lights again while it waits.", s.missedGlyph, inset = 0.dp) { on -> set { it.copy(missedGlyph = on) } }
+        SwitchRow("Light for missed calls", "Until you check · repeats while waiting", s.missedGlyph, inset = 0.dp) { on -> set { it.copy(missedGlyph = on) } }
         if (s.missedGlyph) {
             ListRow(
                 "Glyph", subtitle = glyphName(s.missedStyle, s.missedDesign, "Missed call glyph"), inset = 0.dp,
@@ -114,7 +114,7 @@ fun ScreenedCallSheet(onDismiss: () -> Unit) {
     val anim = remember(s.screenedStyle, s.screenedDesign) { callAnimation(s.screenedStyle, s.screenedDesign) { Effects.callBlocked(AppGraph.profile) } }
     fun set(t: (CallSettings) -> CallSettings) = AppGraph.calls.updateSettings(t)
     FullSheet(onDismiss, STOPPED_TITLE) {
-        SwitchRow("Light when DotForge stops a call", "A short glyph when a rule silences or declines a call. Spam calls use the spam alert instead.", s.screenedGlyph, inset = 0.dp) { on ->
+        SwitchRow("Light when DotForge stops a call", "Spam calls use the spam alert", s.screenedGlyph, inset = 0.dp) { on ->
             set { it.copy(screenedGlyph = on) }
         }
         if (s.screenedGlyph) {
@@ -124,7 +124,7 @@ fun ScreenedCallSheet(onDismiss: () -> Unit) {
             ) { picker = true }
             BuiltInButton(s.screenedStyle != null) { set { it.copy(screenedStyle = null, screenedDesign = null) } }
         }
-        Hint("It stays until you unlock the phone.")
+        Hint("Stays until you unlock")
     }
     if (picker) GlyphPicker(Rule(id = "screened-call", name = "Stopped call"), "Stopped call", isApp = false, onDismiss = { picker = false }) { c ->
         set { it.copy(screenedStyle = c.style, screenedDesign = c.id) }

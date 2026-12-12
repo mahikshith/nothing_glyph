@@ -98,7 +98,7 @@ fun ConditionsSheet(
             AddRow("Add a condition") { edit = -1 }
         }
         when {
-            conditions.isEmpty() -> Hint("For example: the title has “OTP”, or the sender isn't a contact.")
+            conditions.isEmpty() -> Hint("Like a title with “OTP”")
             count == null -> Unit
             blocking -> Hint(Counts.blockedText(count))
             else -> Hint(Counts.litText(count))
@@ -166,7 +166,7 @@ private fun ConditionEditor(
                     Chip("+ New list", false) { listSheet = "" }
                 }
                 if (gone) Text(
-                    "“$list” was deleted. Pick another list or make a new one.", style = MaterialTheme.typography.bodyMedium,
+                    "“$list” was deleted · Pick another", style = MaterialTheme.typography.bodyMedium,
                     color = Tokens.AccentText, modifier = Modifier.padding(top = Tokens.Small),
                 )
                 else list?.let { name ->
@@ -224,10 +224,10 @@ fun ListEditor(existing: NamedList?, onDismiss: () -> Unit, onDeleted: (NamedLis
     ) {
         Hint(
             when {
-                existing == null -> "One list that several rules can use, like your banks."
+                existing == null -> "One list for many rules, like banks"
                 users == 0 -> "No rules use it yet."
-                users == 1 -> "Used by 1 rule. Changes apply to it at once."
-                else -> "Used by $users rules. Changes apply to all of them at once."
+                users == 1 -> "Used by 1 rule"
+                else -> "Used by $users rules · Edits apply to all"
             },
         )
         LabeledField(

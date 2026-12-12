@@ -325,7 +325,7 @@ abstract class AlertsScreens : ScreenshotTest() {
         AppGraph.rules.addToList(com.dotforge.rules.RuleEngine.ALLOWED, "+919810055555")
         alerts(request = "spam")
         capture(f, "41-spam-rules-counts")
-        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("What blocking does"))
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Faked numbers"))
         capture(f, "42-spam-let-through-community")
     }
 

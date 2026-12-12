@@ -298,7 +298,7 @@ fun RingtoneReady(
                     "${clock(w.startMs)} – ${clock(w.endMs)} · ${w.lengthMs / 1000} s" + if (ui.updating) " · Updating lights…" else "",
                     style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary,
                 )
-                Hint("Drag the part to move it, its right edge to change the length.")
+                Hint("Drag to move · Drag the right edge to resize")
             }
             when (ui.kind) {
                 ImportKind.AudioOnly -> {
@@ -370,7 +370,7 @@ fun RingtoneReady(
     }
     ask?.let { t ->
         ConfirmDialog(
-            "Allow changing sounds", "To set ringtones, Android needs you to allow DotForge to change system settings.", "Open settings",
+            "Allow changing sounds", "Setting ringtones needs permission to change system settings.", "Open settings",
             onDismiss = { ask = null },
         ) {
             ask = null
@@ -410,6 +410,6 @@ fun parseClock(s: String): Long? {
 
 private fun describe(kind: ImportKind): String = when (kind) {
     is ImportKind.Phone3 -> com.dotforge.ui.matrixRingtoneText(kind)
-    is ImportKind.OtherPhone -> "Glyph ringtone from another phone. Pick how its lights sit on the Glyph."
+    is ImportKind.OtherPhone -> "Glyph ringtone from another phone. Pick a fit."
     ImportKind.AudioOnly -> "Lights made from the music"
 }

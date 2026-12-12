@@ -45,98 +45,103 @@ import kotlinx.coroutines.delay
 
 /**
  * The six Features cards, in grid order (an even 2x3 grid). [key] is the [com.dotforge.ui.Page.Feature] key;
- * [what] is the page's first line, [options] its option rows (name to value) and [how] its How it works text.
+ * [what] is the page's one short line, [options] its option rows (name to value) and [how] the points of its
+ * How it works panel (a heading and one short sentence each), behind the info button in the top bar.
  */
-enum class Feature(val key: String, val title: String, val what: String, val options: List<Pair<String, String>>, val how: String, val icon: String = "dot") {
+enum class Feature(val key: String, val title: String, val what: String, val options: List<Pair<String, String>>, val how: List<Pair<String, String>>, val icon: String = "dot") {
     TIMER(
-        "timer", "Timer & stopwatch", "Count down or time something on the Glyph. It shows the timer that ends first, unless you pick one.",
+        "timer", "Timer & stopwatch", "Timers and a stopwatch on the Glyph",
         emptyList(),
-        "Timers run in DotForge, not as a Glyph Toy, so they never stop after 30 seconds. The Glyph shows the timer that " +
-            "ends first, or the one you pick with Show on Glyph. Its last 10 seconds count down big, and when it ends the " +
-            "Glyph bursts for as long as you set, then again every minute until you dismiss it (On the Glyph sets both), while " +
-            "the phone rings and buzzes, and \"Time's up\" fills the screen. Face " +
-            "down, the Glyph is hidden, so stand the phone up to see it. Your phone shows the timer too, as a Live Update in " +
-            "the status bar and on the lock screen. With \"Show Clock app timers\" on, " +
-            "timers and the stopwatch you start in the Clock app show on the Glyph the same way.",
+        listOf(
+            "Never stops early" to "Timers run in DotForge, so there's no 30 second toy limit.",
+            "The next to end shows" to "Or pick one with Show on Glyph.",
+            "Time's up" to "The Glyph bursts and repeats each minute until you dismiss it.",
+            "Face down hides it" to "Stand the phone up to see it.",
+        ),
         "g-timer",
     ),
     PROGRESS(
-        "progress", "Live progress", "A ring fills for deliveries, rides, downloads and what's coming up. Works when the app shows the arrival time in its notification.",
+        "progress", "Live progress", "A ring for anything on its way",
         emptyList(),
-        "Works when the app shows the arrival time in its notification. DotForge reads the notification's progress bar, " +
-            "its countdown, words like \"arriving in 12 mins\" or \"ETA 7:45 PM\", and the order's stage (\"Out for delivery\"). " +
-            "The ring is how far it has got; the middle shows the minutes left, or the stage's picture; it pulses when it's " +
-            "about to arrive, and plays the done animation when it's there. Tap a row under Now to open its app. Nothing " +
-            "leaves your phone.",
+        listOf(
+            "Needs an arrival time" to "It works when the app's notification shows one.",
+            "The ring" to "It fills as it gets closer and pulses when it's near.",
+            "Tap to open" to "Tap a row under Now to open its app.",
+            "Private" to "Nothing leaves your phone.",
+        ),
         "g-scooter",
     ),
     TOYS(
-        "toys", "Toys", "Little things for the Glyph. Press the Glyph Button on the back to switch between the toys you add.",
+        "toys", "Toys", "Little things for the Glyph",
         emptyList(),
-        "A toy is something small that lives on the Glyph: a clock, a game, the weather. Toys show when they're in " +
-            "Glyph Toys, Nothing's list of the toys the Glyph Button switches between. Tap Add to open that list, then turn " +
-            "the toy on there. \"In Glyph Toys\" means it's in the list. A press of the Glyph Button moves to the next toy; " +
-            "a long press does the toy's own thing (the date on the clock, rain on the weather). Nothing rests the Glyph after " +
-            "30 seconds without a press. On the Glyph sets the brightness and speed of every DotForge toy. DF Timer shows " +
-            "your timer from Timer & stopwatch.",
+        listOf(
+            "Add a toy" to "Tap Add, then turn it on in Glyph Toys.",
+            "Switch toys" to "Press the Glyph Button. A long press does the toy's own thing.",
+            "Rests after 30 seconds" to "Nothing dims the Glyph when it isn't pressed.",
+            "On the Glyph" to "Sets brightness and speed for every DotForge toy.",
+        ),
         "g-football",
     ),
     MUSIC(
-        "music", "Music visualiser", "The Glyph moves with whatever is playing.",
+        "music", "Music visualiser", "The Glyph moves with what's playing",
         emptyList(),
-        "DotForge listens to the sound this phone plays and turns it into light, about 30 times a second. Android asks for " +
-            "microphone access for that. If Android won't share the sound (some apps block it), DotForge listens through the " +
-            "microphone instead and says so. Nothing is recorded or saved. \"While music plays\" keeps the Glyph dark between " +
-            "songs. Smoothing is how the lights drop after a beat: Smooth glides, Snappy drops at once. Sensitivity is how " +
-            "loud it has to be to fill the Glyph. Alerts, timers and the torch show over it, then it comes back.",
+        listOf(
+            "Listens to your phone" to "It turns the sound playing into light.",
+            "Microphone as backup" to "If an app won't share its sound, it listens through the microphone.",
+            "Private" to "Nothing is recorded or saved.",
+            "Alerts come first" to "Alerts, timers and the torch show over it.",
+        ),
         "g-headphones",
     ),
     TORCH(
-        "torch", "Torch", "The whole Glyph as a light.",
+        "torch", "Torch", "The whole Glyph as a light",
         emptyList(),
-        "The torch lights every dot of the Glyph. It fades on, then turns itself off after the time you pick, so it never " +
-            "drains the battery by accident; Never keeps it on until you turn it off. Home's Torch card and the Quick Settings " +
-            "tile switch it too, and show the time left. Brightness is a share of the phone's own Glyph brightness. A call " +
-            "shows over it; nothing else does.",
+        listOf(
+            "Turns itself off" to "After the time you pick, so it never drains the battery.",
+            "Never" to "Keeps it on until you turn it off.",
+            "Brightness" to "A share of your phone's own Glyph brightness.",
+            "Calls show over it" to "Nothing else does.",
+        ),
         "g-torch",
     ),
     BATTERY(
-        "battery", "Battery and volume", "The Glyph shows the battery when you plug in, and the volume as you change it.",
+        "battery", "Battery and volume", "Battery on charge, volume as it changes",
         emptyList(),
-        "When you plug in, the ring fills to the battery level (Fill), shows the ring and the number (Battery level), or plays one of your designs. On a " +
-            "charger of 15 W or more it pulses twice. It shows for the time you pick, or while plugged in, and can come back " +
-            "every few minutes while charging. When you press the volume keys, the ring slides to the new level, or your design plays. Nothing's own " +
-            "charging and volume lights may also show; DotForge shows after them. These run while " +
-            "DotForge is running, which notification access keeps it doing.",
+        listOf(
+            "When you plug in" to "The ring fills to the level, or your design plays.",
+            "Volume" to "The ring slides to the new level.",
+            "Nothing's lights" to "Nothing's own charging and volume lights may show first.",
+            "Needs notification access" to "It keeps DotForge running for this.",
+        ),
         "g-battery-full",
     ),
     INTEGRATIONS(
-        "integrations", "Integrations", "Tasker and other apps can light the Glyph.",
+        "integrations", "Integrations", "Let Tasker and other apps light the Glyph",
         emptyList(),
-        "Tasker plugin: in Tasker or MacroDroid, add an action, Plugin, DotForge, and pick a design. Let other apps send " +
-            "designs: other apps send a design name or a short text, and DotForge shows it like an alert, for example Heart " +
-            "for 10 s, or 3 times. An app you allow below can send them; Tasker's Send intent uses the key instead (Copy " +
-            "key). Make a new key if the key got out. Tell other apps when something lights: the apps you allow hear what " +
-            "kind of thing lit the Glyph (an alert, a call, a timer), never what it said or who sent it.",
+        listOf(
+            "Tasker plugin" to "Add an action, then Plugin, then DotForge.",
+            "Send designs" to "Apps you allow, or Tasker with the key, can show a design.",
+            "New key" to "Make one if the old key got out.",
+            "Tell other apps" to "They hear what lit the Glyph, never what it said.",
+        ),
         "g-gear",
     ),
     ;
 
     /** [what] for [p]: on a phone without the Glyph Button (Phone (4a) Pro) toys are always-on only. */
-    fun what(p: com.dotforge.device.DeviceProfile): String = if (this == TOYS && !p.hasGlyphTouch) TOYS_WHAT_NO_BUTTON else what
+    fun what(p: com.dotforge.device.DeviceProfile): String = what
 
     /** [how] for [p], as [what]. */
-    fun how(p: com.dotforge.device.DeviceProfile): String = if (this == TOYS && !p.hasGlyphTouch) TOYS_HOW_NO_BUTTON else how
+    fun how(p: com.dotforge.device.DeviceProfile): List<Pair<String, String>> = if (this == TOYS && !p.hasGlyphTouch) TOYS_HOW_NO_BUTTON else how
 
     companion object {
         fun of(key: String): Feature? = entries.firstOrNull { it.key == key }
 
-        private const val TOYS_WHAT_NO_BUTTON = "Little things for the Glyph. The toy you pick in Glyph Toys stays on; this phone has no Glyph Button."
-        private const val TOYS_HOW_NO_BUTTON =
-            "A toy is something small that lives on the Glyph: a clock, a game, the weather. On this phone toys are " +
-                "always-on only: there's no Glyph Button to switch between them or long press. Tap Add to open Glyph Toys, " +
-                "Nothing's list, and pick the toy there. \"In Glyph Toys\" means it's in the list. On the Glyph sets the " +
-                "brightness and speed of every DotForge toy. DF Timer shows your timer from Timer & stopwatch."
+        private val TOYS_HOW_NO_BUTTON = listOf(
+            "Add a toy" to "Tap Add, then pick it in Glyph Toys.",
+            "Always on" to "This phone has no Glyph Button, so the toy stays on.",
+            "On the Glyph" to "Sets brightness and speed for every DotForge toy.",
+        )
     }
 }
 
@@ -209,7 +214,7 @@ private fun featureStatus(setup: Setup): Map<Feature, String> {
         Feature.INTEGRATIONS to when {
             !showDesigns -> "Off"
             allowed.isEmpty() -> "Tasker and other apps"
-            else -> "${allowed.size} allowed · Tasker and other apps"
+            else -> "${allowed.size} allowed"
         },
     )
 }
@@ -284,7 +289,7 @@ fun FeatureLayout(feature: Feature, nav: Nav, extra: (LazyListScope.() -> Unit)?
     var how by rememberSaveable { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val device = LocalFeatureDevice.current ?: remember { com.dotforge.ui.alerts.deviceState(ctx) }
-    Page(feature.title, onBack = nav::pop) {
+    Page(feature.title, onBack = nav::pop, actions = { com.dotforge.ui.design.InfoButton("How it works") { how = true } }) {
         item(key = "what") { Hint(feature.what(AppGraph.profile)) }
         if (device == com.dotforge.ui.alerts.DeviceState.OTHER) item(key = "device") {
             com.dotforge.ui.design.StatusBanner(NOT_PHONE3, Modifier.padding(bottom = Tokens.Gap), info = true)
@@ -304,15 +309,19 @@ fun FeatureLayout(feature: Feature, nav: Nav, extra: (LazyListScope.() -> Unit)?
             }
         }
         extra?.invoke(this)
-        item(key = "how") {
-            RowGroup(Modifier.padding(top = Tokens.Section)) { ListRow("How it works", trailing = { Chevron() }) { how = true } }
-        }
+        // the end of the page, for screenshots that scroll to the bottom
+        item(key = "end") { androidx.compose.foundation.layout.Spacer(Modifier.size(1.dp).testTag(FEATURE_END_TAG)) }
     }
-    if (how) FullSheet({ how = false }, "How it works") { Text(feature.how(AppGraph.profile), style = MaterialTheme.typography.bodyLarge) }
+    if (how) com.dotforge.ui.design.EdgeSheet(onDismiss = { how = false }, title = "How it works") {
+        feature.how(AppGraph.profile).forEachIndexed { i, (heading, line) -> com.dotforge.ui.design.HelpPoint(i + 1, heading, line) }
+    }
 }
 
 /** What a Features page says on a phone without a Glyph Matrix. */
-const val NOT_PHONE3 = "The Glyph lights on Nothing Phone (3) and Phone (4a) Pro. On this phone you can set this up, and the previews play here."
+const val NOT_PHONE3 = "No Glyph Matrix here. Previews play on screen."
+
+/** The empty last item of every Features page. */
+const val FEATURE_END_TAG = "feature-end"
 
 /** The phone the Features pages run on; null reads it from the phone (screenshots and tests set it). */
 val LocalFeatureDevice = androidx.compose.runtime.compositionLocalOf<com.dotforge.ui.alerts.DeviceState?> { null }

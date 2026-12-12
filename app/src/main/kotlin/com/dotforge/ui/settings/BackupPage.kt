@@ -85,9 +85,10 @@ fun BackupPage(nav: Nav, preview: RestoreChoice? = null, error: String? = null, 
     var size by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(BackupStore.lastMs) { size = withContext(Dispatchers.IO) { runCatching { BackupStore.estimateBytes(ctx) }.getOrNull() } }
 
-    PageLayout("Backup and restore", onBack = nav::pop) {
+    var help by remember { mutableStateOf(false) }
+    PageLayout("Backup and restore", onBack = nav::pop, actions = { com.dotforge.ui.design.InfoButton("About backups") { help = true } }) {
         item(key = "why") {
-            Hint("Designs (with their photos and trace photos) and rules live inside DotForge. Uninstalling deletes them unless you back up. Glyph ringtones stay in your Ringtones folder.")
+            Hint("Uninstalling deletes your designs and rules")
         }
         item(key = "backup") {
             SectionLabel("Back up")
@@ -95,7 +96,7 @@ fun BackupPage(nav: Nav, preview: RestoreChoice? = null, error: String? = null, 
                 if (busy) "Backing up…" else "Back up now" + size?.let { " · " + Formatter.formatShortFileSize(ctx, it) }.orEmpty(),
                 Modifier.fillMaxWidth(), enabled = !busy,
             ) { save.launch(BackupStore.fileName()) }
-            Hint(lastBackupText(BackupStore.lastMs) + ". Saves one .dotforge file where you choose, like Drive or Downloads.")
+            Hint(lastBackupText(BackupStore.lastMs))
             RowGroup(Modifier.padding(top = Tokens.Small)) {
                 val auto = BackupStore.autoFolder
                 SwitchRow(
@@ -104,8 +105,6 @@ fun BackupPage(nav: Nav, preview: RestoreChoice? = null, error: String? = null, 
                     auto != null,
                 ) { on -> if (on) folder.launch(null) else BackupStore.setAutoFolder(ctx, null) }
             }
-            Hint("A backup holds your designs, alert rules, people, spam rules and settings. Not permissions: Android asks for those again.", Modifier.padding(top = Tokens.Small))
-            Hint("Android's own backup (Google) also keeps them when you move to a new phone.")
         }
         item(key = "restore") {
             SectionLabel("Restore")
@@ -117,10 +116,10 @@ fun BackupPage(nav: Nav, preview: RestoreChoice? = null, error: String? = null, 
     restore?.let { choice ->
         var confirm by remember { mutableStateOf(false) }
         FullSheet({ restore = null }, "Restore this backup?", choice.contents.summary.text(), confirm = "Cancel") {
-            OptionRow("Add to what's here", "Keeps everything on this phone and adds what's new. A name that's taken gets a number.", selected = !choice.replace) {
+            OptionRow("Add to what's here", "Keeps what's here and adds what's new", selected = !choice.replace) {
                 restore = RestoreChoice(choice.contents, replace = false)
             }
-            OptionRow("Replace everything", "Your designs, rules and settings here are replaced by the backup's.", selected = choice.replace) {
+            OptionRow("Replace everything", "The backup replaces what's here", selected = choice.replace) {
                 restore = RestoreChoice(choice.contents, replace = true)
             }
             Hint("DotForge restarts when it's done.")
@@ -137,5 +136,11 @@ fun BackupPage(nav: Nav, preview: RestoreChoice? = null, error: String? = null, 
                 onDismiss = { confirm = false },
             ) { scope.launch(Dispatchers.IO) { BackupStore.restoreAndRestart(ctx, choice.contents, replace = true) } }
         }
+    }
+    if (help) com.dotforge.ui.design.EdgeSheet(onDismiss = { help = false }, title = "About backups") {
+        com.dotforge.ui.design.HelpPoint(1, "One file", "A .dotforge file, saved where you choose, like Drive.")
+        com.dotforge.ui.design.HelpPoint(2, "What's in it", "Designs, rules, people, spam rules and settings.")
+        com.dotforge.ui.design.HelpPoint(3, "Not permissions", "Android asks for those again.")
+        com.dotforge.ui.design.HelpPoint(4, "Ringtones", "Glyph ringtones stay in your Ringtones folder.")
     }
 }

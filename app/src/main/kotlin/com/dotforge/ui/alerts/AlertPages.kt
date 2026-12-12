@@ -125,14 +125,14 @@ fun AlertAppsPage(mode: String, nav: Nav, preset: List<AppEntry>? = null, loadin
         val byPkg = all.associateBy { it.packageName }
         val sent = recent.mapNotNull { byPkg[it] }.filter(::matches)
         if (sent.isNotEmpty()) {
-            item(key = "sent-label") { SectionLabel("Sent notifications this week") }
+            item(key = "sent-label") { SectionLabel("Active this week") }
             item(key = "sent") { AppList(sent, added, mode == "reminders", ::pick) }
         }
         val rest = all.filter(::matches).filterNot { a -> sent.any { it.packageName == a.packageName } }
         item(key = "all-label") { SectionLabel(if (sent.isEmpty()) "All apps" else "Other apps") }
         if (all.isEmpty()) item(key = "none") {
             // an empty list means the apps couldn't be read, not that there are none
-            com.dotforge.ui.design.EmptyState("Couldn't list your apps. Android may still be starting up.", "Retry", glyph = "dot") { apps = null; attempt++ }
+            com.dotforge.ui.design.EmptyState("Couldn't list apps. Try again soon.", "Retry", glyph = "dot") { apps = null; attempt++ }
         } else if (rest.isEmpty()) item(key = "none") { Hint("No app called “$query”.") }
         else item(key = "all") { AppList(rest, added, mode == "reminders", ::pick) }
     }
@@ -161,7 +161,8 @@ fun AlertSettingsPage(nav: Nav) {
     val f by AppGraph.filters.filters.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val c = remember(f) { runCatching { FilterActions.conditions(ctx) }.getOrNull() }
-    com.dotforge.ui.design.Page("Alert settings", onBack = nav::pop) {
+    var help by remember { mutableStateOf(false) }
+    com.dotforge.ui.design.Page("Alert settings", onBack = nav::pop, actions = { com.dotforge.ui.design.InfoButton("How alerts work") { help = true } }) {
         item(key = "links") {
             RowGroup {
                 ListRow("Quiet", subtitle = c?.let { QuietText.status(f, it) } ?: "Off", trailing = { Chevron() }) { nav.push(Page.Quiet) }
@@ -174,12 +175,11 @@ fun AlertSettingsPage(nav: Nav) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
                 LightWhen.entries.forEach { w -> Chip(w.label, f.lightWhen == w) { filters { it.copy(lightWhen = w) } } }
             }
-            Hint("Alerts show only when the phone is face up. Nothing hides app lights when it's face down or in a pocket.")
         }
         item(key = "check-label") { SectionLabel("Until you check") }
         item(key = "check") {
             RowGroup {
-                SwitchRow("Unlocking counts as checking", "When off, an alert stays until you open or swipe away its notification", f.unlockChecks) { on -> filters { it.copy(unlockChecks = on) } }
+                SwitchRow("Unlocking counts as checking", null, f.unlockChecks) { on -> filters { it.copy(unlockChecks = on) } }
             }
             Text("Turn the light off after", style = MaterialTheme.typography.titleSmall, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Gap))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
@@ -187,6 +187,7 @@ fun AlertSettingsPage(nav: Nav) {
             }
         }
     }
+    if (help) HowItWorksSheet(onDismiss = { help = false })
 }
 
 /** Row 7: Quiet. Schedule, phone DND and Nothing's bedtime, while in use, dim or don't light, who gets through. */
@@ -229,7 +230,7 @@ fun QuietPage(nav: Nav) {
                 RowDivider()
                 SwitchRow("Follow Nothing's bedtime", null, f.quiet.followBedtime) { on -> filters { it.copy(quiet = it.quiet.copy(followBedtime = on)) } }
                 RowDivider()
-                SwitchRow("While I'm using the phone", "Alerts that arrive then show briefly when you lock it", f.whileUsing) { on -> filters { it.copy(whileUsing = on) } }
+                SwitchRow("While I'm using the phone", "They show briefly when you lock it", f.whileUsing) { on -> filters { it.copy(whileUsing = on) } }
             }
         }
         item(key = "during-label") { SectionLabel("During Quiet") }
@@ -258,7 +259,7 @@ fun WhoWinsPage(nav: Nav) {
     val list = SimpleRules.whoWins(rules, f.order)
     fun move(r: Rule, by: Int) = filters { it.copy(order = SimpleRules.move(rules, it.order, r.id, by)) }
     com.dotforge.ui.design.Page(WHO_WINS_TITLE, onBack = nav::pop) {
-        item(key = "hint") { Hint("Calls always come first, then people, then apps. Use the arrows to set the order within each list.") }
+        item(key = "hint") { Hint("Calls always first. Use arrows to reorder.") }
         listOf("People" to list.filter(SimpleRules::isPersonRule), "Apps" to list.filterNot(SimpleRules::isPersonRule)).forEach { (title, group) ->
             item(key = "label-$title") { SectionLabel(title) }
             item(key = "group-$title") {
@@ -295,7 +296,6 @@ fun PhoneMomentsPage(nav: Nav, setup: com.dotforge.ui.Setup, banners: AlertBanne
     var open by remember { mutableStateOf<String?>(null) }
     val moments = rules.filter { it.moment != null }.sortedBy { it.moment!!.ordinal }
     com.dotforge.ui.design.Page("Phone moments", onBack = nav::pop) {
-        item(key = "hint") { Hint("Light the Glyph when something happens on your phone, like unlocking it.") }
         item(key = "moments") {
             RowGroup {
                 moments.forEachIndexed { i, r ->

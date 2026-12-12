@@ -91,12 +91,12 @@ fun IntegrationsFeature(nav: Nav, setup: Setup) {
     FeatureLayout(Feature.INTEGRATIONS, nav) {
         item(key = "plugin") {
             RowGroup {
-                SwitchRow("Tasker plugin", "In Tasker or MacroDroid: add an action, then Plugin, then DotForge", plugin) { a.setPlugin(it) }
+                SwitchRow("Tasker plugin", "Action > Plugin > DotForge", plugin) { a.setPlugin(it) }
             }
         }
         item(key = "send") {
             RowGroup(Modifier.padding(top = Tokens.Section)) {
-                SwitchRow("Let other apps send designs", "The apps you allow below, and Tasker's Send intent with the key", show) { f.setShowDesigns(it) }
+                SwitchRow("Let other apps send designs", "Allowed apps, or Tasker with the key", show) { f.setShowDesigns(it) }
                 RowDivider()
                 OnTheGlyphRow(appsSummary(timing), remember(timing) { Timings.plan(sample, timing).animation }, "A design another app asked for", enabled = show) { glyph = true }
                 RowDivider()
@@ -120,14 +120,13 @@ fun IntegrationsFeature(nav: Nav, setup: Setup) {
         }
         item(key = "tell") {
             RowGroup(Modifier.padding(top = Tokens.Section)) {
-                SwitchRow("Tell other apps when something lights", "Only apps you allow can hear this. They hear what lit it (an alert, a call, a timer), never what it said.", tell) { f.setTellOthers(it) }
+                SwitchRow("Tell other apps when something lights", "Only apps you allow · Never what it said", tell) { f.setTellOthers(it) }
             }
         }
         item(key = "apps") {
             SectionLabel("Apps you allow")
-            if (apps.isEmpty()) Hint("An app shows here once it sends DotForge a design. Allow it, and DotForge shows its designs and tells it when something lights.")
+            if (apps.isEmpty()) Hint("Apps appear once they send a design")
             else {
-                Hint("They can send designs, and hear when something lights.", Modifier.padding(bottom = Tokens.Small))
                 RowGroup {
                     apps.forEachIndexed { i, (pkg, name) ->
                         if (i > 0) RowDivider(leading = true)
@@ -167,7 +166,7 @@ fun IntegrationsFeature(nav: Nav, setup: Setup) {
                         },
                     )
                 }
-                PartNote(if (timing.showFor == ShowFor.SECONDS) "With a time above, it plays over and over for that time." else "Unless the app says how many times.")
+                PartNote(if (timing.showFor == ShowFor.SECONDS) "Loops for the time above" else "Unless the app says otherwise")
             },
             more = false, compactBrightness = true,
         ),
@@ -177,10 +176,10 @@ fun IntegrationsFeature(nav: Nav, setup: Setup) {
         Text(MAKERS_INTRO, style = MaterialTheme.typography.bodyMedium)
         CodeBlock(makersCode(ctx.packageName), Modifier.padding(top = Tokens.Gap)) { clipboard.setText(AnnotatedString(it)) }
         Text("When something lights", Modifier.padding(top = Tokens.Section, bottom = Tokens.Tiny).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        Text("With Tell other apps on, DotForge sends this to each app you allow. Register for it while your app runs (Tasker's Intent Received does).", style = MaterialTheme.typography.bodyMedium)
+        Text("With Tell other apps on, allowed apps get this. Tasker's Intent Received picks it up.", style = MaterialTheme.typography.bodyMedium)
         CodeBlock(eventsCode(), Modifier.padding(top = Tokens.Gap)) { clipboard.setText(AnnotatedString(it)) }
         Text("The key", Modifier.padding(top = Tokens.Section, bottom = Tokens.Tiny).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        Text("Copy key puts it on the clipboard. Paste it into Tasker's Send intent as the extra key:<the key>.", style = MaterialTheme.typography.bodyMedium)
+        Text("Paste it into Tasker's Send intent as the extra key:<the key>.", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -251,9 +250,8 @@ internal fun appsLine(t: Timing): String =
     "When an app doesn't say how long: " + com.dotforge.ui.design.timingLine(t, TimingKind.ANIMATION, true, null).replaceFirstChar { it.lowercase() }
 
 private const val MAKERS_INTRO =
-    "Send DotForge a broadcast with one of the actions below. If your app holds DotForge's permission, send it to " +
-        "AutomationReceiver with a PendingIntent of yours as \"caller\", and the user allows your app here. Tasker's Send " +
-        "intent sends it to KeyReceiver with the key instead."
+    "Send a broadcast with an action below. With DotForge's permission, send it to AutomationReceiver with your " +
+        "PendingIntent as \"caller\". Tasker sends it to KeyReceiver with the key."
 
 /** The For app makers code: the receivers, the actions and their extras. */
 internal fun makersCode(pkg: String): String = """

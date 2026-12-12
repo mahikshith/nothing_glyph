@@ -117,11 +117,11 @@ fun ProgressFeature(nav: Nav, setup: Setup) {
     FeatureLayout(Feature.PROGRESS, nav) {
         item(key = "main") {
             if (!access) StatusBanner(
-                "Let DotForge read notifications: rings come from your apps' notifications.", Modifier.padding(bottom = Tokens.Gap), button = "Allow",
+                "Rings need notification access", Modifier.padding(bottom = Tokens.Gap), button = "Allow",
             ) { setup.needNotificationAccess() }
             RowGroup {
                 SwitchRow(
-                    "Live progress", if (!access) "Needs access" else "Rings for deliveries, rides and downloads",
+                    "Live progress", if (!access) "Needs access" else "Deliveries, rides and downloads",
                     live, enabled = access,
                 ) { AppGraph.setProgressRings(it) }
                 RowDivider()
@@ -139,9 +139,9 @@ fun ProgressFeature(nav: Nav, setup: Setup) {
                     GlyphPreview(remember { sample() }, "Example ring: 12 minutes left", size = PreviewSize.SMALL)
                     Text(
                         when {
-                            !access -> "Once DotForge can read notifications, an order, a ride or a download shows its ring here and on the Glyph."
-                            on -> "Nothing on the way. When an order, a ride or a download shows progress, its ring appears here and on the Glyph."
-                            else -> "Live progress is off. Turn it on and an order, a ride or a download shows its ring here and on the Glyph."
+                            !access -> "Rings show here once allowed"
+                            on -> "Nothing on the way"
+                            else -> "Off · Turn it on to see rings"
                         },
                         Modifier.weight(1f).padding(start = Tokens.Gutter), style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary,
                     )
@@ -170,7 +170,7 @@ fun ProgressFeature(nav: Nav, setup: Setup) {
                     }
                 }
                 if (here.isNotEmpty()) RowDivider(leading = true)
-                SwitchRow("Other apps", "Downloads, uploads and any app with a progress bar", others && live, enabled = live, leading = { LibraryGlyph("download", still = true) }) { want ->
+                SwitchRow("Other apps", "Any app with a progress bar", others && live, enabled = live, leading = { LibraryGlyph("download", still = true) }) { want ->
                     if (want) AppGraph.rules.ensurePreset(RuleEngine.PROGRESS_PRESET)
                     AppGraph.rules.rules.value.firstOrNull { it.id == RuleEngine.PROGRESS_PRESET }?.let { AppGraph.rules.upsert(it.copy(enabled = want)) }
                 }
@@ -196,14 +196,14 @@ fun ProgressFeature(nav: Nav, setup: Setup) {
             SectionLabel("Music and video")
             RowGroup {
                 SwitchRow(
-                    "Media progress", "While music or a video plays, the outer ring shows how far along it is", mediaOn && access, enabled = access,
+                    "Media progress", "Outer ring shows how far along", mediaOn && access, enabled = access,
                     leading = { LibraryGlyph("music", still = true) },
                 ) { AppGraph.media.setOn(it) }
                 if (mediaOn && access) {
                     RowDivider(leading = true)
                     // a sub-option: its text lines up under "Media progress", past the glyph
                     SwitchRow(
-                        "Only when the phone is locked", "Keeps the ring dark while you use the phone", mediaAway,
+                        "Only when the phone is locked", null, mediaAway,
                         modifier = Modifier.padding(start = com.dotforge.ui.design.TEXT_AFTER_ICON - Tokens.Gutter),
                     ) { AppGraph.media.setOnlyLockedOrFaceDown(it) }
                 }
@@ -220,7 +220,7 @@ fun ProgressFeature(nav: Nav, setup: Setup) {
                 Lead("Next alarm", "Minutes before it rings", alarm) { AppGraph.liveProgress.setAlarmLead(it) }
             }
             if (calendar > 0 && !calendarAllowed) StatusBanner(
-                "Calendar access is off, so the event ring can't show.", Modifier.padding(top = Tokens.Gap), button = "Allow",
+                "Event ring needs calendar access", Modifier.padding(top = Tokens.Gap), button = "Allow",
             ) { askCalendar.launch(Manifest.permission.READ_CALENDAR) }
         }
     }
@@ -237,7 +237,7 @@ fun ProgressFeature(nav: Nav, setup: Setup) {
                 Middle("Stage", "The order's stage", !minutes, remember { stageSample() }) { AppGraph.liveProgress.setShowMinutes(false); LiveProgressRuntime.refresh() }
             }
             Row(Modifier.fillMaxWidth().padding(top = Tokens.Gap, bottom = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
-                Text("A delivery on its way, arriving, then done, on the Glyph", Modifier.weight(1f).padding(end = Tokens.Gutter), style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
+                Text("A delivery from start to done", Modifier.weight(1f).padding(end = Tokens.Gutter), style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
                 SecondaryButton("Try it", onClick = LiveProgressRuntime::tryIt)
             }
         },
@@ -309,8 +309,8 @@ private fun progressLine(t: com.dotforge.device.Timing, showFor: ProgressShowFor
 
 private fun showForLine(v: ProgressShowFor) = when (v) {
     ProgressShowFor.WHOLE -> "The ring stays on until it arrives."
-    ProgressShowFor.LAST_10 -> "From 10 minutes before it arrives. A ring with no arrival time shows the whole time."
-    ProgressShowFor.ON_CHANGE -> "For 10 seconds whenever the time or the stage changes."
+    ProgressShowFor.LAST_10 -> "From 10 minutes before it arrives."
+    ProgressShowFor.ON_CHANGE -> "For 10 seconds when the time or stage changes."
 }
 
 /** "12 min left · On the way", or Delivered / Arrived for one that's done. */

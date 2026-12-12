@@ -147,9 +147,9 @@ class EditorStart(
 
 /** Show on Glyph's state (row 29): the top bar's Glyph button, and a notice line when the Glyph can't show it. */
 enum class PhoneState(val text: String) {
-    ON("Live on Glyph"), OFF("Not on the Glyph"), TORCH("The Glyph torch is on, so your design waits"),
-    BUSY("Another light is using the Glyph. Your design shows when it ends."),
-    FACE_DOWN("Face down: the Glyph is off. Turn the phone over to see it."), NOT_PHONE3("Show on Glyph needs a ${com.dotforge.ui.design.PhoneGrid.PHONES}");
+    ON("Live on Glyph"), OFF("Not on the Glyph"), TORCH("Torch is on · Your design waits"),
+    BUSY("Glyph busy · Yours shows next"),
+    FACE_DOWN("Face down hides the Glyph"), NOT_PHONE3("Show on Glyph needs a ${com.dotforge.ui.design.PhoneGrid.PHONES}");
 }
 
 /**

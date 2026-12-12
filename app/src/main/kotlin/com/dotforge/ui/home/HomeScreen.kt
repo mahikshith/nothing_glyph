@@ -307,7 +307,7 @@ private fun SectionTitle(text: String, end: (@Composable () -> Unit)? = null) =
 /** The note at the top for a phone that can't light the Glyph (row 67), with its one action. */
 private fun deviceBanner(d: DeviceState): Pair<String, String?>? = when (d) {
     DeviceState.PHONE3 -> null
-    DeviceState.OTHER -> "DotForge lights the Glyph Matrix on Nothing Phone (3) and Phone (4a) Pro. On this phone you can still design and block spam." to "Continue"
+    DeviceState.OTHER -> "No Glyph Matrix here. Designs and spam blocking still work." to "Continue"
     DeviceState.SERVICE_MISSING -> "Update Nothing OS to use the Glyph" to "Check for updates"
     DeviceState.GLYPH_OFF -> "The Glyph is off in Settings" to "Open Glyph settings"
 }
@@ -324,7 +324,7 @@ internal fun notice(access: Boolean, f: FilterSettings, quietOn: Boolean): Notic
 
 /** The words for a [Notice]; [quietStatus] is Quiet's own status ("On until 16:37"). */
 internal fun noticeLine(n: Notice, quietStatus: String = ""): String? = when (n) {
-    Notice.ACCESS -> "Alerts are off until Notification access is allowed."
+    Notice.ACCESS -> "Alerts off · Needs notification access"
     Notice.PAUSED -> "Alerts paused · calls still light"
     Notice.QUIET -> "Quiet " + quietStatus.removePrefix("On ")
     Notice.NONE -> null
@@ -348,13 +348,13 @@ internal fun waitingText(others: List<String>, showing: Boolean): String? {
 internal fun nowLine(n: HomeNow, device: DeviceState, notice: String? = null, nowMs: Long = System.currentTimeMillis()): String = when {
     device == DeviceState.OTHER -> "Designs play here on screen."
     device == DeviceState.SERVICE_MISSING -> "Update Nothing OS to light the Glyph."
-    device == DeviceState.GLYPH_OFF -> "Nothing can light the Glyph until it's on in Settings."
+    device == DeviceState.GLYPH_OFF -> "Turn on the Glyph in Settings to light it."
     n.busy != null -> "The Glyph is busy (Nothing: ${n.busy}). " +
         (n.showing?.let { showingName(it, nowMs) + " shows when it ends." } ?: "Yours shows when it ends.")
     n.showing != null -> "Showing: " + showingName(n.showing, nowMs) + (waitingText(othersWaiting(n.showing, n.waiting), true)?.let { " · $it" } ?: "")
     notice != null -> notice
     n.waiting.isNotEmpty() -> waitingText(n.waiting, false)!!
-    else -> "Nothing on the Glyph. Alerts appear here as they arrive."
+    else -> "Nothing showing. Alerts appear here."
 }
 
 /** What a request is called on Home: the alert's own words, "Torch · off in 4:12", the library design's name. */
@@ -509,8 +509,8 @@ private fun PermissionBanner(text: String, onFix: () -> Unit) =
 private fun SetupChecklist(s: HomeStatus, setup: Setup, nav: Nav, onDoubleLights: () -> Unit, onHide: () -> Unit) {
     data class Line(val title: String, val why: String, val done: Boolean, val button: String, val go: () -> Unit)
     val lines = listOf(
-        Line("Pick your apps", "Which apps light up, each with its own glyph", s.appsPicked, "Pick") { nav.push(Page.AlertApps("app")) },
-        Line("Stop double lights", "So Nothing's own light doesn't show on top of yours", s.doubleLights, "Fix", onDoubleLights),
+        Line("Pick your apps", "Each lights its own glyph", s.appsPicked, "Pick") { nav.push(Page.AlertApps("app")) },
+        Line("Stop double lights", "Nothing's light shows over yours", s.doubleLights, "Fix", onDoubleLights),
     )
     RowGroup(Modifier.padding(bottom = Tokens.Gap)) {
         Row(Modifier.padding(start = Tokens.Gutter, end = Tokens.Tiny, top = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
@@ -838,7 +838,7 @@ internal fun AlwaysOnSheet(onDismiss: () -> Unit) {
         AppGraph.toys.galleryIds = gallery
         AppGraph.toys.hubFace = HubFace.GALLERY
     }
-    FullSheet(onDismiss, "Always-on", subtitle = "What the Glyph shows when the screen is off. It changes once a minute.") {
+    FullSheet(onDismiss, "Always-on", subtitle = "When the screen is off · Changes each minute") {
         HubFace.entries.forEach { f ->
             val still = remember(f) { facePreview(f, p) }
             OptionRow(
@@ -874,7 +874,7 @@ internal fun AlwaysOnSheet(onDismiss: () -> Unit) {
                 ) { pick(key) }
             }
         }
-        if (designs.isEmpty() && favourites.isEmpty()) Hint("Designs you save or favourite in the Library can show here too.", Modifier.padding(top = Tokens.Gap))
+        if (designs.isEmpty() && favourites.isEmpty()) Hint("Saved and favourite designs show here too", Modifier.padding(top = Tokens.Gap))
     }
 }
 

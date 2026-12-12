@@ -106,7 +106,7 @@ class AlertsReviewUiTest {
         AppGraph.rules.upsert(MoreConditions.with(wa, Group(true, listOf(notBank))))
         AppGraph.rules.upsert(SimpleRules.blockRule(BlockPattern(PatternType.WORDS, "loan", setOf(Where.SMS)), id = "block-review", more = Group(true, listOf(notBank))))
         builder(Group(true, listOf(notBank)), edit = 0, list = "Banks")
-        rule.onNodeWithText("Used by 2 rules. Changes apply to all of them at once.").assertExists()
+        rule.onNodeWithText("Used by 2 rules · Edits apply to all").assertExists()
         rule.onNodeWithText("Delete “Banks”").tap()
         rule.waitForIdle()
         assertNull(AppGraph.rules.list("Banks"))
@@ -123,7 +123,7 @@ class AlertsReviewUiTest {
         // its editor says what happened and won't save it until another list is picked
         rule.onNodeWithText("List removed · Fix").tap()
         rule.waitForIdle()
-        rule.onNodeWithText("“Banks” was deleted. Pick another list or make a new one.").assertExists()
+        rule.onNodeWithText("“Banks” was deleted · Pick another").assertExists()
         rule.onNodeWithText("Save condition").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
     }
 

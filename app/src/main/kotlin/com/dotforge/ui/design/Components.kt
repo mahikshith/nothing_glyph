@@ -198,15 +198,32 @@ fun TopBar(title: String, onBack: () -> Unit, close: Boolean = false, actions: @
 
 // ---------------------------------------------------------------- text
 
-/** A label above a section: 24 dp above it, 8 dp below. */
+/**
+ * A label above a section: 24 dp above it, 8 dp below. With [onInfo], a small info button sits at its end and
+ * opens the section's help ([infoDescription] is what TalkBack reads), so the section itself needs no prose.
+ */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier) =
-    Text(
-        text,
-        modifier.fillMaxWidth().padding(top = Tokens.Section, bottom = Tokens.Small).semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
-        color = Tokens.Secondary,
-    )
+fun SectionLabel(text: String, modifier: Modifier = Modifier, infoDescription: String = "About $text", onInfo: (() -> Unit)? = null) {
+    if (onInfo == null) {
+        Text(
+            text,
+            modifier.fillMaxWidth().padding(top = Tokens.Section, bottom = Tokens.Small).semantics { heading() },
+            style = MaterialTheme.typography.titleSmall,
+            color = Tokens.Secondary,
+        )
+        return
+    }
+    // the 48 dp button would push the label down, so it hangs into the gap above instead
+    Row(modifier.fillMaxWidth().padding(top = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleSmall,
+            color = Tokens.Secondary,
+        )
+        InfoButton(infoDescription, onClick = onInfo)
+    }
+}
 
 /** One quiet line of help or status. */
 @Composable

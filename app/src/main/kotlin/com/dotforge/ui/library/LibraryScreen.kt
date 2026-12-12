@@ -616,7 +616,7 @@ fun LibraryItemSheet(item: LibraryItem, nav: Nav, onDismiss: () -> Unit, onUseFo
         val snacks = rememberSnacks()
         val opens = when (item.form) {
             ItemForm.TEXT -> "Edit a copy opens it in the Text screen."
-            ItemForm.LAYERED -> "Edit a copy opens it in the editor with its glyph and text layers."
+            ItemForm.LAYERED -> "Edit a copy opens it in the editor."
             else -> null
         }
         opens?.let { Hint(it) }

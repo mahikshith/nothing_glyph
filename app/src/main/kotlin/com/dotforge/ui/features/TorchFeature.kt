@@ -67,7 +67,7 @@ fun TorchFeature(nav: Nav, setup: Setup) {
                 if (on && minutes > 0) {
                     RowDivider(leading = true)
                     ListRow(
-                        "Keep it on longer", subtitle = "Adds 5 minutes before it turns off", inset = Tokens.Gutter,
+                        "Keep it on longer", inset = Tokens.Gutter,
                         trailing = { SmallButton("+5 min", "Keep the torch on 5 minutes longer") { TorchTileService.extend(); clock = System.currentTimeMillis() } },
                     )
                 }
@@ -81,7 +81,7 @@ fun TorchFeature(nav: Nav, setup: Setup) {
                 AppGraph.features.setTiming(FeatureTiming.TORCH, timing.copy(brightness = it))
                 TorchTileService.restyle()
             }
-            PartNote("Of your phone's Glyph brightness. On the Glyph sets it exactly.")
+            PartNote("Of your phone's Glyph brightness")
         }
         item(key = "shake") {
             RowGroup(Modifier.padding(top = Tokens.Section)) { ShakeTorchRows() }
@@ -106,7 +106,7 @@ fun TorchFeature(nav: Nav, setup: Setup) {
                     TorchTileService.restyle()
                 }
             },
-            repeatSlot = { PartNote("It stays on until it turns off, or you turn it off.") },
+            repeatSlot = { PartNote("It stays on until it turns off") },
             more = false,
             compactBrightness = true,
         ),
@@ -129,11 +129,11 @@ internal fun ShakeTorchRows() {
     val s = AppGraph.system
     val shake by s.shakeTorch.collectAsStateWithLifecycle()
     val firm by s.shakeTorchFirm.collectAsStateWithLifecycle()
-    SwitchRow("Shake twice for the torch", "Shake the phone twice, quickly, to turn the torch on or off", shake) { s.setShakeTorch(it) }
+    SwitchRow("Shake twice for the torch", "Turns it on or off", shake) { s.setShakeTorch(it) }
     if (shake) androidx.compose.foundation.layout.Column(Modifier.padding(start = Tokens.Gutter, end = Tokens.Gutter, bottom = Tokens.Gap)) {
         Text("How hard", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary, modifier = Modifier.padding(bottom = Tokens.Tiny))
         ChipChoices(listOf(false, true), firm, { if (it) "Firm" else "Gentle" }) { s.setShakeTorchFirm(it) }
-        PartNote(if (firm) "Fewer torches by accident in a bag or pocket." else "Any quick double shake.")
+        PartNote(if (firm) "Fewer accidents in a pocket" else "Any quick double shake.")
     }
 }
 

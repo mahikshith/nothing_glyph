@@ -50,7 +50,7 @@ private const val SAMPLE_LEVEL = 68
 const val VOLUME_GLYPH_TAG = "on-the-glyph-volume"
 
 /** What Nothing's own lights may do alongside DotForge's. */
-const val NOTHING_LIGHTS = "Nothing's own charging and volume lights may also show."
+const val NOTHING_LIGHTS = "Nothing's own lights may also show"
 
 /**
  * Features > Battery and volume: Battery (when you plug in: the switch and its On the Glyph row, the sheet
@@ -86,7 +86,7 @@ fun BatteryFeature(nav: Nav, setup: Setup) {
         item(key = "main") {
             SectionLabel("Battery")
             RowGroup {
-                SwitchRow("When you plug in", "The battery level on the Glyph", charging) { s.setChargingMeter(it) }
+                SwitchRow("When you plug in", null, charging) { s.setChargingMeter(it) }
                 RowDivider()
                 OnTheGlyphRow(
                     chargingSummary(chargeTiming, style, pulse), remember(chargeDesign, chargeTiming) { Timings.plan(chargeDesign, chargeTiming.copy(rest = false)).animation },
@@ -97,7 +97,7 @@ fun BatteryFeature(nav: Nav, setup: Setup) {
         item(key = "volume") {
             SectionLabel("Volume")
             RowGroup {
-                SwitchRow("When the volume changes", "The media volume on the Glyph", volume) { s.setVolume(it) }
+                SwitchRow("When the volume changes", "Media volume", volume) { s.setVolume(it) }
                 RowDivider()
                 OnTheGlyphRow(
                     volumeSummary(volumeTiming, volumeStyle), remember(volumeShown, volumeTiming) { Timings.plan(volumeShown, volumeTiming.copy(showFor = ShowFor.WHOLE)).animation },
@@ -111,9 +111,9 @@ fun BatteryFeature(nav: Nav, setup: Setup) {
         item(key = "also") {
             SectionLabel("Also")
             RowGroup {
-                SwitchRow("Full and low battery", "The ring flashes at 100% while charging, and at ${BatteryEvents.LOW}%", alarms) { s.setAlarms(it) }
+                SwitchRow("Full and low battery", "Flashes at 100% and ${BatteryEvents.LOW}%", alarms) { s.setAlarms(it) }
                 RowDivider()
-                SwitchRow("Shake to see the battery", "While charging, give the phone a shake", wiggle) { s.setWiggle(it) }
+                SwitchRow("Shake to see the battery", "While charging", wiggle) { s.setWiggle(it) }
                 RowDivider()
                 ShakeTorchRows()
             }
@@ -148,7 +148,7 @@ fun BatteryFeature(nav: Nav, setup: Setup) {
                     }
                 }
                 if (style == ChargingStyle.MINE && designs.isNotEmpty()) DesignRow(chargingDesign) { pick = "charging" }
-                SwitchRow("Pulse on a fast charger", "15 W or more: the design pulses twice", pulse, inset = 0.dp) { f.setFastPulse(it) }
+                SwitchRow("Pulse on a fast charger", "15 W or more", pulse, inset = 0.dp) { f.setFastPulse(it) }
             },
             onChange = { f.setTiming(FeatureTiming.CHARGING, it) },
         )
@@ -165,7 +165,7 @@ fun BatteryFeature(nav: Nav, setup: Setup) {
                         f.setTiming(FeatureTiming.VOLUME, volumeTiming.copy(speed = it))
                     }
                 },
-                repeatSlot = { PartNote("It shows once for each change.") },
+                repeatSlot = { PartNote("Once per change") },
                 more = false, compactBrightness = true,
             ),
             header = {
@@ -245,7 +245,7 @@ internal fun chargingLine(t: Timing, style: ChargingStyle): String {
         ChargingStyle.MINE -> "Your design plays"
     }
     val long = if (c.untilChecked) "while it's plugged in" else "for ${c.seconds} s"
-    val again = if (!c.untilChecked && c.remindMinutes > 0) " It shows again every ${c.remindMinutes} min while charging." else ""
+    val again = if (!c.untilChecked && c.remindMinutes > 0) " Again every ${c.remindMinutes} min." else ""
     return "When you plug in: $what $long.$again"
 }
 

@@ -253,7 +253,7 @@ class LibraryUiTest {
         val before = AppGraph.designs.designs.value.size
         rule.onNodeWithText("Use for…").tap()
         rule.waitForIdle()
-        rule.onNodeWithText("Tick where it should show. Done saves a copy to your designs.").assertExists()
+        rule.onNodeWithText("Done saves a copy to your designs.").assertExists()
         rule.onNodeWithText("Done").tap()
         rule.waitForIdle()
         assertEquals("nothing ticked, nothing saved", before, AppGraph.designs.designs.value.size)

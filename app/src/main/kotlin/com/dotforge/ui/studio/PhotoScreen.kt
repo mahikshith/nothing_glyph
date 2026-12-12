@@ -600,7 +600,7 @@ private fun FramesPanel(s: PhotoSession, a: Animation, picked: Int, onPick: (Int
             OptionChip("Remove", "Remove frame ${one + 1}", icon = DfIcons.Clear, enabled = n > 1) { s.remove(one); onPick((one - 1).coerceAtLeast(0)) }
         }
         Text(
-            "Each photo is a frame. Animate moves a single photo, so it's off while there are several.",
+            "Each photo is a frame. Animate needs one photo.",
             style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary, modifier = Modifier.padding(horizontal = Tokens.Gutter).padding(bottom = Tokens.Small),
         )
     }

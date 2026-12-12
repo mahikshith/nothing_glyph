@@ -62,10 +62,10 @@ import com.dotforge.visualiser.LiveVisualiser
 import com.dotforge.visualiser.VisualiserDesign
 
 /** Why the visualiser needs the microphone, in plain, honest words: shown before Android asks. */
-const val MIC_WHY = "Listens to the sound this phone plays. If Android won't share it, DotForge uses the microphone instead. Nothing is recorded or saved."
+const val MIC_WHY = "Hears what your phone plays, or the microphone. Nothing is recorded."
 
 /** After a refusal Android won't ask again: only settings can turn it on. */
-const val MIC_OFF = "Microphone is off, so the visualiser can't hear anything. Turn it on in settings."
+const val MIC_OFF = "Microphone is off"
 
 /** One frame of the demo at 1x; the previews keep this pace whatever the smoothing. */
 private const val DEMO_FRAME_MS = 66
@@ -136,9 +136,9 @@ fun MusicFeature(nav: Nav, setup: Setup) {
                     "$styleName moving with the music",
                 ) { glyph = true }
                 RowDivider()
-                SwitchRow("Shake to skip", "While it's on, a firm shake plays the next song", skip) { f.setShakeSkip(it) }
+                SwitchRow("Shake to skip", "Shake for the next song", skip) { f.setShakeSkip(it) }
             }
-            if (notStarted && !running) Hint("Android didn't let it start. Try again with DotForge open.")
+            if (notStarted && !running) Hint("Couldn't start. Try again with DotForge open.")
         }
         item(key = "styles") {
             SectionLabel("Style")
@@ -172,7 +172,7 @@ fun MusicFeature(nav: Nav, setup: Setup) {
                     leading = { GlyphPreview(poster, "Your design") }, trailing = { Chevron() },
                 ) { pick = true }
             }
-            Hint("The DF Music toy uses Bars, Ring pulse or Radial spectrum, whichever you picked last.")
+            Hint("The DF Music toy uses your last built-in style")
         }
     }
 
@@ -183,14 +183,14 @@ fun MusicFeature(nav: Nav, setup: Setup) {
         parts = TimingParts(
             showForSlot = {
                 ChipChoices(listOf(true, false), mediaOnly, { if (it) "While music plays" else "Until I turn it off" }) { f.setMediaOnly(it) }
-                PartNote(if (mediaOnly) "Dark between songs and while paused." else "A faint ring shows while it waits for sound.")
+                PartNote(if (mediaOnly) "Dark between songs" else "A faint ring while waiting")
             },
             speedTitle = "Smoothing",
             speedSlot = {
                 ChipChoices(SMOOTHING, SMOOTHING.minBy { kotlin.math.abs(it - timing.speed) }, { SMOOTHING_NAMES[SMOOTHING.indexOf(it)] }) {
                     f.setTiming(FeatureTiming.MUSIC, timing.copy(speed = it))
                 }
-                PartNote("Smooth glides down after a beat; Snappy drops at once.")
+                PartNote("Smooth glides, Snappy drops at once")
             },
             repeatSlot = { PartNote("It follows the music.") },
             more = false,
@@ -199,7 +199,7 @@ fun MusicFeature(nav: Nav, setup: Setup) {
         extra = {
             Text("Sensitivity", Modifier.padding(top = Tokens.Section, bottom = Tokens.Tiny).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             ChipChoices(Sensitivity.entries, sensitivity, { it.label }) { f.setSensitivity(it) }
-            PartNote("High lights the quiet parts too; Low lights only the loud ones.")
+            PartNote("High lights quiet parts too")
         },
         onChange = { f.setTiming(FeatureTiming.MUSIC, it) },
     )
@@ -257,7 +257,7 @@ private fun openAppSettings(ctx: android.content.Context) {
 internal fun MyDesignSheet(title: String, selected: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val designs by AppGraph.designs.designs.collectAsStateWithLifecycle()
     com.dotforge.ui.design.FullSheet(onDismiss, title) {
-        if (designs.isEmpty()) Hint("Nothing saved yet. Designs you make in Create show here.")
+        if (designs.isEmpty()) Hint("No saved designs yet")
         else com.dotforge.ui.design.ChoiceRows(
             designs, designs.firstOrNull { it.id == selected } ?: designs.first(), { it.name }, { if (it.animated) "Animated" else "Still" },
             preview = { d -> GlyphPreview(remember(d.id) { AppGraph.designs.animation(d)?.let(Posters::of) }, d.name) },
