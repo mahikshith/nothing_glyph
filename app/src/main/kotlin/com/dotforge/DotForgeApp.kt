@@ -50,7 +50,20 @@ import kotlinx.coroutines.launch
 
 /** Process-wide objects, created once in [DotForgeApp.onCreate]. */
 object AppGraph {
-    val profile: DeviceProfile = GlyphDriver.profile
+    /** The matrix of the phone the app runs on, fixed for the process (see PhoneDetection, set before init). */
+    val profile: DeviceProfile get() = GlyphDriver.profile
+
+    private val _previewProfile = MutableStateFlow(GlyphDriver.profile)
+    /**
+     * Which phone the on-screen previews draw: [profile], unless Settings > "Preview as another phone" picked
+     * another. Only previews follow it; frames sent to the Glyph Matrix are always drawn for [profile].
+     */
+    val previewProfile: StateFlow<DeviceProfile> = _previewProfile.asStateFlow()
+
+    /** Sets the preview phone; null goes back to this phone's own [profile]. */
+    fun setPreviewProfile(other: DeviceProfile?) {
+        _previewProfile.value = other ?: profile
+    }
 
     lateinit var device: MatrixDevice
         private set

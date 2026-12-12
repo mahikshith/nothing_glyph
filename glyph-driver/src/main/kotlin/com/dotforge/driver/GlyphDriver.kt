@@ -55,8 +55,30 @@ object GlyphDriver {
     /** Full scale of one matrix cell on the SDK's raw int[] path. */
     private const val HW_MAX = 4095
 
-    /** The only supported device; registered as Glyph.DEVICE_23112. */
-    val profile: DeviceProfile = DeviceProfile.Phone3
+    /**
+     * The matrix this phone has (Phone (3) unless [configure] said otherwise). Registered with the SDK as
+     * [DeviceProfile.sdkDevice]: Glyph.DEVICE_23112 ("A024") or Glyph.DEVICE_25111p ("A069P").
+     */
+    @Volatile var profile: DeviceProfile = DeviceProfile.Phone3
+        private set
+
+    /**
+     * Sets the phone's matrix. Call once, before the first [acquire] (the app does it in Application.onCreate);
+     * later calls are ignored once the driver has been acquired, since every saved frame size depends on it.
+     */
+    fun configure(device: DeviceProfile) {
+        synchronized(lock) {
+            if (refs > 0 || manager != null) return
+            profile = device
+            _lastFrame.value = IntArray(device.cellCount)
+        }
+    }
+
+    /** SDK identifier for [profile]: the Glyph constant, so a renamed constant in a newer SDK still works. */
+    private fun sdkTarget(): String = when (profile.id) {
+        DeviceProfile.Phone4aPro.id -> Glyph.DEVICE_25111p
+        else -> Glyph.DEVICE_23112
+    }
 
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var io: ExecutorService = newIo()
@@ -153,8 +175,9 @@ object GlyphDriver {
                 if (gen != connectGeneration) return@execute
                 val m = manager ?: return@execute
                 try {
-                    val ok = m.register(Glyph.DEVICE_23112)
-                    record("register(DEVICE_23112)", ok, if (ok) null else "returned false")
+                    val target = sdkTarget()
+                    val ok = m.register(target)
+                    record("register($target)", ok, if (ok) null else "returned false")
                     if (ok) {
                         reconnectAttempts = 0
                         // a frame left on the panel by an earlier process stays until someone closes it
@@ -251,7 +274,8 @@ object GlyphDriver {
      * same channel is replaced.
      */
     fun submit(frame: IntArray, channel: Channel = Channel.APP) {
-        require(frame.size == profile.cellCount) { "frame must have ${profile.cellCount} cells" }
+        // frames drawn for another matrix size (a Phone (3) design on a Phone (4a) Pro) are redrawn for this one
+        val frame = com.dotforge.device.Resample.toProfile(frame, profile)
         val b = if (channel == Channel.TOY) 255 else _brightness.value
         val out = IntArray(frame.size) { (frame[it].coerceIn(0, 255) * b + 127) / 255 }
         _lastFrame.value = out
