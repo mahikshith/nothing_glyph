@@ -48,7 +48,7 @@ object Resample {
             var v = sum / weight
             // a 1-pixel line on 25x25 covers about half of a 13x13 cell: lift it so lines stay visible
             if (down && keepThinLines && peak > 0) v = max(v, peak * 0.75)
-            out[t] = v.toInt().coerceIn(0, 255)
+            out[t] = kotlin.math.round(v).toInt().coerceIn(0, 255)
         }
         return out
     }
