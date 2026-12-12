@@ -168,7 +168,7 @@ abstract class AlertsScreens : ScreenshotTest() {
     @Test fun removeAppUndo() {
         manyApps()
         sheet("wa")
-        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Remove WhatsApp"))
+        rule.onAllNodes(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).onLast().performScrollToNode(hasText("Remove WhatsApp"))
         rule.onNodeWithText("Remove WhatsApp").performClick()
         capture(f, "09-app-removed-undo")
     }
@@ -206,14 +206,14 @@ abstract class AlertsScreens : ScreenshotTest() {
         blockRules()
         sheet("wa")
         capture(f, "20-sheet-app")
-        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Remove WhatsApp"))
+        rule.onAllNodes(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).onLast().performScrollToNode(hasText("Remove WhatsApp"))
         capture(f, "21-sheet-app-bottom")
     }
 
     @Test fun sheetAdvanced() {
         AppGraph.rules.upsert(SimpleRules.withWords(SimpleRules.withRemind(wa, 5), listOf("urgent")))
         sheet("wa", advanced = true)
-        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Which alert shows first"))
+        rule.onAllNodes(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).onLast().performScrollToNode(hasText("Which alert shows first"))
         capture(f, "22-sheet-app-advanced")
     }
 
@@ -619,7 +619,7 @@ abstract class AlertsScreens : ScreenshotTest() {
     @Test fun groupAdvanced() {
         AppGraph.rules.upsert(SimpleRules.newGroup("Family").copy(id = SimpleRules.GROUP_PREFIX + "family"))
         sheet(SimpleRules.GROUP_PREFIX + "family", request = "people", advanced = true)
-        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Which alert shows first"))
+        rule.onAllNodes(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).onLast().performScrollToNode(hasText("Which alert shows first"))
         capture(f, "72f-sheet-group-advanced")
     }
 

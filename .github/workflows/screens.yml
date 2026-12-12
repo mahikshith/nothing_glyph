@@ -1,9 +1,12 @@
 name: Screenshots
-# Renders every screen with Robolectric and uploads the PNGs, for design reviews of a UI branch.
+# Renders the Phone (3) screens with Robolectric for design reviews of a UI branch. The PNGs are uploaded as an
+# artifact, and smaller JPEG copies are published to the screens/<branch> branch so reviewers can open them online.
 on:
   workflow_dispatch:
   push:
     branches: ['ui/**']
+permissions:
+  contents: write
 jobs:
   screens:
     runs-on: ubuntu-24.04
@@ -19,9 +22,24 @@ jobs:
         run: ./scripts/fetch-glyph-sdk.sh
       - uses: gradle/actions/setup-gradle@v4
       - name: Render screens
-        run: ./gradlew testDebugUnitTest -Pscreens="$GITHUB_WORKSPACE/screens" --tests 'com.dotforge.screens.*' --continue
+        run: ./gradlew testDebugUnitTest -Pscreens="$GITHUB_WORKSPACE/screens" --tests 'com.dotforge.screens.*Phone3' --continue
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: dotforge-screens
           path: screens/
+      - name: Publish small copies to the screens branch
+        if: always() && github.event_name == 'push'
+        run: |
+          set -e
+          out="$RUNNER_TEMP/pub"; mkdir -p "$out"
+          cd screens
+          for f in $(find . -name '*.png'); do
+            mkdir -p "$out/$(dirname "$f")"
+            convert "$f" -resize 50% -quality 80 "$out/${f%.png}.jpg"
+          done
+          cd "$out"
+          (echo "# Screens for ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}"; find . -name '*.jpg' | sort | sed 's#^\./##') > INDEX.md
+          git init -q -b main . && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Screens for ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "main:screens/${GITHUB_REF_NAME#ui/}"
