@@ -11,6 +11,16 @@ class DeviceProfile(
     val size: Int,
     /** Cell is active when (x-c)^2 + (y-c)^2 <= [radiusSquared], c = (size-1)/2. */
     val radiusSquared: Int,
+    /** Stable id used in saved settings and designs ("phone3", "phone4apro"). */
+    val id: String = name,
+    /** Value of the SDK's Glyph.DEVICE_* constant passed to GlyphMatrixManager.register. */
+    val sdkDevice: String = "",
+    /** Build.MODEL codes this profile covers (the SDK's own Common.isXXX checks compare against these). */
+    val modelCodes: List<String> = emptyList(),
+    /** Phone has the Glyph Button / Glyph Touch (long press, carousel). */
+    val hasGlyphTouch: Boolean = true,
+    /** Glyph Toys can only be always-on (AOD) toys; no button carousel. */
+    val aodToysOnly: Boolean = false,
 ) {
     val cellCount: Int = size * size
 
@@ -70,8 +80,25 @@ class DeviceProfile(
         return frame
     }
 
+    override fun toString() = name
+
     companion object {
-        /** Nothing Phone (3): 25x25 grid, Glyph.DEVICE_23112, 489 LEDs (radius^2 = 153). */
-        val Phone3 = DeviceProfile("Nothing Phone (3)", 25, 153)
+        /** Nothing Phone (3): 25x25 grid, Glyph.DEVICE_23112 ("A024"), 489 LEDs (radius^2 = 153). */
+        val Phone3 = DeviceProfile(
+            "Nothing Phone (3)", 25, 153,
+            id = "phone3", sdkDevice = "A024", modelCodes = listOf("A024"),
+        )
+
+        /**
+         * Nothing Phone (4a) Pro: 13x13 grid, Glyph.DEVICE_25111p ("A069P"), 137 LEDs (radius^2 = 41).
+         * Size, identifier and the "no Glyph Touch, AOD toys only" limits come from Nothing's
+         * GlyphMatrix-Developer-Kit README; the round mask matches its LED allocation drawing
+         * (rows of 5, 9, 11, 11, 13 x5, 11, 11, 9, 5 lights).
+         */
+        val Phone4aPro = DeviceProfile(
+            "Nothing Phone (4a) Pro", 13, 41,
+            id = "phone4apro", sdkDevice = "A069P", modelCodes = listOf("A069P"),
+            hasGlyphTouch = false, aodToysOnly = true,
+        )
     }
 }
