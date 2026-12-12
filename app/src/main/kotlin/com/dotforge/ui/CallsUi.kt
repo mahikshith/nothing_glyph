@@ -238,7 +238,7 @@ private fun CallerGlyphDialog(initial: CallerGlyph, setup: Setup, onDismiss: () 
                     Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                         Column(Modifier.padding(16.dp)) {
                             Text("Allow editing Contacts", fontWeight = FontWeight.Medium)
-                            Text("DotForge sets the ringtone on the contact; nothing else changes.", color = Muted, fontSize = 13.sp)
+                            Text("DotForge sets the ringtone on the contact; nothing else changes. " + com.dotforge.setup.ContactsPrivacy.SHORT, color = Muted, fontSize = 13.sp)
                             Row {
                                 TextButton(onClick = { writeLauncher.launch(Manifest.permission.WRITE_CONTACTS) }) { Text("Allow", color = NothingRed) }
                                 TextButton(onClick = { notNow = true }) { Text("Not now", color = Color.White) }

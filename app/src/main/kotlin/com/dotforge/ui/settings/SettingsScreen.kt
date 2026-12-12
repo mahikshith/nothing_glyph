@@ -103,7 +103,6 @@ fun rememberPermissions(setup: Setup): List<PermissionItem> {
     }
     // the same Android screens First run opens: the role dialog and the Contacts dialog, no sheet first
     val role = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { setup.onScreeningResult() }
-    val contacts = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { setup.onContactsResult() }
     val appInfo = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))
     return listOf(
         PermissionItem("Notification access", com.dotforge.ui.onboarding.NOTIFICATIONS_WHY, permissionState(setup.notificationAccess, true), "bell", core = true) {
@@ -113,9 +112,9 @@ fun rememberPermissions(setup: Setup): List<PermissionItem> {
             if (setup.screening || !setup.requestScreeningRole { role.launch(it) }) setup.openDefaultApps()
         },
         PermissionItem("Contacts", "Names for people and callers", permissionState(setup.contacts, true), "people", core = true) {
-            if (setup.contacts) setup.openAppInfo() else setup.allowContacts { contacts.launch(android.Manifest.permission.READ_CONTACTS) }
+            // the Contacts sheet says what DotForge does with contacts before Android asks
+            if (setup.contacts) setup.openAppInfo() else setup.needContacts()
         },
-        PermissionItem("Keep running", "So the Glyph still lights when the screen is off", permissionState(setup.keepRunning, true), "battery", core = true) { setup.needKeepRunning() },
         PermissionItem("Microphone", "Only for the Music visualiser", permissionState(setup.microphone, live), "music") { setup.needMicrophone() },
         PermissionItem("Show DotForge notifications", "The timer on the lock screen, and quiet copies of silenced ones", permissionState(setup.notifications, posts), "chat") { setup.needNotifications() },
         PermissionItem("Modify system settings", "Only to set Glyph ringtones", permissionState(setup.systemSettings, false), "ring") { setup.openWriteSettings() },

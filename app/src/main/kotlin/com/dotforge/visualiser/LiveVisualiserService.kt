@@ -191,6 +191,14 @@ class LiveVisualiserService : Service() {
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .setOngoing(true)
+            // as quiet as Android allows for a foreground service: no sound, buzz or time, kept off the lock screen
+            // and off watches. (A minimum-importance channel would make Android add its own "running in the
+            // background" notice, so the channel stays at low.)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setLocalOnly(true)
+            .setVisibility(Notification.VISIBILITY_SECRET)
+            .setCategory(Notification.CATEGORY_SERVICE)
             .build()
     }
 

@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.IntentFilter
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -84,7 +83,6 @@ abstract class FirstRunScreens : ScreenshotTest() {
         shadowOf(ctx.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_CALL_SCREENING)
         shadowOf(ctx.application).grantPermissions(Manifest.permission.READ_CONTACTS)
     }
-    private fun allowKeepRunning() = shadowOf(ctx.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(ctx.packageName, true)
     private fun soundOnly() = Settings.Global.putString(ctx.contentResolver, NothingSettings.RINGTONE_MODE, "1")
     private fun glyphSettingsExist() {
         val glyphs = ComponentName("com.android.settings", "com.nothing.settings.GlyphSettings")
@@ -210,16 +208,6 @@ abstract class FirstRunScreens : ScreenshotTest() {
         capture(f, "03f-card-calls-contacts-blocked")
     }
 
-    @Test fun keepRunning() {
-        firstRun(Step.KEEP_RUNNING)
-        settle()
-        capture(f, "04-card-keep-running")
-        allowKeepRunning()
-        firstRun(Step.KEEP_RUNNING)
-        settle()
-        capture(f, "04b-card-keep-running-done")
-    }
-
     @Test fun callerName() {
         glyphSettingsExist()
         firstRun(Step.CALLER_NAME)
@@ -259,14 +247,14 @@ abstract class FirstRunScreens : ScreenshotTest() {
     }
 
     @Test fun done() {
-        allowAccess(); allowCalls(); allowKeepRunning()
+        allowAccess(); allowCalls()
         firstRun(Step.DONE)
         settle()
         capture(f, "07-done")
     }
 
     @Test fun doneWithTwoMissing() {
-        allowAccess(); allowKeepRunning()
+        allowAccess()
         firstRun(Step.DONE)
         settle()
         capture(f, "07b-done-two-still-need-permission")
@@ -318,7 +306,7 @@ abstract class FirstRunScreens : ScreenshotTest() {
     }
 
     @Test fun permissionsMixed() {
-        allowAccess(); allowKeepRunning()
+        allowAccess()
         shadowOf(ctx.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
         show {
             val setup = androidx.compose.runtime.remember { Setup(activity) }

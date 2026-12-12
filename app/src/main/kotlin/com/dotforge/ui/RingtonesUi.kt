@@ -401,7 +401,7 @@ fun SetAsSheet(ringtone: Uri, name: String, nav: Nav, onDismiss: () -> Unit) {
                 )
                 SetStep.CONTACT_ASK -> Ask(
                     "Allow editing contacts",
-                    "DotForge only changes the ringtone of the person you pick. Nothing else is touched.",
+                    "DotForge only changes the ringtone of the person you pick. Nothing else is touched. " + com.dotforge.setup.ContactsPrivacy.SHORT,
                     "Allow",
                     onAllow = { askContacts.launch(Manifest.permission.WRITE_CONTACTS) },
                     onNotNow = { step = SetStep.MENU },

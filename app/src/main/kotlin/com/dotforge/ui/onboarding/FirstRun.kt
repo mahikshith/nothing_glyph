@@ -122,7 +122,7 @@ private fun defaultDialer(ctx: Context): String? = runCatching { ctx.getSystemSe
 
 /**
  * First run (production design > User journeys > First run): Welcome, one card per permission (Notification
- * access, Calls, Keep running, then the optional caller name card on a Phone (3)), Pick apps, Done. Under a
+ * access, Calls, then the optional caller name card on a Phone (3)), Pick apps, Done. Under a
  * minute, every step skippable, and never shown again once finished ([onDone]). The cards re-check on resume and
  * show a Done tick. POST_NOTIFICATIONS is not asked here: the timer asks when it first needs it.
  *
@@ -176,10 +176,6 @@ fun FirstRun(
                 onAllow = setup::openAccessSettings, onNext = ::next,
             )
             Step.CALLS -> CallsStep(setup, refusals, onRefused = { refusals++ }, onNext = ::next)
-            Step.KEEP_RUNNING -> Card(
-                "battery", "Keep running", "So the Glyph still lights when the screen is off.",
-                done = perms.keepRunning, button = "Allow", onAllow = setup::needKeepRunning, onNext = ::next,
-            )
             Step.CALLER_NAME -> CallerNameStep(setup, done = perms.callerName == true, onNext = ::next)
             Step.PICK_APPS -> PickAppsStep(apps, onNext = ::next)
             Step.DONE -> Done(dev, perms.missingNames, played = helloPlayed, onPlayed = { helloPlayed = true }, onDone)
@@ -361,6 +357,8 @@ private fun ColumnScope.Card(
     warning: String? = null,
     doneLabel: String = "Done",
     quiet: Pair<String, () -> Unit>? = null,
+    /** Shown under the reason while the card still asks (the Calls card's privacy note). */
+    extra: (@Composable () -> Unit)? = null,
 ) = StepLayout(
     top = {
         Spacer(Modifier.height(Tokens.Section))
@@ -383,6 +381,7 @@ private fun ColumnScope.Card(
         } else {
             if (warning != null) StatusBanner(warning, Modifier.padding(top = Tokens.Section))
             if (line != null) Line(line)
+            if (extra != null) Box(Modifier.padding(top = Tokens.Section)) { extra() }
         }
     },
     buttons = {
@@ -426,6 +425,7 @@ private fun ColumnScope.CallsStep(setup: Setup, refusals: Int, onRefused: () -> 
             }
         },
         onNext = onNext,
+        extra = if (setup.contacts) null else ({ com.dotforge.ui.PrivacyNote() }),
     )
 }
 

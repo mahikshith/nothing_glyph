@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -143,13 +142,11 @@ class FirstRunUiTest {
         rule.onNodeWithText("Calls").assertExists()
     }
 
-    @Test fun keepRunningOpensAndroidsOneTapDialogAndRechecksOnResume() {
-        firstRun(Step.KEEP_RUNNING)
-        rule.onNodeWithText("Allow").tap()
-        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, nextStarted()?.action)
-        shadowOf(ctx.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(ctx.packageName, true)
-        resume()
-        rule.onNodeWithText("Done").assertExists()
+    @Test fun theCallsCardSaysContactsStayOnThePhoneBeforeAndroidAsks() {
+        firstRun(Step.CALLS)
+        rule.onNodeWithText(com.dotforge.setup.ContactsPrivacy.TITLE).assertExists()
+        com.dotforge.setup.ContactsPrivacy.POINTS.forEach { rule.onNodeWithText(it).assertExists() }
+        rule.onNodeWithText("Keep running").assertDoesNotExist()
     }
 
     @Test fun notNowMovesOnWithoutAsking() {
@@ -395,7 +392,6 @@ class FirstRunUiTest {
         allowAccess()
         shadowOf(ctx.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_CALL_SCREENING)
         shadowOf(rule.activity.application).grantPermissions(Manifest.permission.READ_CONTACTS)
-        shadowOf(ctx.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(ctx.packageName, true)
     }
 
     @Test fun welcomeHasOneWayOnAndNoSkip() {
@@ -463,10 +459,7 @@ class FirstRunUiTest {
         // no Welcome: straight to the first core card still to do
         rule.onNodeWithText("Get started").assertDoesNotExist()
         rule.onNodeWithText("Calls").assertExists()
-        rule.onNodeWithContentDescription("Step 2 of 3").assertExists()
-        rule.onNodeWithText("Not now").tap()
-        rule.waitForIdle()
-        rule.onNodeWithText("Keep running").assertExists()
+        rule.onNodeWithContentDescription("Step 2 of 2").assertExists()
         rule.onNodeWithText("Not now").tap()
         rule.waitForIdle()
         // the caller name card and Pick apps are skipped: Done, and the Phone calls row is as it was
@@ -500,8 +493,7 @@ class FirstRunUiTest {
         }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Notification access, Allowed", substring = true).assertExists()
-        rule.onNodeWithContentDescription("Keep running, Not allowed, needed", substring = true).tap()
-        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, nextStarted()?.action)
+        rule.onNodeWithContentDescription("Keep running", substring = true).assertDoesNotExist()
         rule.onNodeWithContentDescription("Call screening, Not allowed, needed", substring = true).tap()
         assertEquals(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, nextStarted()?.action)
         rule.onNodeWithContentDescription("Microphone, Not allowed, optional", substring = true).assertExists()
@@ -527,11 +519,11 @@ class FirstRunUiTest {
 
     @Test fun homesBannerShowsOnlyWhenACorePermissionIsMissingAndOpensPermissions() {
         val nav = Nav(Tab.HOME)
-        var status by androidx.compose.runtime.mutableStateOf(HomeStatus(access = false, keepRunning = false))
+        var status by androidx.compose.runtime.mutableStateOf(HomeStatus(access = false, contacts = false))
         rule.setContent { DotForgeTheme { HomeScreen(nav, Setup(rule.activity), rememberLazyListState(), status, HomeNow()) } }
         rule.waitForIdle()
-        rule.onNodeWithText("Notification access and Keep running need permission").assertExists()
-        rule.onNodeWithText("Notification access and Keep running need permission").tap()
+        rule.onNodeWithText("Notification access and Contacts need permission").assertExists()
+        rule.onNodeWithText("Notification access and Contacts need permission").tap()
         assertEquals(Page.Permissions, nav.page)
         status = HomeStatus(microphone = false)
         rule.waitForIdle()

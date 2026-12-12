@@ -118,7 +118,6 @@ data class HomeStatus(
     val screening: Boolean = true,
     val appsPicked: Boolean = true,
     val doubleLights: Boolean = true,
-    val keepRunning: Boolean = true,
     val microphone: Boolean = true,
     val contacts: Boolean = true,
     /** DF Always-on is the always-on toy (true), another is (false), or the phone can't say (null). */
@@ -127,8 +126,8 @@ data class HomeStatus(
     /** The checklist's lines that are still to do (permissions are the banner's, not the checklist's). */
     val todo: Int get() = listOf(appsPicked, doubleLights).count { !it }
 
-    /** Core permissions missing: Notification access, Call screening, Contacts, Keep running. */
-    val missing: List<String> get() = com.dotforge.setup.Perms(access, screening, contacts, keepRunning).missingNames
+    /** Core permissions missing: Notification access, Call screening, Contacts. */
+    val missing: List<String> get() = com.dotforge.setup.Perms(access, screening, contacts).missingNames
 }
 
 /** What the Glyph is doing: the frame, what shows it, the alerts waiting until checked, and Nothing's own light. */
@@ -173,7 +172,7 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
             device = device, access = setup.notificationAccess, screening = setup.screening,
             appsPicked = rules.any { it.enabled && SimpleRules.isAppRule(it) && it.packages.isNotEmpty() },
             doubleLights = device != DeviceState.PHONE3 || remember(resumes) { DoubleLights.done(ctx) },
-            keepRunning = setup.keepRunning, microphone = setup.microphone, contacts = setup.contacts,
+            microphone = setup.microphone, contacts = setup.contacts,
             alwaysOn = remember(resumes) { AlwaysOn.ours(ctx) },
         )
     }
@@ -434,7 +433,7 @@ private fun NoticeRow(n: Notice, text: String, setup: Setup, modifier: Modifier 
 }
 
 /**
- * "Call screening and Keep running need permission" (names when two or fewer), "3 things need permission", or
+ * "Call screening and Contacts need permission" (names when two or fewer), "3 things need permission", or
  * null when every core permission is allowed (row 51: one slim line, not a card).
  */
 internal fun permissionBanner(missing: List<String>): String? = com.dotforge.setup.Perms.needLine(missing)

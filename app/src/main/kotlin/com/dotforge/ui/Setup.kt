@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,21 +91,6 @@ class Setup(private val activity: ComponentActivity) {
         private set
     var systemSettings by mutableStateOf(Settings.System.canWrite(activity))
         private set
-    /** Left out of battery optimisation, so alerts, timers and the visualiser keep running. */
-    var keepRunning by mutableStateOf(hasKeepRunning())
-        private set
-
-    private fun hasKeepRunning() =
-        activity.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(activity.packageName) == true
-
-    /** "Keep DotForge running": Android's one-tap dialog, or App info when it is already allowed. */
-    @android.annotation.SuppressLint("BatteryLife")
-    fun needKeepRunning() {
-        if (hasKeepRunning()) return openAppDetails()
-        runCatching {
-            activity.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${activity.packageName}")))
-        }.onFailure { openAppDetails() }
-    }
     /** Nothing's ringtone lights are set to Sound only, so caller names show (null when the firmware doesn't say). */
     var callerName by mutableStateOf(readCallerName())
         private set
@@ -113,7 +100,7 @@ class Setup(private val activity: ComponentActivity) {
 
     /** Everything First run and the Home banner need, as of the last resume. */
     val perms: com.dotforge.setup.Perms
-        get() = com.dotforge.setup.Perms(notificationAccess, screening, contacts, keepRunning, callerName)
+        get() = com.dotforge.setup.Perms(notificationAccess, screening, contacts, callerName = callerName)
 
     /**
      * First run's Calls card: Android's own dialog for the call screening role, without the explaining sheet (the
@@ -243,7 +230,6 @@ class Setup(private val activity: ComponentActivity) {
         microphone = hasMic()
         notifications = canPost()
         systemSettings = Settings.System.canWrite(activity)
-        keepRunning = hasKeepRunning()
         callerName = readCallerName()
         flow.resumed(notificationAccess)
         sync()
@@ -462,9 +448,10 @@ fun SetupSheets(setup: Setup) {
         Sheet(
             onDismiss = setup::contactsNotNow,
             title = "Allow Contacts",
-            body = "Lets rules and the spam filter recognise people you know. Contacts are only read on this phone.",
+            body = "Lets rules and the spam filter recognise people you know.",
             primary = "Allow" to { setup.allowContacts { contactsLauncher.launch(Manifest.permission.READ_CONTACTS) } },
             secondary = null,
+            extra = { PrivacyNote(Modifier.padding(bottom = 24.dp)) },
         )
     }
 }
@@ -478,6 +465,7 @@ private fun Sheet(
     body: String,
     primary: Pair<String, () -> Unit>,
     secondary: Pair<String, () -> Unit>?,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -490,11 +478,40 @@ private fun Sheet(
             Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
             Text(
                 body, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = com.dotforge.ui.design.Tokens.Secondary,
-                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+                modifier = Modifier.padding(top = 8.dp, bottom = if (extra != null) 16.dp else 24.dp),
             )
+            extra?.invoke()
             com.dotforge.ui.design.PrimaryButton(primary.first, Modifier.fillMaxWidth(), onClick = primary.second)
             secondary?.let { (label, action) -> com.dotforge.ui.design.SecondaryButton(label, Modifier.fillMaxWidth().padding(top = 8.dp), onClick = action) }
             com.dotforge.ui.design.SecondaryButton("Not now", Modifier.fillMaxWidth().padding(top = 8.dp), onClick = onDismiss)
+        }
+    }
+}
+
+/**
+ * The privacy promise shown before Android's Contacts dialog: on the phone only, works offline, no server, used for
+ * spam and rules only, plus the one footnote about downloads (see [com.dotforge.setup.ContactsPrivacy]). An inset
+ * panel, so it reads as one thing and not as more body text.
+ */
+@Composable
+fun PrivacyNote(modifier: Modifier = Modifier) {
+    val p = com.dotforge.setup.ContactsPrivacy
+    Surface(color = com.dotforge.ui.design.Tokens.Raised, shape = com.dotforge.ui.design.Tokens.CardShape, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp).semantics(mergeDescendants = true) {}) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.Lock, contentDescription = null, tint = Color.White,
+                    modifier = Modifier.padding(end = 8.dp).size(18.dp),
+                )
+                Text(p.TITLE, fontWeight = FontWeight.Medium, color = Color.White)
+            }
+            p.POINTS.forEach { line ->
+                Row(Modifier.padding(top = 8.dp)) {
+                    Text("\u2022", color = com.dotforge.ui.design.Tokens.Secondary, modifier = Modifier.padding(end = 8.dp))
+                    Text(line, color = com.dotforge.ui.design.Tokens.Secondary, fontSize = 14.sp)
+                }
+            }
+            Text(p.DOWNLOADS, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }
@@ -511,7 +528,14 @@ fun ContactsAsk(setup: Setup, title: String, why: String, modifier: Modifier = M
     Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(title, fontWeight = FontWeight.Medium)
-            Text("$why Contacts are only read on this phone.", color = Muted, fontSize = 13.sp)
+            Text(why, color = Muted, fontSize = 13.sp)
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.Lock, contentDescription = null, tint = Muted,
+                    modifier = Modifier.padding(top = 2.dp, end = 6.dp).size(14.dp),
+                )
+                Text(com.dotforge.setup.ContactsPrivacy.SHORT, color = Muted, fontSize = 13.sp)
+            }
             Row(Modifier.padding(top = 8.dp)) {
                 TextButton(onClick = { setup.allowContacts { launcher.launch(Manifest.permission.READ_CONTACTS) } }) {
                     Text("Allow", color = NothingRed)

@@ -14,7 +14,6 @@ data class Perms(
     val access: Boolean = false,
     val screening: Boolean = false,
     val contacts: Boolean = false,
-    val keepRunning: Boolean = false,
     val callerName: Boolean? = null,
 ) {
     /** Calls is one card: the call screening role and Contacts. */
@@ -25,12 +24,12 @@ data class Perms(
 
     /** Their names, in the Permissions page's order. */
     val missingNames: List<String>
-        get() = listOf(access to "Notification access", screening to "Call screening", contacts to "Contacts", keepRunning to "Keep running")
+        get() = listOf(access to "Notification access", screening to "Call screening", contacts to "Contacts")
             .filterNot { it.first }.map { it.second }
 
     companion object {
         /**
-         * "Call screening and Keep running need permission", "Contacts needs permission", or "3 things need
+         * "Notification access and Call screening need permission", "Contacts needs permission", or "3 things need
          * permission": names when there are two or fewer. Null when nothing is missing.
          */
         fun needLine(names: List<String>): String? = when (names.size) {
@@ -43,7 +42,7 @@ data class Perms(
 }
 
 /**
- * First run (production design > User journeys): Welcome, the phone step, the three core permission cards, the
+ * First run (production design > User journeys): Welcome, the phone step, the two core permission cards, the
  * optional caller name card, Pick apps, Done. Every step can be skipped; cards already allowed when they come up are
  * passed over.
  */
@@ -52,13 +51,17 @@ object FirstRunFlow {
      * [PHONE]: "This is a Nothing Phone (4a) Pro" with Continue, or, on a phone DotForge can't name, a pick between
      * the matrix phones. Asked once per install, never on a resumed one.
      */
-    enum class Step { WELCOME, PHONE, NOTIFICATIONS, CALLS, KEEP_RUNNING, CALLER_NAME, PICK_APPS, DONE }
+    enum class Step { WELCOME, PHONE, NOTIFICATIONS, CALLS, CALLER_NAME, PICK_APPS, DONE }
 
-    /** The permission cards, in order; the first three are the core ones. */
-    val CARDS = listOf(Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.CALLER_NAME)
+    /**
+     * The permission cards, in order; the first two are the core ones. There is no "Keep running" (battery) card: the
+     * notification listener and call screening are bound by Android itself, so they run without it, and nobody
+     * should be told the app sits in the background.
+     */
+    val CARDS = listOf(Step.NOTIFICATIONS, Step.CALLS, Step.CALLER_NAME)
 
     /** The core cards: the only ones a restored or existing install sees. */
-    val CORE = listOf(Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING)
+    val CORE = listOf(Step.NOTIFICATIONS, Step.CALLS)
 
     /**
      * The steps for this phone. The caller name card needs Nothing's Glyph settings, so only a Phone (3) gets it.
@@ -90,7 +93,6 @@ object FirstRunFlow {
     fun done(step: Step, p: Perms): Boolean = when (step) {
         Step.NOTIFICATIONS -> p.access
         Step.CALLS -> p.calls
-        Step.KEEP_RUNNING -> p.keepRunning
         Step.CALLER_NAME -> p.callerName == true
         else -> false
     }

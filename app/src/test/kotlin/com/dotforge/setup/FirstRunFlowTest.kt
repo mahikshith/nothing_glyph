@@ -19,13 +19,13 @@ import org.junit.Test
 class FirstRunFlowTest {
     private val phone3 = FirstRunFlow.order(phone3 = true, resumed = false)
     private val none = Perms()
-    private val all = Perms(access = true, screening = true, contacts = true, keepRunning = true, callerName = true)
+    private val all = Perms(access = true, screening = true, contacts = true, callerName = true)
 
     // ---------------------------------------------------------------- order and skip logic
 
-    @Test fun theOrderIsWelcomeTheThreeCoreCardsCallerNamePickAppsDone() {
+    @Test fun theOrderIsWelcomeTheTwoCoreCardsCallerNamePickAppsDone() {
         assertEquals(
-            listOf(Step.WELCOME, Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.CALLER_NAME, Step.PICK_APPS, Step.DONE),
+            listOf(Step.WELCOME, Step.NOTIFICATIONS, Step.CALLS, Step.CALLER_NAME, Step.PICK_APPS, Step.DONE),
             phone3,
         )
     }
@@ -33,8 +33,8 @@ class FirstRunFlowTest {
     @Test fun anotherPhoneHasNoCallerNameCardAndAResumedInstallSeesOnlyTheCoreCards() {
         assertFalse(Step.CALLER_NAME in FirstRunFlow.order(phone3 = false, resumed = false))
         // after a restore or on an existing install: no Welcome, no caller name card, never Pick apps
-        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.DONE), FirstRunFlow.order(phone3 = true, resumed = true))
-        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.DONE), FirstRunFlow.order(phone3 = false, resumed = true))
+        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.DONE), FirstRunFlow.order(phone3 = true, resumed = true))
+        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.DONE), FirstRunFlow.order(phone3 = false, resumed = true))
     }
 
     @Test fun anInstallIsExistingWhenItHasItsOwnRulesDesignsSettingsOrWasUpdated() {
@@ -51,7 +51,7 @@ class FirstRunFlowTest {
     @Test fun aFreshInstallConfirmsThePhoneOnceRightAfterWelcome() {
         val order = FirstRunFlow.order(phone3 = true, resumed = false, askPhone = true)
         assertEquals(
-            listOf(Step.WELCOME, Step.PHONE, Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.CALLER_NAME, Step.PICK_APPS, Step.DONE),
+            listOf(Step.WELCOME, Step.PHONE, Step.NOTIFICATIONS, Step.CALLS, Step.CALLER_NAME, Step.PICK_APPS, Step.DONE),
             order,
         )
         assertEquals(Step.PHONE, FirstRunFlow.next(Step.WELCOME, order, none))
@@ -59,7 +59,7 @@ class FirstRunFlowTest {
         assertEquals(Step.PHONE, FirstRunFlow.next(Step.WELCOME, order, all))
         assertEquals(Step.NOTIFICATIONS, FirstRunFlow.next(Step.PHONE, order, none))
         assertEquals(Step.PHONE, FirstRunFlow.back(Step.NOTIFICATIONS, order))
-        assertEquals(1 to 6, FirstRunFlow.position(Step.PHONE, order))
+        assertEquals(1 to 5, FirstRunFlow.position(Step.PHONE, order))
     }
 
     @Test fun thePhoneStepShowsOnlyUntilAnsweredAndNeverOnAResumedInstall() {
@@ -87,48 +87,54 @@ class FirstRunFlowTest {
         var s = Step.WELCOME
         val seen = mutableListOf<Step>()
         while (s != Step.DONE) { s = FirstRunFlow.next(s, phone3, none); seen += s }
-        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.CALLER_NAME, Step.PICK_APPS, Step.DONE), seen)
+        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.CALLER_NAME, Step.PICK_APPS, Step.DONE), seen)
     }
 
     @Test fun cardsAlreadyAllowedArePassedOver() {
         assertEquals(Step.CALLS, FirstRunFlow.next(Step.WELCOME, phone3, none.copy(access = true)))
         // Calls needs both the role and Contacts
         assertEquals(Step.CALLS, FirstRunFlow.next(Step.NOTIFICATIONS, phone3, none.copy(screening = true)))
-        assertEquals(Step.KEEP_RUNNING, FirstRunFlow.next(Step.NOTIFICATIONS, phone3, none.copy(screening = true, contacts = true)))
+        assertEquals(Step.CALLER_NAME, FirstRunFlow.next(Step.NOTIFICATIONS, phone3, none.copy(screening = true, contacts = true)))
         // the caller name card is optional and comes up unless the phone says it's done
         assertEquals(Step.CALLER_NAME, FirstRunFlow.next(Step.WELCOME, phone3, all.copy(callerName = null)))
         assertEquals(Step.PICK_APPS, FirstRunFlow.next(Step.WELCOME, phone3, all))
         // Pick apps is never passed over
-        assertEquals(Step.PICK_APPS, FirstRunFlow.next(Step.KEEP_RUNNING, phone3, all))
+        assertEquals(Step.PICK_APPS, FirstRunFlow.next(Step.CALLS, phone3, all))
     }
 
     @Test fun aResumedInstallStartsAtTheFirstCoreCardStillToDo() {
         val order = FirstRunFlow.order(phone3 = true, resumed = true)
         assertEquals(Step.WELCOME, FirstRunFlow.start(phone3, resumed = false, p = none))
         assertEquals(Step.NOTIFICATIONS, FirstRunFlow.start(order, resumed = true, p = none))
-        assertEquals(Step.KEEP_RUNNING, FirstRunFlow.start(order, resumed = true, p = none.copy(access = true, screening = true, contacts = true)))
+        assertEquals(Step.CALLS, FirstRunFlow.start(order, resumed = true, p = none.copy(access = true)))
         // the caller name card is not asked again: all core allowed is Done, whatever the ringtone lights say
         assertEquals(Step.DONE, FirstRunFlow.start(order, resumed = true, p = all.copy(callerName = null)))
         // and from the last core card it goes straight to Done, never Pick apps
-        assertEquals(Step.DONE, FirstRunFlow.next(Step.KEEP_RUNNING, order, none))
+        assertEquals(Step.DONE, FirstRunFlow.next(Step.CALLS, order, none))
     }
 
     @Test fun backGoesToThePreviousStepAndNotFromWelcome() {
         assertNull(FirstRunFlow.back(Step.WELCOME, phone3))
         assertEquals(Step.NOTIFICATIONS, FirstRunFlow.back(Step.CALLS, phone3))
-        assertEquals(Step.KEEP_RUNNING, FirstRunFlow.back(Step.PICK_APPS, FirstRunFlow.order(phone3 = false, resumed = false)))
+        assertEquals(Step.CALLS, FirstRunFlow.back(Step.PICK_APPS, FirstRunFlow.order(phone3 = false, resumed = false)))
     }
 
     @Test fun positionCountsTheStepsBetweenWelcomeAndDone() {
         assertNull(FirstRunFlow.position(Step.WELCOME, phone3))
         assertNull(FirstRunFlow.position(Step.DONE, phone3))
-        assertEquals(1 to 5, FirstRunFlow.position(Step.NOTIFICATIONS, phone3))
-        assertEquals(4 to 4, FirstRunFlow.position(Step.PICK_APPS, FirstRunFlow.order(phone3 = false, resumed = false)))
+        assertEquals(1 to 4, FirstRunFlow.position(Step.NOTIFICATIONS, phone3))
+        assertEquals(3 to 3, FirstRunFlow.position(Step.PICK_APPS, FirstRunFlow.order(phone3 = false, resumed = false)))
+    }
+
+    @Test fun firstRunNeverAsksToKeepRunningInTheBackground() {
+        // no battery-optimisation card: nobody should be told the app sits in the background
+        assertTrue(Step.entries.none { it.name.contains("KEEP") || it.name.contains("BATTERY") })
+        assertTrue(Perms().missingNames.none { "running" in it.lowercase() })
     }
 
     @Test fun firstRunNeverAsksToPostNotifications() {
         // POST_NOTIFICATIONS is asked by the feature that first needs it (the timer), never as a card
-        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.KEEP_RUNNING, Step.CALLER_NAME), FirstRunFlow.CARDS)
+        assertEquals(listOf(Step.NOTIFICATIONS, Step.CALLS, Step.CALLER_NAME), FirstRunFlow.CARDS)
         assertTrue(Step.entries.none { it.name.contains("POST") })
     }
 
@@ -236,14 +242,14 @@ class FirstRunFlowTest {
         // the microphone, a picked app or double lights are not core permissions
         assertNull(permissionBanner(HomeStatus(microphone = false, appsPicked = false, doubleLights = false).missing))
         // two or fewer: named
-        assertEquals("Keep running needs permission", permissionBanner(HomeStatus(keepRunning = false).missing))
+        assertEquals("Contacts needs permission", permissionBanner(HomeStatus(contacts = false).missing))
         assertEquals("Notification access and Contacts need permission", permissionBanner(HomeStatus(access = false, contacts = false).missing))
         // skipping only the Calls card leaves two
         assertEquals("Call screening and Contacts need permission", permissionBanner(HomeStatus(screening = false, contacts = false).missing))
         assertEquals("3 things need permission", permissionBanner(HomeStatus(access = false, screening = false, contacts = false).missing))
-        assertEquals(4, HomeStatus(access = false, screening = false, contacts = false, keepRunning = false).missing.size)
+        assertEquals(3, HomeStatus(access = false, screening = false, contacts = false).missing.size)
         assertEquals(0, all.missingCore)
-        assertEquals(4, none.missingCore)
+        assertEquals(3, none.missingCore)
     }
 
     @Test fun profileSaysHowManyNeedPermission() {

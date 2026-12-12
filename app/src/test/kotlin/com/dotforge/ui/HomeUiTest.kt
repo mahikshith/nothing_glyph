@@ -274,14 +274,14 @@ class HomeUiTest {
     // ---------------------------------------------------------------- the checklist (row 51, parity row 66)
 
     @Test fun theChecklistShowsOnlyWhatIsLeftAndHides() {
-        home(status = HomeStatus(access = false, doubleLights = false, keepRunning = false))
+        home(status = HomeStatus(access = false, doubleLights = false, contacts = false))
         rule.onNodeWithText("Finish setting up").assertExists()
         rule.onNodeWithText("1 of 2 done").assertExists()
         rule.onNodeWithText("Stop double lights").assertExists()
         // done lines collapse into the count; permissions are the banner's one line, not the checklist's
         rule.onNodeWithText("Pick your apps").assertDoesNotExist()
         rule.onNodeWithText("Keep DotForge running").assertDoesNotExist()
-        rule.onNodeWithText("Notification access and Keep running need permission").assertExists()
+        rule.onNodeWithText("Notification access and Contacts need permission").assertExists()
         rule.onNodeWithText("Hide").tap()
         rule.waitForIdle()
         rule.onNodeWithText("Finish setting up").assertDoesNotExist()

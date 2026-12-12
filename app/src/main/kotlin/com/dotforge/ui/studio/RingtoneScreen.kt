@@ -214,6 +214,7 @@ fun RingtoneReady(
     var menu by remember { mutableStateOf(startMenu) }
     var flip by remember { mutableStateOf(startFlip) }
     var ask by remember { mutableStateOf<SetTarget?>(null) }
+    var askingContacts by remember { mutableStateOf(false) }
     var waiting by remember { mutableStateOf<SetTarget?>(null) }
     var pending by remember { mutableStateOf<Uri?>(null) }
     // "Flip your phone over" for 3 s when the preview starts: the lights are on the back
@@ -254,7 +255,7 @@ fun RingtoneReady(
         when {
             t == SetTarget.CONTACT -> onSet(t) { u ->
                 pending = u
-                if (RingtoneActions.canWriteContacts(ctx)) pickContact.launch(null) else askContacts.launch(Manifest.permission.WRITE_CONTACTS)
+                if (RingtoneActions.canWriteContacts(ctx)) pickContact.launch(null) else askingContacts = true
             }
             !RingtoneActions.canWriteSettings(ctx) -> ask = t
             else -> onSet(t) { u -> apply(t, u) }
@@ -357,6 +358,15 @@ fun RingtoneReady(
                 }
             }
         }
+    }
+    // what DotForge does with contacts, said before Android's dialog
+    if (askingContacts) ConfirmDialog(
+        "Allow editing contacts",
+        "DotForge only changes the ringtone of the person you pick. " + com.dotforge.setup.ContactsPrivacy.SHORT, "Allow",
+        onDismiss = { askingContacts = false },
+    ) {
+        askingContacts = false
+        askContacts.launch(Manifest.permission.WRITE_CONTACTS)
     }
     ask?.let { t ->
         ConfirmDialog(

@@ -68,8 +68,9 @@ Every step explains why it is needed. Tap **Allow** to open the Android screen f
 |---|---|
 | **Notification access** | The main one. It lets DotForge see that a notification arrived so it can light the Glyph. It also lets DotForge read the caller's name from caller ID apps, and the progress of deliveries and downloads. |
 | **Calls** | Lets DotForge block spam calls and show who is calling, using your contacts. Android asks twice: once to let DotForge screen calls, then for your contacts. |
-| **Keep running** | Lets DotForge keep working when the screen is off, so the Glyph still lights up. |
 | **Show the caller's name** (optional) | A tip about ringtone lights. See below. |
+
+**Your contacts stay on your phone.** Before Android asks for Contacts, DotForge shows what it does with them: everything runs on the phone and works without internet, there is no DotForge server or account, and contacts are only used to spot spam and follow your rules. DotForge only goes online to download things like the spam number list or ringtones, and never sends your contacts.
 
 If you installed DotForge from a file instead of a store, Android may say it **blocked access** to notifications. DotForge then shows three steps: tap **Open App info**, tap the three dots at the top right and choose **Allow restricted settings**, then come back and tap **Try again**.
 
@@ -916,7 +917,6 @@ The **Permissions** page lists each one with a green "Allowed" or a red "Needed"
 | **Notification access** | Lights the Glyph for your apps, caller names and live progress. |
 | **Call screening** | Blocks spam calls and shows who is calling. |
 | **Contacts** | Names for people and callers. |
-| **Keep running** | So the Glyph still lights when the screen is off. |
 
 **Only for some features**
 
@@ -961,13 +961,12 @@ Check these, in order:
 
 1. Is the phone a Phone (3), and is the Glyph on in Nothing's settings? Home says **The Glyph is off in Settings** if not.
 2. Is **Notification access** allowed? Look for a banner on Home or the Permissions page.
-3. Is **Keep running** allowed? Without it Android may stop DotForge when the screen is off.
-4. Is **Alerts** paused on Home, or is **Quiet** on? Check the Alerts and Quiet tiles.
-5. Is the phone face down or in a pocket? Nothing hides lights from apps then. Turn the phone face up.
-6. Is the app's row switched on in **Alerts > Apps**?
-7. Is another light using the Glyph, like the torch or a toy? Home says so.
-8. Open **Alerts > History** to see why that alert was skipped, for example "Skipped · Quiet" or "Skipped · phone face down".
-9. If Android says access is blocked after installing from a file, use **Open App info**, then the three dots, then **Allow restricted settings**.
+3. Is **Alerts** paused on Home, or is **Quiet** on? Check the Alerts and Quiet tiles.
+4. Is the phone face down or in a pocket? Nothing hides lights from apps then. Turn the phone face up.
+5. Is the app's row switched on in **Alerts > Apps**?
+6. Is another light using the Glyph, like the torch or a toy? Home says so.
+7. Open **Alerts > History** to see why that alert was skipped, for example "Skipped · Quiet" or "Skipped · phone face down".
+8. If Android says access is blocked after installing from a file, use **Open App info**, then the three dots, then **Allow restricted settings**.
 
 **I see two different lights for one alert.**
 That is Nothing's own light plus DotForge's. Tap **Fix** next to "Stop double lights" on Home (or on the app's row) and set that app to **Sound only** in Nothing's Glyph settings.

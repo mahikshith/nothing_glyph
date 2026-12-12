@@ -28,8 +28,6 @@
     <!-- Toys page > Get toys: installs a toy APK from GitHub; Android's "Install unknown apps" switch is asked
          for then, with Not now, and Android confirms each install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- "Keep DotForge running": asks Android to leave the app out of battery optimisation. -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Timer & stopwatch: a foreground service keeps a running timer on the Glyph; an exact alarm wakes the
          phone when it ends; a wake lock keeps the burst going until it is dismissed; the Live Update is a
          promoted ongoing notification (Android 16). -->

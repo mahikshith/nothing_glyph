@@ -195,7 +195,7 @@ abstract class HomeScreens : ScreenshotTest() {
     }
 
     @Test fun checklist() {
-        home(HomeStatus(access = false, screening = false, appsPicked = false, doubleLights = false, keepRunning = false, microphone = false))
+        home(HomeStatus(access = false, screening = false, appsPicked = false, doubleLights = false, microphone = false))
         settle()
         capture(f, "13-home-alerts-are-off-checklist")
         down("Stop double lights")
