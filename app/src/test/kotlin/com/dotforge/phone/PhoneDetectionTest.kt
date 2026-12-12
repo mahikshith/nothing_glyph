@@ -27,7 +27,7 @@ class PhoneDetectionTest {
     @Test fun theStoredPickCountsOnlyOnAPhoneNothingCanName() {
         assertEquals(Resolution(pro, PhoneSource.PICKED), PhoneDetection.resolve(null, "Pixel 9", "phone4apro"))
         assertEquals(Resolution(phone3, PhoneSource.PICKED), PhoneDetection.resolve(null, "sdk_gphone64_x86_64", "phone3"))
-        // the plain Phone (4a) has a Glyph Bar, not a matrix: not detected, so a pick applies
+        // the plain Phone (4a) has a Glyph Bar, not a matrix: not detected, so a pick applies to previews only
         assertEquals(Resolution(pro, PhoneSource.PICKED), PhoneDetection.resolve(null, "A069", "phone4apro"))
     }
 
@@ -56,5 +56,15 @@ class PhoneDetectionTest {
         }
         assertFalse(PhoneSettings.deviceOnly("dotforge", "brightness"))
         assertFalse(PhoneSettings.deviceOnly("toys", PhoneSettings.KEY_PICKED))
+    }
+
+    @Test fun onlyADetectedMatrixPhoneDrivesTheGlyph() {
+        assertTrue(com.dotforge.engine.MatrixDevices.usesHardware(true, PhoneDetection.resolve(null, "A069P", null)))
+        assertTrue(com.dotforge.engine.MatrixDevices.usesHardware(true, PhoneDetection.resolve(null, "A024", null)))
+        // a Nothing phone without a matrix (plain 4a) never registers, picked phone or not
+        assertFalse(com.dotforge.engine.MatrixDevices.usesHardware(true, PhoneDetection.resolve(null, "A069", null)))
+        assertFalse(com.dotforge.engine.MatrixDevices.usesHardware(true, PhoneDetection.resolve(null, "A069", "phone4apro")))
+        // other makers only preview
+        assertFalse(com.dotforge.engine.MatrixDevices.usesHardware(false, PhoneDetection.resolve(null, "A024", null)))
     }
 }

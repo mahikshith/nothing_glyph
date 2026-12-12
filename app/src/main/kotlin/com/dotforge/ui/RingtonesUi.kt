@@ -289,9 +289,17 @@ private fun ColumnScope.ReadyContent(session: ImportSession, src: RingtoneSource
     }
 }
 
+/** What importing a matrix ringtone does: names the phone it was made for (Phone (3) or (4a) Pro, by its row width). */
+internal fun matrixRingtoneText(k: ImportKind.Phone3): String {
+    val made = com.dotforge.device.DeviceProfiles.forCellCount(k.rows.firstOrNull()?.size ?: GlyphRingtone.PHONE3_COLUMNS)
+        ?: com.dotforge.device.DeviceProfile.Phone3
+    val name = made.name.removePrefix("Nothing ")
+    return if (com.dotforge.AppGraph.profile.size == made.size) "Glyph ringtone for $name. Its lights are kept."
+        else "Glyph ringtone for $name. Its lights are fitted to the ${com.dotforge.ui.design.PhoneGrid.grid()} Glyph."
+}
+
 private fun describe(src: RingtoneSource): String = when (val k = src.kind) {
-    is ImportKind.Phone3 -> if (com.dotforge.AppGraph.profile.size == com.dotforge.device.DeviceProfile.Phone3.size) "Glyph ringtone for Phone (3). Its lights are kept."
-        else "Glyph ringtone for Phone (3). Its lights are fitted to the ${com.dotforge.ui.design.PhoneGrid.grid()} Glyph."
+    is ImportKind.Phone3 -> matrixRingtoneText(k)
     is ImportKind.OtherPhone ->
         "Glyph ringtone for ${GlyphRingtone.phoneFor(k.columns) ?: "another phone"} (${k.columns} zones). Pick how the zones sit on the matrix."
     ImportKind.AudioOnly -> "Lights made from the music, from the part you pick (up to ${RingtoneImporter.MAX_SONG_MS / 1000} s)."

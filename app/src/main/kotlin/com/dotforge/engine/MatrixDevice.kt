@@ -2,6 +2,8 @@ package com.dotforge.engine
 
 import android.content.Context
 import android.os.Build
+import com.dotforge.phone.PhoneSettings
+import com.dotforge.phone.Resolution
 import com.dotforge.device.Frame
 import com.dotforge.driver.Channel
 import com.dotforge.driver.GlyphDriver
@@ -58,9 +60,17 @@ class GlyphMatrixDevice(context: Context, private val channel: Channel) : Matrix
 }
 
 object MatrixDevices {
-    /** True on Nothing phones. The driver itself reports whether this one has a matrix (register fails otherwise). */
+    /** True on Nothing phones. */
     val isNothingPhone: Boolean get() = Build.MANUFACTURER.equals("Nothing", ignoreCase = true)
 
+    /**
+     * The real Glyph only on a Nothing phone whose matrix was detected (SDK or model). A Nothing phone without a
+     * matrix (plain 4a, 2a, 3a...) or with a hand-picked phone gets the preview, so a pick changes previews only and
+     * DotForge never registers for a matrix the phone doesn't have.
+     */
+    fun usesHardware(nothing: Boolean = isNothingPhone, resolution: Resolution = PhoneSettings.resolution): Boolean =
+        nothing && resolution.detected
+
     fun create(context: Context, channel: Channel): MatrixDevice =
-        if (isNothingPhone) GlyphMatrixDevice(context, channel) else PreviewDevice
+        if (usesHardware()) GlyphMatrixDevice(context, channel) else PreviewDevice
 }

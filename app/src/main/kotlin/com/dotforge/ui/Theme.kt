@@ -69,6 +69,8 @@ fun MatrixView(
     version: Int = 0,
     onCell: ((Int, Int) -> Unit)? = null,
     onRelease: (() -> Unit)? = null,
+    /** False for a view of what the Glyph itself shows (Diagnostics): it stays on [profile]. */
+    followPreview: Boolean = true,
 ) {
     val cb by rememberUpdatedState(onCell)
     val end by rememberUpdatedState(onRelease)
@@ -90,7 +92,7 @@ fun MatrixView(
             }
     }
     // the editor draws on its own grid; previews follow the preview phone
-    val target = if (onCell != null) profile else rememberPreviewProfile()
+    val target = if (onCell != null || !followPreview) profile else rememberPreviewProfile()
     val shown = remember(pixels, profile, target, version) { PhoneGrid.fit(pixels, profile, target) }
     Canvas(modifier.then(input)) {
         if (version < 0) return@Canvas // reading version makes in-place edits redraw

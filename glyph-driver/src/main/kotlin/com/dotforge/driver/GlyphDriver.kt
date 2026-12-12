@@ -52,6 +52,8 @@ object GlyphDriver {
     private const val TAG = "GlyphDriver"
     private const val CLOSE_TIMEOUT_MS = 1500L
     private const val MAX_CALL_LOG = 40
+    /** Refused register calls in a row before the driver stops reconnecting (until the next acquire). */
+    private const val MAX_REGISTER_REFUSALS = 3
     /** Full scale of one matrix cell on the SDK's raw int[] path. */
     private const val HW_MAX = 4095
 
@@ -90,6 +92,8 @@ object GlyphDriver {
     private var appContext: Context? = null
     @Volatile private var connectGeneration = 0
     private var reconnectAttempts = 0
+    /** Register calls refused in a row. A phone whose Glyph doesn't take this target keeps refusing, so stop then. */
+    private var registerRefusals = 0
     private var reconnectScheduled = false
 
     @Volatile private var drewToy = false
@@ -139,7 +143,7 @@ object GlyphDriver {
         synchronized(lock) {
             appContext = context.applicationContext
             refs++
-            if (refs == 1) connect()
+            if (refs == 1) { registerRefusals = 0; connect() }
         }
     }
 
@@ -180,6 +184,7 @@ object GlyphDriver {
                     record("register($target)", ok, if (ok) null else "returned false")
                     if (ok) {
                         reconnectAttempts = 0
+                        registerRefusals = 0
                         // a frame left on the panel by an earlier process stays until someone closes it
                         if (closeOnConnect && pending.getValue(Channel.APP).get() == null) {
                             call("closeAppMatrix(on connect)") { m.closeAppMatrix() }
@@ -188,6 +193,10 @@ object GlyphDriver {
                         closeOnConnect = false
                         _state.value = DriverState.Ready
                         if (hasPending()) schedulePump()
+                    } else if (++registerRefusals >= MAX_REGISTER_REFUSALS) {
+                        // e.g. a Nothing phone without this matrix: retrying every few seconds only drains the battery
+                        _state.value = DriverState.Error("register refused $registerRefusals times; not retrying")
+                        _stats.update { it.copy(lastError = "register refused; not retrying") }
                     } else fail("register returned false")
                 } catch (t: Throwable) {
                     record("register", false, t.toString())

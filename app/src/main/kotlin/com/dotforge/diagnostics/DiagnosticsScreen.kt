@@ -120,7 +120,7 @@ fun DiagnosticsScreen(onClose: () -> Unit, vm: DiagnosticsViewModel = viewModel(
             Text("Talks to the Glyph driver directly; rules and torch pause while this is open.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
-            MatrixView(frame, AppGraph.profile, Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            MatrixView(frame, AppGraph.profile, Modifier.fillMaxWidth().padding(horizontal = 24.dp), followPreview = false)
         }
 
         item {
