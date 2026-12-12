@@ -2,7 +2,7 @@ package com.dotforge.ui.home
 
 import android.content.Context
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -141,8 +141,8 @@ private fun PresetTile(item: LibraryItem, selected: Boolean, modifier: Modifier,
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     // a press is felt at once (scale 0.97); nothing else moves on a screen people open many times a day
-    val scale by animateFloatAsState(if (pressed && !reduce) 0.97f else 1f, if (reduce) snap() else tween(PRESS_MS, easing = EaseOut), label = "press")
-    val ring by animateColorAsState(if (selected) Color.White else Color.Transparent, if (reduce) snap() else tween(SELECT_MS, easing = EaseOut), label = "ring")
+    val scale by animateFloatAsState(if (pressed && !reduce) 0.97f else 1f, if (reduce) snap<Float>() else tween<Float>(PRESS_MS, easing = EaseOut), label = "press")
+    val ring by animateColorAsState(if (selected) Color.White else Color.Transparent, if (reduce) snap<Color>() else tween<Color>(SELECT_MS, easing = EaseOut), label = "ring")
     // only the preset that is on plays, so Home stays calm; with Remove animations it stays still
     var frame by remember(item.id, p) { mutableStateOf(poster) }
     LaunchedEffect(item.id, p, selected, reduce) {

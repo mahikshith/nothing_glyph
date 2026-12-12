@@ -500,7 +500,7 @@ fun PrivacyNote(modifier: Modifier = Modifier) {
         Column(Modifier.padding(16.dp).semantics(mergeDescendants = true) {}) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Filled.Lock, contentDescription = null, tint = Color.White,
+                    com.dotforge.ui.design.DfIcons.Lock, contentDescription = null, tint = Color.White,
                     modifier = Modifier.padding(end = 8.dp).size(18.dp),
                 )
                 Text(p.TITLE, fontWeight = FontWeight.Medium, color = Color.White)
@@ -531,7 +531,7 @@ fun ContactsAsk(setup: Setup, title: String, why: String, modifier: Modifier = M
             Text(why, color = Muted, fontSize = 13.sp)
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Top) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Filled.Lock, contentDescription = null, tint = Muted,
+                    com.dotforge.ui.design.DfIcons.Lock, contentDescription = null, tint = Muted,
                     modifier = Modifier.padding(top = 2.dp, end = 6.dp).size(14.dp),
                 )
                 Text(com.dotforge.setup.ContactsPrivacy.SHORT, color = Muted, fontSize = 13.sp)
