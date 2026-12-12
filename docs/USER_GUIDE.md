@@ -70,7 +70,7 @@ Every step explains why it is needed. Tap **Allow** to open the Android screen f
 | **Calls** | Lets DotForge block spam calls and show who is calling, using your contacts. Android asks twice: once to let DotForge screen calls, then for your contacts. |
 | **Show the caller's name** (optional) | A tip about ringtone lights. See below. |
 
-**Your contacts stay on your phone.** Before Android asks for Contacts, DotForge shows what it does with them: everything runs on the phone and works without internet, there is no DotForge server or account, and contacts are only used to spot spam and follow your rules. DotForge only goes online to download things like the spam number list or ringtones, and never sends your contacts.
+**Your contacts never leave your phone.** Before Android asks for Contacts, DotForge shows what it does with them: contacts are read on the phone and never uploaded, there is no DotForge account or server, and they're only used to spot spam and follow your rules. DotForge does go online to download things like the spam number list, ringtones and the weather (the weather uses your rough location), but it never sends your contacts.
 
 If you installed DotForge from a file instead of a store, Android may say it **blocked access** to notifications. DotForge then shows three steps: tap **Open App info**, tap the three dots at the top right and choose **Allow restricted settings**, then come back and tap **Try again**.
 

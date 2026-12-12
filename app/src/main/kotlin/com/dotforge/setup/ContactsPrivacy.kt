@@ -13,17 +13,17 @@ package com.dotforge.setup
  * - Spam checks and rules run on the phone and keep working offline; the spam number list is a cached download.
  */
 object ContactsPrivacy {
-    const val TITLE = "Your contacts stay on this phone"
+    const val TITLE = "Your contacts never leave your phone"
 
     val POINTS = listOf(
-        "DotForge runs entirely on your phone and works without internet.",
-        "There's no DotForge server or account, so nothing is uploaded.",
-        "Contacts are only used to spot spam and to follow your rules.",
+        "DotForge reads your contacts on this phone and never uploads them.",
+        "There's no DotForge account or server to send them to.",
+        "They're only used to spot spam and to follow your rules.",
     )
 
-    /** The honest footnote: the one time DotForge goes online, and what it never sends. */
-    const val DOWNLOADS = "DotForge only goes online to download things like the spam number list or ringtones, and never sends your contacts."
+    /** The honest footnote: when DotForge does go online, and what it never sends. */
+    const val DOWNLOADS = "DotForge goes online only to download things like the spam number list, ringtones and the weather. Your contacts are never sent."
 
     /** One sentence for small spaces (an inline ask under a page's own reason). */
-    const val SHORT = "Read on this phone only, never uploaded. DotForge works offline and has no server."
+    const val SHORT = "Your contacts never leave this phone. They're only used for spam and your rules."
 }

@@ -489,7 +489,7 @@ private fun Sheet(
 }
 
 /**
- * The privacy promise shown before Android's Contacts dialog: on the phone only, works offline, no server, used for
+ * The privacy promise shown before Android's Contacts dialog: contacts never leave the phone, no server, used for
  * spam and rules only, plus the one footnote about downloads (see [com.dotforge.setup.ContactsPrivacy]). An inset
  * panel, so it reads as one thing and not as more body text.
  */
