@@ -55,6 +55,9 @@ import com.dotforge.ui.rememberAppLabel
 
 private fun filters(f: (FilterSettings) -> FilterSettings) = AppGraph.filters.updateFilters(f)
 
+/** The page that orders alerts, and every row that opens it (it was "Who wins"). */
+const val WHO_WINS_TITLE = "Which alert shows first"
+
 /**
  * Add an app (row 56): search, "Sent notifications this week" first, a skeleton while the list builds. One tap
  * adds the app and opens its sheet; apps already added say "Added" and open theirs. [mode]: "app" adds an app
@@ -151,7 +154,7 @@ private fun AppList(apps: List<AppEntry>, added: Set<String>, multi: Boolean, pi
     }
 }
 
-/** Alerts > ⋮ > Alert settings: Quiet, Who wins, when alerts light, what counts as checking. */
+/** Alerts > ⋮ > Alert settings: Quiet, Which alert shows first, when alerts light, what counts as checking. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AlertSettingsPage(nav: Nav) {
@@ -163,22 +166,22 @@ fun AlertSettingsPage(nav: Nav) {
             RowGroup {
                 ListRow("Quiet", subtitle = c?.let { QuietText.status(f, it) } ?: "Off", trailing = { Chevron() }) { nav.push(Page.Quiet) }
                 RowDivider()
-                ListRow("Who wins", subtitle = "Calls, then people, then apps", trailing = { Chevron() }) { nav.push(Page.WhoWins) }
+                ListRow(WHO_WINS_TITLE, subtitle = "Calls, then people, then apps", trailing = { Chevron() }) { nav.push(Page.WhoWins) }
             }
         }
-        item(key = "light-label") { SectionLabel("Light alerts") }
+        item(key = "light-label") { SectionLabel("When alerts light") }
         item(key = "light") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
                 LightWhen.entries.forEach { w -> Chip(w.label, f.lightWhen == w) { filters { it.copy(lightWhen = w) } } }
             }
-            Hint("Nothing hides lights from apps when the phone is face down or in a pocket. DotForge alerts show when the phone is face up.")
+            Hint("Alerts show only when the phone is face up. Nothing hides app lights when it's face down or in a pocket.")
         }
         item(key = "check-label") { SectionLabel("Until you check") }
         item(key = "check") {
             RowGroup {
-                SwitchRow("Unlocking counts as checking", "Off: alerts stay until you open or dismiss them", f.unlockChecks) { on -> filters { it.copy(unlockChecks = on) } }
+                SwitchRow("Unlocking counts as checking", "When off, an alert stays until you open or swipe away its notification", f.unlockChecks) { on -> filters { it.copy(unlockChecks = on) } }
             }
-            Text("Stop waiting after", style = MaterialTheme.typography.titleSmall, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Gap))
+            Text("Turn the light off after", style = MaterialTheme.typography.titleSmall, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Gap))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
                 listOf(1 to "1 h", 4 to "4 h", 0 to "Never").forEach { (h, t) -> Chip(t, f.waitCapHours == h) { filters { it.copy(waitCapHours = h) } } }
             }
@@ -226,7 +229,7 @@ fun QuietPage(nav: Nav) {
                 RowDivider()
                 SwitchRow("Follow Nothing's bedtime", null, f.quiet.followBedtime) { on -> filters { it.copy(quiet = it.quiet.copy(followBedtime = on)) } }
                 RowDivider()
-                SwitchRow("While I'm using the phone", "Alerts made while you use it show briefly once it locks", f.whileUsing) { on -> filters { it.copy(whileUsing = on) } }
+                SwitchRow("While I'm using the phone", "Alerts that arrive then show briefly when you lock it", f.whileUsing) { on -> filters { it.copy(whileUsing = on) } }
             }
         }
         item(key = "during-label") { SectionLabel("During Quiet") }
@@ -246,7 +249,7 @@ fun QuietPage(nav: Nav) {
     }
 }
 
-/** Row 49: Who wins. Calls first, then people, then apps, each level in the order set here. */
+/** Row 49: Which alert shows first (it was Who wins). Calls first, then people, then apps, each level in the order set here. */
 @Composable
 fun WhoWinsPage(nav: Nav) {
     val f by AppGraph.filters.filters.collectAsStateWithLifecycle()
@@ -254,8 +257,8 @@ fun WhoWinsPage(nav: Nav) {
     val label = rememberAppLabel()
     val list = SimpleRules.whoWins(rules, f.order)
     fun move(r: Rule, by: Int) = filters { it.copy(order = SimpleRules.move(rules, it.order, r.id, by)) }
-    com.dotforge.ui.design.Page("Who wins", onBack = nav::pop) {
-        item(key = "hint") { Hint("Calls always come first. Then people, then apps: the higher one shows first when two arrive together. The newest shows first within one, and nothing is cut in its first 2 seconds.") }
+    com.dotforge.ui.design.Page(WHO_WINS_TITLE, onBack = nav::pop) {
+        item(key = "hint") { Hint("Calls always come first, then people, then apps. Use the arrows to set the order within each list.") }
         listOf("People" to list.filter(SimpleRules::isPersonRule), "Apps" to list.filterNot(SimpleRules::isPersonRule)).forEach { (title, group) ->
             item(key = "label-$title") { SectionLabel(title) }
             item(key = "group-$title") {
@@ -292,7 +295,7 @@ fun PhoneMomentsPage(nav: Nav, setup: com.dotforge.ui.Setup, banners: AlertBanne
     var open by remember { mutableStateOf<String?>(null) }
     val moments = rules.filter { it.moment != null }.sortedBy { it.moment!!.ordinal }
     com.dotforge.ui.design.Page("Phone moments", onBack = nav::pop) {
-        item(key = "hint") { Hint("The Glyph shows something when these happen on the phone.") }
+        item(key = "hint") { Hint("Light the Glyph when something happens on your phone, like unlocking it.") }
         item(key = "moments") {
             RowGroup {
                 moments.forEachIndexed { i, r ->

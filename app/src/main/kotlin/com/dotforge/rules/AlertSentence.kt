@@ -90,6 +90,67 @@ object AlertSentence {
         }
     }
 
+    /**
+     * The sheet's one plain line under the preview, "if this happens, this is what lights up":
+     * "WhatsApp messages from anyone show the WhatsApp icon until you check." It says when and what, never how;
+     * the sound and the rest are the sheet's rows.
+     */
+    fun plain(r: Rule, appName: String, designName: (String?) -> String? = { null }, hasIcon: (String) -> Boolean = { true }): String {
+        val glyph = glyphWord(r, designName, hasIcon)
+        // what the Glyph shows, as the object of "show": null when it shows nothing
+        val what: String? = when (r.glyph) {
+            GlyphStyle.NONE -> null
+            GlyphStyle.NAME -> if (SimpleRules.isPersonRule(r)) "their name" else "the sender's name"
+            GlyphStyle.APP_ICON -> if (glyph == CHAT_BUBBLE) "the $CHAT_BUBBLE" else "the $appName icon"
+            GlyphStyle.DESIGN -> designName(r.designId)?.let { "your design “$it”" } ?: "your design"
+            else -> "the $glyph"
+        }
+        val show = SimpleRules.showText(r)
+        fun line(subject: String) = if (what == null) "$subject don't light the Glyph." else "$subject show $what $show."
+        return when {
+            r.id == SimpleRules.PHONE_CALLS -> when {
+                r.callShow == CallShow.NAME || (what == null && r.callShow == CallShow.BOTH) -> "Calls show the caller's name while they ring."
+                what == null -> "Calls don't light the Glyph."
+                r.callShow == CallShow.GLYPH -> "Calls show $what while they ring."
+                else -> "Calls show $what, then the caller's name, while they ring."
+            }
+            r.moment != null -> if (what == null) "When ${r.moment.sentence}, nothing shows." else "When ${r.moment.sentence}, the Glyph shows $what $show."
+            r.id == SimpleRules.REMINDERS -> line("Reminders and events")
+            SimpleRules.isGroupRule(r) -> line("Calls and messages from anyone in ${r.name}")
+            SimpleRules.isPersonRule(r) -> line("Messages from ${r.name}, in any app,")
+            else -> {
+                val who = whoWord(r)
+                when {
+                    r.packages.size == 1 -> {
+                        val noun = if (r.packages[0] in RuleEngine.MESSAGE_APPS) "messages" else "notifications"
+                        line("$appName $noun from ${if (who == "everyone") "anyone" else who}")
+                    }
+                    else -> {
+                        val from = if (r.packages.isEmpty()) "any app" else if (r.packages.all { it in RuleEngine.MESSAGE_APPS }) "your chat apps" else "${r.packages.size} apps"
+                        line("Alerts for ${r.name} from $from" + if (who == "everyone") "" else ", sent by $who,")
+                    }
+                }
+            }
+        }
+    }
+
+    /** The sheet's "Shows" row: "App icon", "Heart glyph", "Their name". */
+    fun glyphValue(r: Rule, designName: (String?) -> String? = { null }, hasIcon: (String) -> Boolean = { true }): String =
+        glyphWord(r, designName, hasIcon).replaceFirstChar { it.uppercase() }
+
+    /** The sheet's "From" row: "Everyone", "Ann", "3 people". */
+    fun whoValue(r: Rule): String = whoWord(r).replaceFirstChar { it.uppercase() }
+
+    /** The sheet's "For how long" row: "Until you check", "Until you check · again every 5 min", "For 10 s". */
+    fun showValue(r: Rule): String {
+        val show = SimpleRules.showText(r).replaceFirstChar { it.uppercase() }
+        val m = if (r.until == com.dotforge.engine.Until.READ && r.moment == null) SimpleRules.remindMinutes(r) else 0
+        return if (m > 0) "$show · again every $m\u00A0min" else show
+    }
+
+    /** The sheet's "Sound" row: "App's own sound", "No sound", or the custom tune's name. */
+    fun soundValue(r: Rule): String = if (r.sound == SoundMode.CUSTOM) r.soundName ?: "Custom tune" else r.sound.label
+
     /** Where a rule listens, when it isn't a single app: "Any app", "Chat apps", "4 apps"; null for one app. */
     fun sourceWord(r: Rule): String? = when {
         r.id == SimpleRules.REMINDERS || r.id == SimpleRules.PHONE_CALLS || r.moment != null || SimpleRules.isPersonRule(r) -> null

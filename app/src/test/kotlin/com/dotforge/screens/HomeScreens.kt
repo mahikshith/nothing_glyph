@@ -88,14 +88,14 @@ abstract class HomeScreens : ScreenshotTest() {
 
     /** Scrolls Home down to [text] (the lower half: switches, lines, designs). */
     private fun down(text: String = "Recent designs") {
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText(text, substring = true))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(text, substring = true))
         rule.waitForIdle()
     }
 
     /** Scrolls to the very end of Home. */
     private fun bottom() {
         val n = list!!.layoutInfo.totalItemsCount
-        rule.onNode(hasScrollAction()).performScrollToIndex(n - 1)
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(n - 1)
         rule.waitForIdle()
     }
 
@@ -107,7 +107,7 @@ abstract class HomeScreens : ScreenshotTest() {
         val sizes = HashMap<Any, Int>()
         val n = list!!.layoutInfo.totalItemsCount
         for (i in 0 until n) {
-            rule.onNode(hasScrollAction()).performScrollToIndex(i)
+            rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(i)
             rule.waitForIdle()
             list!!.layoutInfo.visibleItemsInfo.forEach { sizes[it.key] = it.size }
         }
@@ -118,7 +118,7 @@ abstract class HomeScreens : ScreenshotTest() {
             val file = File(File(out, f).apply { mkdirs() }, "page-length.txt")
             file.appendText("%s_%s: %.2f screens (%d px of content, %d px viewport)\n".format(name, sizeName, total.toFloat() / viewport, total, viewport))
         }
-        rule.onNode(hasScrollAction()).performScrollToIndex(0)
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(0)
         rule.waitForIdle()
     }
 
@@ -266,7 +266,7 @@ abstract class HomeScreens : ScreenshotTest() {
         }
         settle()
         capture(f, "22-widget-settings-live")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Add widget"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Add widget"))
         settle()
         capture(f, "22b-widget-settings-live-end")
         show {
@@ -274,7 +274,7 @@ abstract class HomeScreens : ScreenshotTest() {
         }
         settle()
         capture(f, "23-widget-settings-favourite")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Add widget"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Add widget"))
         settle()
         capture(f, "23b-widget-settings-favourite-end")
         // the widget's own picture at a 2x2 and a 4x4 widget's size (xxhdpi), as the launcher shows it
@@ -294,7 +294,7 @@ abstract class HomeScreens : ScreenshotTest() {
                 Box(Modifier.fillMaxSize().background(Tokens.Background)) { ToysFeature(Nav(Tab.FEATURES), Setup(activity)) }
             }
         }
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Add the widget"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Add the widget"))
         settle()
         capture(f, "25-toys-add-the-widget")
         show {
@@ -302,7 +302,7 @@ abstract class HomeScreens : ScreenshotTest() {
                 Box(Modifier.fillMaxSize().background(Tokens.Background)) { com.dotforge.ui.settings.ProfilePage(Nav(Tab.HOME), emptyList()) }
             }
         }
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Home screen widget"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Home screen widget"))
         settle()
         capture(f, "26-profile-home-screen-widget")
     }

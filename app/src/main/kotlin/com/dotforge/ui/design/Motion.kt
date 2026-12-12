@@ -1,0 +1,465 @@
+package com.dotforge.ui.design
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
+
+/**
+ * Motion for the whole app, after Emil Kowalski's rules: UI motion stays under 300 ms, only transform and
+ * opacity move, things enter with a strong ease-out and leave faster than they came, every element leaves the way
+ * it entered, and each animation has a reduce-motion version (no movement, at most a fade).
+ */
+object Motion {
+    /** Things that enter or answer a touch: fast start, soft landing. */
+    val EaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+    /** Things that move from one place on screen to another (a sliding indicator). */
+    val EaseInOut = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
+    /** Panels and pages that slide in from an edge (the iOS drawer curve). */
+    val Drawer = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+
+    const val PressMs = 140
+    const val FastMs = 180
+    const val StandardMs = 220
+    const val EnterMs = 300
+    const val ExitMs = 200
+    /** The gap between items that come in one after another. */
+    const val StaggerMs = 40
+
+    fun <T> enter(reduce: Boolean, ms: Int = EnterMs): FiniteAnimationSpec<T> = if (reduce) snap() else tween(ms, easing = Drawer)
+    fun <T> exit(reduce: Boolean, ms: Int = ExitMs): FiniteAnimationSpec<T> = if (reduce) snap() else tween(ms, easing = EaseOut)
+    fun <T> move(reduce: Boolean, ms: Int = StandardMs): FiniteAnimationSpec<T> = if (reduce) snap() else tween(ms, easing = EaseOut)
+}
+
+// ---------------------------------------------------------------- touch
+
+/** A pressed card or button shrinks to 97% and springs back (140 ms ease-out), so a tap feels answered. */
+fun Modifier.pressScale(interaction: InteractionSource, scale: Float = 0.97f): Modifier = composed {
+    val pressed by interaction.collectIsPressedAsState()
+    val reduce = LocalReduceMotion.current
+    val s by animateFloatAsState(if (pressed && !reduce) scale else 1f, tween(Motion.PressMs, easing = Motion.EaseOut), label = "press")
+    graphicsLayer { scaleX = s; scaleY = s }
+}
+
+/**
+ * Comes in once, the first time this screen shows in a session: up 8 dp and from transparent, [index] x 40 ms
+ * after the first. Seen keys never animate again, so going back to a tab is instant.
+ */
+fun Modifier.staggerIn(key: String, index: Int): Modifier = composed {
+    val reduce = LocalReduceMotion.current
+    val first = remember(key) { !reduce && Entrance.seen.add(key) }
+    val progress = remember(key) { Animatable(if (first) 0f else 1f) }
+    LaunchedEffect(key) {
+        if (progress.value < 1f) {
+            delay((index * Motion.StaggerMs).toLong())
+            progress.animateTo(1f, tween(Motion.EnterMs, easing = Motion.EaseOut))
+        }
+    }
+    val lift = with(LocalDensity.current) { 8.dp.toPx() }
+    graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * lift
+    }
+}
+
+/** Which one-time entrances have played since the app started. */
+object Entrance {
+    val seen = mutableSetOf<String>()
+}
+
+/** Lets a full-width row (a carousel) reach past the list's side padding of [by] on each side. */
+fun Modifier.bleed(by: Dp): Modifier = layout { measurable, c ->
+    val px = by.roundToPx()
+    val wide = if (c.hasBoundedWidth) c.copy(minWidth = c.minWidth + 2 * px, maxWidth = c.maxWidth + 2 * px) else c
+    val p = measurable.measure(wide)
+    val w = (p.width - 2 * px).coerceIn(c.minWidth, c.maxWidth)
+    layout(w, p.height) { p.place(-px, 0) }
+}
+
+// ---------------------------------------------------------------- panels from an edge
+
+/** The side of the screen a panel slides in from (and back out to). */
+enum class Edge { START, END, TOP, BOTTOM }
+
+/**
+ * A panel that slides in from one [edge] over a dimmed screen and leaves through the same edge: back, a tap on the
+ * dim, the close button or a drag towards the edge closes it. Help and explanations come from the side (END), so
+ * they read as "more about this", while edits keep using bottom sheets.
+ */
+@Composable
+fun EdgeSheet(
+    onDismiss: () -> Unit,
+    title: String,
+    edge: Edge = Edge.END,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val reduce = LocalReduceMotion.current
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    var closing by remember { mutableStateOf(false) }
+    fun close() { closing = true; shown.targetState = false }
+    LaunchedEffect(shown.currentState, shown.isIdle, closing) {
+        if (closing && shown.isIdle && !shown.currentState) onDismiss()
+    }
+    Dialog(
+        onDismissRequest = ::close,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            AnimatedVisibility(shown, enter = fadeIn(Motion.enter(reduce)), exit = fadeOut(Motion.exit(reduce))) {
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = ::close),
+                )
+            }
+            val align = when (edge) {
+                Edge.START -> Alignment.CenterStart
+                Edge.END -> Alignment.CenterEnd
+                Edge.TOP -> Alignment.TopCenter
+                Edge.BOTTOM -> Alignment.BottomCenter
+            }
+            AnimatedVisibility(
+                shown,
+                modifier = Modifier.align(align),
+                enter = edgeEnter(edge, reduce),
+                exit = edgeExit(edge, reduce),
+            ) {
+                EdgePanel(edge, title, subtitle, onClose = ::close, content = content)
+            }
+        }
+    }
+}
+
+private fun edgeEnter(edge: Edge, reduce: Boolean): EnterTransition {
+    if (reduce) return fadeIn(tween(Motion.FastMs))
+    val spec = tween<androidx.compose.ui.unit.IntOffset>(Motion.EnterMs, easing = Motion.Drawer)
+    return when (edge) {
+        Edge.START -> slideInHorizontally(spec) { -it }
+        Edge.END -> slideInHorizontally(spec) { it }
+        Edge.TOP -> slideInVertically(spec) { -it }
+        Edge.BOTTOM -> slideInVertically(spec) { it }
+    }
+}
+
+private fun edgeExit(edge: Edge, reduce: Boolean): ExitTransition {
+    if (reduce) return fadeOut(tween(Motion.FastMs))
+    val spec = tween<androidx.compose.ui.unit.IntOffset>(Motion.ExitMs, easing = Motion.EaseOut)
+    return when (edge) {
+        Edge.START -> slideOutHorizontally(spec) { -it }
+        Edge.END -> slideOutHorizontally(spec) { it }
+        Edge.TOP -> slideOutVertically(spec) { -it }
+        Edge.BOTTOM -> slideOutVertically(spec) { it }
+    }
+}
+
+@Composable
+private fun EdgePanel(edge: Edge, title: String, subtitle: String?, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val side = edge == Edge.START || edge == Edge.END
+    val r = Tokens.SheetRadius
+    val shape = when (edge) {
+        Edge.START -> RoundedCornerShape(topEnd = r, bottomEnd = r)
+        Edge.END -> RoundedCornerShape(topStart = r, bottomStart = r)
+        Edge.TOP -> RoundedCornerShape(bottomStart = r, bottomEnd = r)
+        Edge.BOTTOM -> RoundedCornerShape(topStart = r, topEnd = r)
+    }
+    // a drag towards the panel's own edge pulls it along; let go past a third (or with a flick) and it closes
+    val scope = rememberCoroutineScope()
+    val drag = remember { Animatable(0f) }
+    val extent = remember { IntArray(1) { 1 } }
+    val toEdge = if (edge == Edge.START || edge == Edge.TOP) -1f else 1f
+    val dragState = rememberDraggableState { d -> scope.launch { drag.snapTo((drag.value + d * toEdge).coerceAtLeast(0f)) } }
+    BoxWithConstraints {
+        val wide = if (side) minOf(maxWidth * 0.88f, 400.dp) else maxWidth
+        Column(
+            Modifier
+                .then(if (side) Modifier.width(wide).fillMaxHeight() else Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.85f))
+                .onSizeChanged { extent[0] = if (side) it.width else it.height }
+                .graphicsLayer {
+                    val o = drag.value * toEdge
+                    if (side) translationX = o else translationY = o
+                }
+                .draggable(
+                    dragState, if (side) Orientation.Horizontal else Orientation.Vertical,
+                    onDragStopped = { v ->
+                        if (drag.value > extent[0] / 3f || v * toEdge > 1500f) onClose()
+                        else drag.animateTo(0f, tween(Motion.StandardMs, easing = Motion.EaseOut))
+                    },
+                )
+                .background(Tokens.Sheet, shape)
+                .border(1.dp, Tokens.Hairline, shape)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .semantics { paneTitle = title },
+        ) {
+            Row(Modifier.fillMaxWidth().padding(start = Tokens.Gutter + Tokens.Tiny, end = Tokens.Tiny, top = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(vertical = Tokens.Small)) {
+                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    subtitle?.let { Text(it, Modifier.padding(top = Tokens.Tiny), style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary) }
+                }
+                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White) }
+            }
+            Column(
+                Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    .padding(start = Tokens.Gutter + Tokens.Tiny, end = Tokens.Gutter + Tokens.Tiny, top = Tokens.Small, bottom = Tokens.Section),
+                content = content,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------- a note from the top
+
+/** Short confirmations ("Showing on the Glyph") that drop in from the top and leave on their own. */
+@Stable
+class TopNotices {
+    /** The last message (kept while it slides out). */
+    var text by mutableStateOf("")
+        private set
+    var visible by mutableStateOf(false)
+        private set
+    internal var id by mutableStateOf(0)
+        private set
+
+    fun show(message: String) { text = message; visible = true; id++ }
+    internal fun clear() { visible = false }
+}
+
+val LocalTopNotices = staticCompositionLocalOf<TopNotices?> { null }
+
+@Composable
+fun rememberTopNotices(): TopNotices? = LocalTopNotices.current
+
+/** Draws the current top notice over [content]: in from the top (300 ms), gone after 2 s, out the same way. */
+@Composable
+fun TopNoticeHost(content: @Composable () -> Unit) {
+    val notices = remember { TopNotices() }
+    val reduce = LocalReduceMotion.current
+    LaunchedEffect(notices.id) {
+        if (notices.visible) { delay(TOP_NOTICE_MS); notices.clear() }
+    }
+    CompositionLocalProvider(LocalTopNotices provides notices) {
+        Box(Modifier.fillMaxSize()) {
+            content()
+            AnimatedVisibility(
+                notices.visible,
+                modifier = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = Tokens.Small),
+                enter = edgeEnter(Edge.TOP, reduce) + fadeIn(tween(Motion.FastMs)),
+                exit = edgeExit(Edge.TOP, reduce) + fadeOut(tween(Motion.ExitMs)),
+            ) {
+                Row(
+                    Modifier.background(Color.White, CircleShape).padding(horizontal = Tokens.Gutter + Tokens.Tiny, vertical = Tokens.Gap)
+                        .semantics { androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(8.dp).background(Tokens.Accent, CircleShape))
+                    Spacer(Modifier.width(Tokens.Small + 2.dp))
+                    Text(notices.text, style = MaterialTheme.typography.labelLarge, color = Color.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+private const val TOP_NOTICE_MS = 2_000L
+
+// ---------------------------------------------------------------- centre carousel
+
+/** One card in a [CenterCarousel]: a live Glyph preview, a title and a short line, and what a tap on it opens. */
+class CarouselItem(
+    val key: String,
+    val title: String,
+    val line: String,
+    val onOpen: () -> Unit,
+    val preview: @Composable () -> Unit,
+)
+
+/**
+ * A centred carousel: the card in the middle is full size and plays its preview, its neighbours shrink to 86% and
+ * fade, so the eye lands on one choice at a time. Swipe to browse; tap the middle card to open it, or a side card
+ * to bring it to the middle. A tick of haptics marks each settle, and dots under it show where you are.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CenterCarousel(
+    items: List<CarouselItem>,
+    modifier: Modifier = Modifier,
+    label: String,
+    cardWidth: Dp = 216.dp,
+    cardHeight: Dp = 248.dp,
+    bleed: Dp = Tokens.Gutter,
+    start: Int = 0,
+    /** For choosing (a glyph): any tap picks that card and brings it to the middle, instead of a side tap only browsing. */
+    pickOnTap: Boolean = false,
+    /** The card shown as chosen (a white ring), if any. */
+    chosen: Int? = null,
+) {
+    if (items.isEmpty()) return
+    val reduce = LocalReduceMotion.current
+    val haptics = rememberHaptics()
+    val scope = rememberCoroutineScope()
+    val pager = rememberPagerState(initialPage = start.coerceIn(0, items.lastIndex)) { items.size }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { haptics.tick() } }
+    Column(modifier.bleed(bleed).fillMaxWidth().semantics { contentDescription = label }) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val side = ((maxWidth - cardWidth) / 2).coerceAtLeast(0.dp)
+            HorizontalPager(
+                pager,
+                contentPadding = PaddingValues(horizontal = side),
+                pageSpacing = Tokens.Gap,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxWidth().height(cardHeight),
+                key = { items[it].key },
+            ) { page ->
+                val item = items[page]
+                val centred = pager.settledPage == page
+                val interaction = remember { MutableInteractionSource() }
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val away = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+                            val s = lerp(1f, 0.86f, away)
+                            scaleX = s; scaleY = s
+                            alpha = lerp(1f, 0.5f, away)
+                        }
+                        .pressScale(interaction)
+                        .background(Tokens.Card, Tokens.CardShape)
+                        .border(
+                            if (chosen == page) 2.dp else 1.dp,
+                            when { chosen == page -> Color.White; centred -> Tokens.Hairline; else -> Color.Transparent },
+                            Tokens.CardShape,
+                        )
+                        .clickable(
+                            interactionSource = interaction, indication = null, role = Role.Button,
+                            onClickLabel = if (pickOnTap) "Use ${item.title}" else "Open ${item.title}",
+                        ) {
+                            if (pickOnTap) {
+                                haptics.confirm(); item.onOpen()
+                                if (pager.currentPage != page) scope.launch { pager.animateScrollToPage(page, animationSpec = Motion.enter(reduce)) }
+                            } else if (pager.currentPage == page) { haptics.confirm(); item.onOpen() }
+                            else scope.launch { pager.animateScrollToPage(page, animationSpec = Motion.enter(reduce)) }
+                        }
+                        .semantics(mergeDescendants = true) {
+                            stateDescription = (if (chosen == page) "In use, " else "") + "${page + 1} of ${items.size}"
+                        }
+                        .padding(Tokens.Gutter),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        // only the middle card animates: one moving thing at a time
+                        CompositionLocalProvider(LocalPreviewsPaused provides (!centred || pager.isScrollInProgress)) { item.preview() }
+                    }
+                    Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        item.line, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+            }
+        }
+        PagerDots(items.size, pager.currentPage, Modifier.align(Alignment.CenterHorizontally).padding(top = Tokens.Gap))
+    }
+}
+
+private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+/** Where you are in a carousel: a dot per card, the current one stretched into a short white bar. */
+@Composable
+fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    val reduce = LocalReduceMotion.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            val on = i == current
+            val w by animateDpAsState(if (on) 18.dp else 6.dp, Motion.move(reduce), label = "dot")
+            Box(Modifier.width(w).height(6.dp).background(if (on) Color.White else Tokens.DotOff, CircleShape))
+        }
+    }
+}

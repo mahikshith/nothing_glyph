@@ -241,7 +241,7 @@ abstract class LibraryScreens : ScreenshotTest() {
 
     /** Home's designs and "Choose a design" sit under the Glyph card and the switches. */
     private fun toDesigns() {
-        rule.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText("Choose a design"))
+        rule.onNode(androidx.compose.ui.test.hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(androidx.compose.ui.test.hasText("Choose a design"))
         rule.waitForIdle()
     }
 

@@ -66,14 +66,14 @@ abstract class FoundationScreens : ScreenshotTest() {
     @Test fun profile() {
         app(page(Page.Profile))
         capture(f, "10-profile-top")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Diagnostics"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Diagnostics"))
         capture(f, "11-profile-bottom")
     }
 
     @Test fun profileDeveloperRows() {
         com.dotforge.ui.settings.DevMode.set(true)
         app(page(Page.Profile))
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Hide developer rows"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Hide developer rows"))
         capture(f, "14-profile-developer-rows")
         com.dotforge.ui.settings.DevMode.set(false)
     }
@@ -152,7 +152,7 @@ abstract class FoundationScreens : ScreenshotTest() {
     @Test fun gallery() {
         app(page(Page.Components))
         capture(f, "40-components-rows")
-        val list = rule.onNode(hasScrollAction())
+        val list = rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange))
         list.performScrollToIndex(2)
         capture(f, "41-components-tiles-previews")
         list.performScrollToIndex(4)
@@ -169,14 +169,14 @@ abstract class FoundationScreens : ScreenshotTest() {
 
     @Test fun confirmDialog() {
         app(page(Page.Components))
-        rule.onNode(hasScrollAction()).performScrollToIndex(8)
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(8)
         rule.onNodeWithText("Open a confirm dialog").performClick()
         capture(f, "48-confirm-dialog")
     }
 
     @Test fun previewsWithRemoveAnimations() {
         show(reduceMotion = true) { ComponentGallery(onBack = {}) }
-        rule.onNode(hasScrollAction()).performScrollToIndex(3)
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(3)
         capture(f, "46-previews-remove-animations")
     }
 

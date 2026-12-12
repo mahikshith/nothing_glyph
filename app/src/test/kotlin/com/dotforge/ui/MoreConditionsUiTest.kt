@@ -152,11 +152,11 @@ class MoreConditionsUiTest {
             }
         }
         rule.waitForIdle()
-        rule.onNode(hasScrollAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("More conditions"))).performScrollToNode(hasText("More conditions"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("Filter by sender, title or text"))).performScrollToNode(hasText("Filter by sender, title or text"))
         rule.onNodeWithText("Title has “OTP”").assertExists()
-        // Advanced stays within 8 rows: brightness and speed share one
+        // More options stays within 8 rows: brightness and speed share one
         rule.onNodeWithText("Brightness and speed").assertExists()
-        rule.onNodeWithText("More conditions").tap()
+        rule.onNodeWithText("Filter by sender, title or text").tap()
         rule.waitForIdle()
         add("Who sent it", "isn't", "Bank")
         rule.onNodeWithText("Save").tap()
@@ -174,8 +174,8 @@ class MoreConditionsUiTest {
         rule.waitForIdle()
         rule.onNodeWithText("Words").tap()
         rule.onNode(hasSetTextAction() and hasContentDescription("Words")).performTextInput("loan")
-        rule.onNode(hasScrollAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("More conditions"))).performScrollToNode(hasText("More conditions"))
-        rule.onNodeWithText("More conditions").tap()
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("Filter by sender, title or text"))).performScrollToNode(hasText("Filter by sender, title or text"))
+        rule.onNodeWithText("Filter by sender, title or text").tap()
         rule.waitForIdle()
         add("Contacts", "isn't a contact")
         rule.onNodeWithText("Block only when these are true too.").assertExists()

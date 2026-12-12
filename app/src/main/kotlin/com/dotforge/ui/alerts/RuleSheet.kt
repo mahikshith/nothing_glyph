@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -47,7 +49,6 @@ import com.dotforge.rules.CallShow
 import com.dotforge.rules.GlyphChoice
 import com.dotforge.rules.GlyphStyle
 import com.dotforge.rules.Rule
-import com.dotforge.rules.SentencePart
 import com.dotforge.rules.SimpleRules
 import com.dotforge.rules.SoundMode
 import com.dotforge.rules.WordKind
@@ -63,6 +64,8 @@ import com.dotforge.ui.design.Hint
 import com.dotforge.ui.design.ListRow
 import com.dotforge.ui.design.OptionRow
 import com.dotforge.ui.design.PreviewSize
+import com.dotforge.ui.design.RowDivider
+import com.dotforge.ui.design.RowGroup
 import com.dotforge.ui.design.SecondaryButton
 import com.dotforge.ui.design.SectionLabel
 import com.dotforge.ui.design.StatusBanner
@@ -77,9 +80,10 @@ import com.dotforge.ui.rememberAppLabel
 fun ruleTitle(r: Rule, @Suppress("UNUSED_PARAMETER") label: (String) -> String): String = r.name
 
 /**
- * The one sheet (row 47) for an app, a person, Phone calls, Reminders or a phone moment: a 96 dp preview and the
- * sentence whose words open small pickers; Try it on the Glyph; Advanced (collapsed, at most 8 rows); Remove.
- * Every change is saved at once; Done closes.
+ * The one sheet (row 47) for an app, a person, Phone calls, Reminders or a phone moment. It reads like "if this
+ * happens, this is what lights up": a 96 dp preview and one plain line; When (what it listens for); The Glyph
+ * (what shows, for how long, the sound); Try it on the Glyph; More options (collapsed); Remove. Each row opens
+ * the picker its word opened in the old sentence. Every change is saved at once; Done closes.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -115,7 +119,10 @@ fun RuleSheet(
     val pkg = r.packages.singleOrNull()
     val isApp = SimpleRules.isAppRule(r) && r.id != SimpleRules.REMINDERS
     val isPerson = SimpleRules.isPersonRule(r)
+    val isGroup = SimpleRules.isGroupRule(r)
     val isCalls = r.id == SimpleRules.PHONE_CALLS
+    val isReminders = r.id == SimpleRules.REMINDERS
+    val moment = r.moment
     val anim = remember(r) { sheetAnimation(r, title) }
     val poster = remember(r) { posterOf(r, title) }
     val designName: (String?) -> String? = { id -> AppGraph.designs.get(id)?.name }
@@ -123,124 +130,188 @@ fun RuleSheet(
     FullSheet(onDismiss, title) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             GlyphPreview(anim, AlertSentence.glyphWord(r, designName, ::hasAppIcon), size = PreviewSize.MEDIUM, posterFrame = poster)
-            // said only when it is true: the dots really come from the app's icon
-            if (r.glyph == GlyphStyle.APP_ICON && pkg != null) {
-                Hint(if (hasAppIcon(pkg)) "Drawn from $title's icon" else "$title's icon can't be drawn in dots, so the Chat bubble glyph shows", Modifier.padding(top = Tokens.Tiny))
-            }
+            // the one plain line: if this happens, this is what lights up
+            Text(
+                AlertSentence.plain(r, title, designName, ::hasAppIcon),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = Tokens.Gap),
+            )
+            if (!r.enabled) Text(
+                "Off right now. Turn it on with its switch in the list.",
+                style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = Tokens.Tiny),
+            )
         }
-        Sentence(AlertSentence.parts(r, title, designName, ::hasAppIcon), Modifier.padding(top = Tokens.Small)) { w ->
-            when (w.kind) {
-                WordKind.APP -> nav.push(Page.AlertApps("change:${r.id}"))
-                else -> picker = w.kind
-            }
-        }
-        if (isCalls) {
-            Text("Show", style = MaterialTheme.typography.titleSmall, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Gap))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
-                CallShow.entries.forEach { s -> Chip(s.label, r.callShow == s) { save(r.copy(callShow = s)) } }
-            }
-            // right under the choice it affects, and only while a name is picked
-            if (banners.ringtoneLights && r.callShow != CallShow.GLYPH) StatusBanner(
-                "Names show only when Glyph ringtone lights are set to Sound only", Modifier.padding(top = Tokens.Small), button = "Change setting",
-            ) { runCatching { ctx.startActivity(NothingSettings.glyphSettings(ctx.packageManager).intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-            // missed and screened calls: their own glyphs (they were under Old screens > Calls)
-            val calls by AppGraph.calls.settings.collectAsStateWithLifecycle()
-            ListRow("Missed calls", subtitle = missedLine(calls), subtitleLines = Int.MAX_VALUE, inset = 0.dp, trailing = { Chevron() }, modifier = Modifier.padding(top = Tokens.Small)) { callSheet = "missed" }
-            ListRow(STOPPED_TITLE, subtitle = screenedLine(calls), subtitleLines = Int.MAX_VALUE, inset = 0.dp, trailing = { Chevron() }) { callSheet = "screened" }
-        }
-        val isGroup = SimpleRules.isGroupRule(r)
-        if (isGroup) Hint("Everyone in ${r.name} gets this glyph instead of the app's, for their calls and their messages in every app. A person you add on their own wins over the group.")
-        else if (isPerson) Hint("${r.name}'s glyph shows instead of the app's glyph, in every app.")
 
         // what stops it showing as it should
         when {
             banners.device != DeviceState.PHONE3 ->
-                StatusBanner("Needs Phone (3) or Phone (4a) Pro to light. Try it plays on screen.", Modifier.padding(top = Tokens.Gap))
-            isApp && banners.doubleLights -> StatusBanner("Nothing also lights for $title", Modifier.padding(top = Tokens.Gap), button = "Fix", onClick = onDoubleLights)
+                StatusBanner("Lights only on Phone (3) and Phone (4a) Pro. Try it plays on screen.", Modifier.padding(top = Tokens.Gap))
+            isApp && banners.doubleLights -> StatusBanner("Nothing's own light also shows for $title", Modifier.padding(top = Tokens.Gap), button = "Fix", onClick = onDoubleLights)
         }
 
-        if (isPerson && !isGroup) {
-            val needs = r.callRingtone != null && !setup.screening
-            ListRow(
-                "When ${r.name} calls",
-                subtitle = if (needs) "Needs Call screening · Turn on" else r.callRingtone?.let { "A Glyph ringtone: ${r.callRingtoneName ?: "chosen"}" } ?: "Their glyph",
-                inset = 0.dp, trailing = { Chevron() },
-            ) { if (needs) setup.needCallScreening() else picker = WordKind.CALL_RING }
+        // ---- When: what it listens for
+        SectionLabel("When")
+        RowGroup {
+            when {
+                isCalls -> FactRow("A call rings")
+                moment != null -> FactRow(moment.sentence.replaceFirstChar { it.uppercase() })
+                isReminders -> {
+                    val apps = SimpleRules.reminderApps(r)
+                    PickRow("From", if (apps.isEmpty()) "No apps yet" else apps.take(3).joinToString(", ") { label(it) } + if (apps.size > 3) " +${apps.size - 3}" else "") {
+                        nav.push(Page.AlertApps("reminders"))
+                    }
+                }
+                isGroup -> FactRow("Someone in ${r.name} calls or messages", "In any app")
+                isPerson -> FactRow("${r.name} messages you", "In any app")
+                else -> {
+                    PickRow("App", AlertSentence.sourceWord(r) ?: title) { nav.push(Page.AlertApps("change:${r.id}")) }
+                    RowDivider()
+                    PickRow("From", AlertSentence.whoValue(r)) { picker = WordKind.WHO }
+                }
+            }
         }
-        if (r.id == SimpleRules.REMINDERS) {
-            val apps = SimpleRules.reminderApps(r)
-            ListRow(
-                "From", subtitle = apps.take(3).joinToString(", ") { label(it) } + if (apps.size > 3) " +${apps.size - 3}" else "",
-                inset = 0.dp, trailing = { Chevron() },
-            ) { nav.push(Page.AlertApps("reminders")) }
-            // the ring before the next event or alarm lives with the other rings, in Features > Live progress
-            val cal = AppGraph.liveProgress.calendarLead.collectAsStateWithLifecycle().value
-            val alarm = AppGraph.liveProgress.alarmLead.collectAsStateWithLifecycle().value
-            ListRow(
-                "Ring before events and alarms",
-                subtitle = when {
-                    cal <= 0 && alarm <= 0 -> "Off · Set in Live progress"
-                    cal == alarm -> "$cal min before · Live progress"
-                    else -> listOfNotNull(cal.takeIf { it > 0 }?.let { "Events $it min" }, alarm.takeIf { it > 0 }?.let { "alarms $it min" }).joinToString(", ") + " · Live progress"
-                },
-                inset = 0.dp, trailing = { Chevron() },
-            ) { nav.push(Page.Feature("progress")) }
+        if (isGroup) Hint("Their glyph replaces the app's glyph. Someone you add on their own comes first.")
+        else if (isPerson) Hint("Their glyph replaces the app's glyph, in every app.")
+
+        // ---- The Glyph: what shows, for how long, and the sound
+        SectionLabel("The Glyph")
+        if (isCalls) {
+            Text("While it rings, show", style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small), modifier = Modifier.padding(bottom = Tokens.Small)) {
+                CallShow.entries.forEach { s -> Chip(s.label, r.callShow == s) { save(r.copy(callShow = s)) } }
+            }
+            // right under the choice it affects, and only while a name is picked
+            if (banners.ringtoneLights && r.callShow != CallShow.GLYPH) StatusBanner(
+                "To show names, set Glyph ringtone lights to Sound only", Modifier.padding(bottom = Tokens.Small), button = "Change setting",
+            ) { runCatching { ctx.startActivity(NothingSettings.glyphSettings(ctx.packageManager).intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        }
+        val glyphRow = !isCalls || r.callShow != CallShow.NAME
+        // swipe through a few good glyphs right here; the Shows row below opens every glyph
+        if (glyphRow) GlyphQuickPicks(r, title, isApp, onMore = { picker = WordKind.GLYPH }) { save(SimpleRules.withGlyph(r, it)) }
+        if (glyphRow) RowGroup {
+            PickRow(if (isCalls) "Glyph" else "Shows", AlertSentence.glyphValue(r, designName, ::hasAppIcon)) { picker = WordKind.GLYPH }
+            if (!isCalls) {
+                RowDivider()
+                PickRow("For how long", AlertSentence.showValue(r)) { picker = WordKind.SHOW_FOR }
+            }
+            if (!isCalls && moment == null) {
+                RowDivider()
+                PickRow("Sound", AlertSentence.soundValue(r)) { picker = WordKind.SOUND }
+            }
+            if (isPerson && !isGroup) {
+                val needs = r.callRingtone != null && !setup.screening
+                RowDivider()
+                PickRow(
+                    "When they call",
+                    if (needs) "Needs Call screening · Turn on" else r.callRingtone?.let { "Glyph ringtone: ${r.callRingtoneName ?: "chosen"}" } ?: "Their glyph",
+                    red = needs,
+                ) { if (needs) setup.needCallScreening() else picker = WordKind.CALL_RING }
+            }
+            if (isReminders) {
+                // the ring before the next event or alarm lives with the other rings, in Features > Live progress
+                val cal = AppGraph.liveProgress.calendarLead.collectAsStateWithLifecycle().value
+                val alarm = AppGraph.liveProgress.alarmLead.collectAsStateWithLifecycle().value
+                RowDivider()
+                PickRow(
+                    "Ring before events and alarms",
+                    when {
+                        cal <= 0 && alarm <= 0 -> "Off · Set it in Live progress"
+                        cal == alarm -> "$cal min before · In Live progress"
+                        else -> listOfNotNull(cal.takeIf { it > 0 }?.let { "Events $it min" }, alarm.takeIf { it > 0 }?.let { "alarms $it min" }).joinToString(", ") + " · In Live progress"
+                    },
+                ) { nav.push(Page.Feature("progress")) }
+            }
+        }
+        // said only when it is true: the dots really come from the app's icon
+        if (r.glyph == GlyphStyle.APP_ICON && pkg != null) {
+            Hint(if (hasAppIcon(pkg)) "Drawn from $title's icon." else "$title's icon can't be drawn in dots, so the Chat bubble glyph shows.")
         }
 
-        SecondaryButton("Try it on the Glyph", Modifier.fillMaxWidth().padding(top = Tokens.Gap)) { tryIt = true }
+        // missed and screened calls: their own glyphs (they were under Old screens > Calls)
+        if (isCalls) {
+            val calls by AppGraph.calls.settings.collectAsStateWithLifecycle()
+            SectionLabel("Missed and stopped calls")
+            RowGroup {
+                PickRow("Missed calls", missedLine(calls)) { callSheet = "missed" }
+                RowDivider()
+                PickRow(STOPPED_TITLE, screenedLine(calls)) { callSheet = "screened" }
+            }
+        }
+
+        SecondaryButton("Try it on the Glyph", Modifier.fillMaxWidth().padding(top = Tokens.Section)) { tryIt = true }
 
         // blocking someone happens here, in the app's own sheet (row 60)
         if (isApp && pkg != null) {
             val blocked = rules.count { SimpleRules.pattern(it)?.let { p -> p.type == com.dotforge.rules.PatternType.IS && SimpleRules.covers(p, pkg) } == true }
-            ListRow(
-                "Block a sender or group", subtitle = if (blocked == 0) "Their messages won't light or sound" else "$blocked blocked in $title",
-                inset = 0.dp, trailing = { Chevron() },
-            ) { block = true }
+            val n = rules.count { SimpleRules.pattern(it) != null && it.packages.contains(pkg) }
+            SectionLabel("Blocking")
+            RowGroup {
+                PickRow("Block a person or group", if (blocked == 0) "Their messages won't light or make a sound" else "$blocked blocked in $title") { block = true }
+                RowDivider()
+                ListRow(if (n == 0) "Spam rules for $title" else "Spam rules for $title ($n)", trailing = { Chevron() }) { onSpamRules(pkg) }
+            }
         }
 
-        // Advanced (row 53): at most 8 rows
+        // More options (row 53): collapsed, at most 8 rows
         ListRow(
-            "Advanced", inset = 0.dp,
+            "More options", inset = 0.dp, modifier = Modifier.padding(top = Tokens.Small),
+            subtitle = if (advanced) null else when {
+                isApp -> "Words, chats, days, filters, brightness"
+                isCalls -> "Brightness and scroll speed"
+                isPerson -> "Brightness, repeats and order"
+                else -> "Brightness and timing"
+            },
             trailing = { Icon(if (advanced) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Tokens.Secondary) },
         ) { advanced = !advanced }
         if (advanced) {
             val t = r.timing?.over(Timing()) ?: Timing()
-            if (isApp) {
-                val words = SimpleRules.words(r)
-                ListRow("Words", subtitle = if (words.isEmpty()) "Any message" else "Has any of: ${words.joinToString(", ")}", inset = 0.dp, trailing = { Chevron() }) { textSheet = "words" }
-                val chats = SimpleRules.chats(r)
-                ListRow("Only these chats", subtitle = if (chats.isEmpty()) "All chats" else chats.joinToString(", "), inset = 0.dp, trailing = { Chevron() }) { textSheet = "chats" }
-                // days, hours and "only when locked" in one row (the old Notifications page's filter, per app)
-                ListRow("When", subtitle = SimpleRules.whenText(r), inset = 0.dp, trailing = { Chevron() }) { textSheet = "times" }
-                // any field, all or any, named lists: the full filter, in sentences
-                val lists by AppGraph.rules.lists.collectAsStateWithLifecycle()
-                val g = com.dotforge.rules.MoreConditions.of(r)
-                val broken = com.dotforge.rules.MoreConditions.missingLists(g, lists).isNotEmpty()
-                ListRow(
-                    "More conditions", subtitle = if (broken) LIST_REMOVED else com.dotforge.rules.MoreConditions.summary(g),
-                    subtitleColor = if (broken) Tokens.AccentText else Tokens.Secondary,
-                    inset = 0.dp, trailing = { Chevron() },
-                ) { more = true }
+            RowGroup {
+                if (isApp) {
+                    val words = SimpleRules.words(r)
+                    PickRow("Only with these words", if (words.isEmpty()) "Any message" else "Has any of: ${words.joinToString(", ")}") { textSheet = "words" }
+                    RowDivider()
+                    val chats = SimpleRules.chats(r)
+                    PickRow("Only these chats", if (chats.isEmpty()) "All chats" else chats.joinToString(", ")) { textSheet = "chats" }
+                    RowDivider()
+                    // days, hours and "only when locked" in one row (the old Notifications page's filter, per app)
+                    PickRow("Days and hours", SimpleRules.whenText(r)) { textSheet = "times" }
+                    RowDivider()
+                    // any field, all or any, named lists: the full filter, in sentences
+                    val lists by AppGraph.rules.lists.collectAsStateWithLifecycle()
+                    val g = com.dotforge.rules.MoreConditions.of(r)
+                    val broken = com.dotforge.rules.MoreConditions.missingLists(g, lists).isNotEmpty()
+                    PickRow(FILTER_TITLE, if (broken) LIST_REMOVED else com.dotforge.rules.MoreConditions.summary(g), red = broken) { more = true }
+                    RowDivider()
+                }
+                // one row for the one timing sheet both open, so More options stays within 8 rows
+                PickRow(
+                    if (isCalls) "Brightness and scroll speed" else "Brightness and speed",
+                    "${t.brightness}% · ${com.dotforge.ui.design.speedText(t.speed)}",
+                ) { timing = true }
+                if (r.until == Until.READ && !isCalls) {
+                    val m = SimpleRules.remindMinutes(r)
+                    RowDivider()
+                    PickRow("Remind me", if (m == 0) "Off" else "Every $m min") { picker = WordKind.SHOW_FOR }
+                }
+                if (isApp || isPerson) {
+                    RowDivider()
+                    SwitchRow("Light once per chat per minute", "Skips repeats from a busy chat", r.noRepeat) { save(r.copy(noRepeat = it)) }
+                }
+                if (isPerson) {
+                    RowDivider()
+                    SwitchRow("Also in group chats", "When they write in a group", r.groupChats) { save(r.copy(groupChats = it)) }
+                }
+                if (isApp || isPerson) {
+                    RowDivider()
+                    PickRow(WHO_WINS_TITLE, "Calls, then people, then apps") { nav.push(Page.WhoWins) }
+                }
             }
-            // one row for the one timing sheet both open, so Advanced stays within 8 rows
-            ListRow(
-                if (isCalls) "Brightness and scroll speed" else "Brightness and speed",
-                subtitle = "${t.brightness}% · ${com.dotforge.ui.design.speedText(t.speed)}", inset = 0.dp, trailing = { Chevron() },
-            ) { timing = true }
-            if (r.until == Until.READ && !isCalls) {
-                val m = SimpleRules.remindMinutes(r)
-                ListRow("Remind me", subtitle = if (m == 0) "Off" else "Every $m min", inset = 0.dp, trailing = { Chevron() }) { picker = WordKind.SHOW_FOR }
-            }
-            if (isApp || isPerson) SwitchRow("One alert per chat per minute", null, r.noRepeat, inset = 0.dp) { save(r.copy(noRepeat = it)) }
-            if (isPerson) SwitchRow("Also when they write in group chats", null, r.groupChats, inset = 0.dp) { save(r.copy(groupChats = it)) }
-            if (isApp || isPerson) ListRow("Who wins", subtitle = "Calls, then people, then apps", inset = 0.dp, trailing = { Chevron() }) { nav.push(Page.WhoWins) }
-            if (isCalls) Hint("Names come from Contacts, then your phone app's caller ID, then other caller ID apps, then the number. A spam label shows the Spam glyph.")
+            if (isCalls) Hint("The caller's name comes from Contacts, then caller ID apps, then the number. Spam calls show the Spam glyph.")
         }
 
-        if (isApp && pkg != null) {
-            val n = rules.count { SimpleRules.pattern(it) != null && it.packages.contains(pkg) }
-            ListRow(if (n == 0) "Spam rules for $title" else "Spam rules for $title ($n)", inset = 0.dp, trailing = { Chevron() }) { onSpamRules(pkg) }
-        }
         if (isApp || isPerson) {
             TextButton(onClick = {
                 AppGraph.rules.delete(r.id)
@@ -269,8 +340,8 @@ fun RuleSheet(
         }
     }
     when (textSheet) {
-        "words" -> ListSheet("Words", "Light only when the message has any of these.", SimpleRules.words(r), pattern = SimpleRules.wordsPattern(r), onDismiss = { textSheet = null }) { list, p -> save(SimpleRules.withWords(r, list, p)) }
-        "chats" -> ListSheet("Only these chats", "Chat or group names, as $title shows them.", SimpleRules.chats(r), pattern = null, onDismiss = { textSheet = null }) { list, _ -> save(SimpleRules.withChats(r, list)) }
+        "words" -> ListSheet("Only with these words", "Light only when the message has one of these words.", SimpleRules.words(r), pattern = SimpleRules.wordsPattern(r), onDismiss = { textSheet = null }) { list, p -> save(SimpleRules.withWords(r, list, p)) }
+        "chats" -> ListSheet("Only these chats", "Type chat or group names, as $title shows them.", SimpleRules.chats(r), pattern = null, onDismiss = { textSheet = null }) { list, _ -> save(SimpleRules.withChats(r, list)) }
         "times" -> TimesSheet(r, onDismiss = { textSheet = null }) { save(it) }
     }
     if (tryIt) TryItSheet(r, title, banners.device, onDismiss = { tryIt = false })
@@ -284,6 +355,67 @@ fun RuleSheet(
     ) { g -> save(com.dotforge.rules.MoreConditions.with(r, g)) }
     if (block && pkg != null) BlockSendersSheet(pkg, title, onDismiss = { block = false })
 }
+
+/**
+ * A small centre carousel of glyphs inside the rule: the alert's own picture first (app icon, their name, bell),
+ * then a few library favourites, then "More glyphs". A tap uses that glyph at once and rings the chosen card.
+ */
+@Composable
+private fun GlyphQuickPicks(r: Rule, title: String, isApp: Boolean, onMore: () -> Unit, onPick: (GlyphChoice) -> Unit) {
+    val p = AppGraph.profile
+    val own = buildList {
+        if (isApp && r.packages.size == 1) add(GlyphStyle.APP_ICON to "App icon")
+        if (r.moment == null && r.id != SimpleRules.PHONE_CALLS) add(GlyphStyle.NAME to "Their name")
+        if (r.id == SimpleRules.REMINDERS) add(GlyphStyle.BELL to "Bell")
+    }
+    val library = remember(p) { QUICK_GLYPHS.mapNotNull { com.dotforge.device.library.AnimationLibrary.item(it) } }
+    val choice = GlyphChoice.of(r)
+    val items = buildList {
+        own.forEach { (style, name) ->
+            add(com.dotforge.ui.design.CarouselItem("own-$style", name, "Made for this alert", onOpen = { onPick(GlyphChoice(style)) }) {
+                GlyphPreview(remember(style) { posterOf(r.copy(glyph = style), title) }, name, Modifier.size(QUICK_SIZE))
+            })
+        }
+        library.forEach { item ->
+            add(com.dotforge.ui.design.CarouselItem(item.id, item.name, "From the library", onOpen = {
+                com.dotforge.ui.library.LibraryPrefs.used(item.id)
+                onPick(GlyphChoice.icon(item.id))
+            }) { GlyphPreview(remember(item.id, p) { item.load(p) }, item.name, Modifier.size(QUICK_SIZE)) })
+        }
+        add(com.dotforge.ui.design.CarouselItem("more", "More glyphs", "Library and your designs", onOpen = onMore) {
+            com.dotforge.ui.design.IconCircle(Icons.Filled.Add)
+        })
+    }
+    val chosen = items.indexOfFirst { item ->
+        when {
+            item.key.startsWith("own-") -> choice.style.toString() == item.key.removePrefix("own-")
+            item.key == "more" -> false
+            else -> choice.style == GlyphStyle.ICON && choice.id == item.key
+        }
+    }.takeIf { it >= 0 }
+    com.dotforge.ui.design.CenterCarousel(
+        items, Modifier.padding(bottom = Tokens.Gap), label = "Quick glyphs",
+        cardWidth = 132.dp, cardHeight = 168.dp, bleed = 0.dp, start = chosen ?: 0, pickOnTap = true, chosen = chosen,
+    )
+}
+
+/** The library glyphs the rule's quick picks offer (ids that don't resolve are skipped). */
+private val QUICK_GLYPHS = listOf("g-chat", "g-mail", "g-bell", "g-heart", "g-star", "g-phone", "g-fire", "g-smile")
+private val QUICK_SIZE = 72.dp
+
+/** A row of the sheet that opens a picker: what it sets, then its value under it ("Shows", "App icon"). */
+@Composable
+private fun PickRow(title: String, value: String, red: Boolean = false, onClick: () -> Unit) =
+    ListRow(
+        title, subtitle = value, subtitleLines = Int.MAX_VALUE,
+        subtitleColor = if (red) Tokens.AccentText else Tokens.Secondary,
+        trailing = { Chevron() }, onClick = onClick,
+    )
+
+/** A row of the sheet's When that can't be changed: "A call rings", "Mom messages you". */
+@Composable
+private fun FactRow(title: String, detail: String? = null) =
+    ListRow(title, subtitle = detail, subtitleLines = Int.MAX_VALUE)
 
 // ---------------------------------------------------------------- pickers
 
@@ -394,7 +526,7 @@ private fun WhoPicker(r: Rule, title: String, setup: Setup, onDismiss: () -> Uni
 private fun ShowForPicker(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
     val secs = SimpleRules.showSeconds(r)
     val lasts = r.moment?.lasts == true
-    FullSheet(onDismiss, "Show for", half = true) {
+    FullSheet(onDismiss, "For how long", half = true) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
             Timing.SECONDS_CHIPS.forEach { s -> Chip("$s s", secs == s) { onSave(SimpleRules.withShowFor(r, s)) } }
             if (lasts) Chip("While it lasts", r.until != Until.TIMEOUT) { onSave(SimpleRules.withShowFor(r, null).copy(until = Until.UNLOCK)) }
@@ -407,7 +539,7 @@ private fun ShowForPicker(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit
                 Chip("Off", m == 0) { onSave(SimpleRules.withRemind(r, 0)) }
                 Timing.REMIND_CHIPS.forEach { x -> Chip(if (x == 1) "Every 1 min" else "$x min", m == x) { onSave(SimpleRules.withRemind(r, x)) } }
             }
-            Hint("It stays until you check: you open or dismiss the notification, or tap Stop on Home. With Remind me it rests, then shows again.")
+            Hint("It stays on until you open or swipe away the notification, or tap Stop on Home. With Remind me, it rests and then lights again.")
         }
     }
 }
@@ -430,7 +562,7 @@ private fun SoundPicker(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) 
                 } else onSave(r.copy(sound = m))
             }
         }
-        Hint("Never a double sound: with No sound or a custom tune, the app's notification is silenced and a quiet copy stays in your notification list.")
+        Hint("You never hear two sounds. With No sound or a custom tune, the app's own sound is muted. The notification stays in your list.")
     }
 }
 
@@ -448,7 +580,7 @@ private fun CallRingPicker(r: Rule, setup: Setup, onDismiss: () -> Unit, onSave:
             if (!setup.screening) setup.needCallScreening()
             launcher.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE))
         }
-        Hint("Both need Call screening, and Glyph ringtone lights set to Sound only for their glyph.")
+        Hint("Both need Call screening. To see their glyph, set Glyph ringtone lights to Sound only.")
     }
 }
 
@@ -478,7 +610,7 @@ private fun TimesSheet(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
     var to by remember { mutableStateOf(minutes(range?.getOrNull(1)) ?: 0) }
     var locked by remember { mutableStateOf(SimpleRules.locked(r)) }
     // full height: on a small screen a half sheet would hide the locked switch below the fold
-    FullSheet(onDismiss, "When", confirm = "Save", confirmEnabled = days.isNotEmpty(), onConfirm = {
+    FullSheet(onDismiss, "Days and hours", confirm = "Save", confirmEnabled = days.isNotEmpty(), onConfirm = {
         onSave(SimpleRules.withLocked(SimpleRules.withTimes(r, days, if (from == to) null else "${hhmm(from)}-${hhmm(to)}"), locked))
         onDismiss()
     }) {

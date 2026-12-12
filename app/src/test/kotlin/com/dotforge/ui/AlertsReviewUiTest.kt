@@ -169,7 +169,7 @@ class AlertsReviewUiTest {
         rule.onNodeWithText("SMS").tap()
         rule.waitForIdle()
         rule.onNodeWithText("Took out a condition a call can't meet: title has “OTP”.").assertExists()
-        sheetScrollTo("More conditions")
+        sheetScrollTo("Filter by sender, title or text")
         rule.onNodeWithText("None").assertExists()
         rule.onNodeWithText("Undo").tap()
         rule.waitForIdle()

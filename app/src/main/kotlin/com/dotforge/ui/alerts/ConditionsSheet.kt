@@ -45,7 +45,7 @@ import com.dotforge.ui.design.Segmented
 import com.dotforge.ui.design.Tokens
 
 /**
- * More conditions: tests on any field, built as plain sentences ("Title has “OTP”", "and not from “Bank”"),
+ * Filter by sender, title or text (it was More conditions): tests on any field, built as plain sentences ("Title has “OTP”", "and not from “Bank”"),
  * combined with All of these or Any of these, and named lists made or edited in place. It writes one group of
  * the rule's match ([MoreConditions]), which the filter engine runs like any other condition. [calls] and [apps]
  * pick the fields that mean something for the rule; [preview] is the whole rule with a group, so the last
@@ -72,7 +72,7 @@ fun ConditionsSheet(
     val g = Group(all = all, conditions = conditions, more = true)
     val count = rememberCount(if (conditions.isEmpty()) null else preview(g), history, lists)
 
-    FullSheet(onDismiss, "More conditions", confirm = "Save", onConfirm = { onSave(g); onDismiss() }) {
+    FullSheet(onDismiss, FILTER_TITLE, confirm = "Save", onConfirm = { onSave(g); onDismiss() }) {
         val verb = if (blocking) "Block" else "Light"
         Hint(if (all || conditions.size < 2) "$verb only when these are true too." else "$verb only when any of these is true.")
         if (conditions.size > 1) Segmented(listOf("All of these", "Any of these"), if (all) 0 else 1, Modifier.padding(top = Tokens.Small)) { all = it == 0 }
@@ -98,7 +98,7 @@ fun ConditionsSheet(
             AddRow("Add a condition") { edit = -1 }
         }
         when {
-            conditions.isEmpty() -> Hint("For example: title has “OTP”, or the sender isn't a contact.")
+            conditions.isEmpty() -> Hint("For example: the title has “OTP”, or the sender isn't a contact.")
             count == null -> Unit
             blocking -> Hint(Counts.blockedText(count))
             else -> Hint(Counts.litText(count))
@@ -113,6 +113,9 @@ fun ConditionsSheet(
 
 /** A condition's line when its list was deleted. */
 const val LIST_REMOVED = "List removed · Fix"
+
+/** The extra filter's name, on the row that opens it and on its sheet (it was "More conditions"). */
+const val FILTER_TITLE = "Filter by sender, title or text"
 
 /**
  * One condition: What to check, How and the value as chips and a field; a list test picks, makes or edits a named
@@ -221,7 +224,7 @@ fun ListEditor(existing: NamedList?, onDismiss: () -> Unit, onDeleted: (NamedLis
     ) {
         Hint(
             when {
-                existing == null -> "A list several rules can share, like your banks or delivery apps."
+                existing == null -> "One list that several rules can use, like your banks."
                 users == 0 -> "No rules use it yet."
                 users == 1 -> "Used by 1 rule. Changes apply to it at once."
                 else -> "Used by $users rules. Changes apply to all of them at once."

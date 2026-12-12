@@ -213,7 +213,7 @@ abstract class AlertsScreens : ScreenshotTest() {
     @Test fun sheetAdvanced() {
         AppGraph.rules.upsert(SimpleRules.withWords(SimpleRules.withRemind(wa, 5), listOf("urgent")))
         sheet("wa", advanced = true)
-        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Who wins"))
+        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Which alert shows first"))
         capture(f, "22-sheet-app-advanced")
     }
 
@@ -396,7 +396,7 @@ abstract class AlertsScreens : ScreenshotTest() {
         manyApps()
         AppGraph.rules.upsert(mc.with(wa, three.copy(conditions = three.conditions.take(2))))
         sheet("wa", advanced = true)
-        scrollSheetTo("More conditions")
+        scrollSheetTo("Filter by sender, title or text")
         capture(f, "49-sheet-app-more-conditions-row")
     }
 
@@ -429,7 +429,7 @@ abstract class AlertsScreens : ScreenshotTest() {
         val unknown = com.dotforge.filter.Group(true, listOf(mc.condition(com.dotforge.rules.MoreConditions.Pick.CONTACTS, com.dotforge.rules.MoreConditions.Test.NOT_IN_CONTACTS)))
         AppGraph.rules.upsert(SimpleRules.blockRule(BlockPattern(PatternType.WORDS, "loan", setOf(Where.SMS, Where.WHATSAPP)), id = "block-loan-unknown", more = unknown))
         alerts(request = "spam", start = AlertSheet.AddBlock(editId = "block-loan-unknown"))
-        scrollSheetTo("More conditions")
+        scrollSheetTo("Filter by sender, title or text")
         capture(f, "49f-spam-rule-with-conditions")
         alerts(request = "spam")
         capture(f, "49g-spam-rule-row-with-conditions")
@@ -453,9 +453,9 @@ abstract class AlertsScreens : ScreenshotTest() {
     @Test fun whenRow() {
         AppGraph.rules.upsert(SimpleRules.withLocked(SimpleRules.withTimes(wa, listOf(1, 2, 3, 4, 5), "09:00-18:00"), true))
         sheet("wa", advanced = true)
-        scrollSheetTo("When")
+        scrollSheetTo("Days and hours")
         capture(f, "70-sheet-app-when-row")
-        rule.onNodeWithText("When").performClick()
+        rule.onNodeWithText("Days and hours").performClick()
         scrollSheetTo("Only when the phone is locked")
         capture(f, "70b-when-sheet-only-when-locked")
     }
@@ -619,7 +619,7 @@ abstract class AlertsScreens : ScreenshotTest() {
     @Test fun groupAdvanced() {
         AppGraph.rules.upsert(SimpleRules.newGroup("Family").copy(id = SimpleRules.GROUP_PREFIX + "family"))
         sheet(SimpleRules.GROUP_PREFIX + "family", request = "people", advanced = true)
-        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Who wins"))
+        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Which alert shows first"))
         capture(f, "72f-sheet-group-advanced")
     }
 

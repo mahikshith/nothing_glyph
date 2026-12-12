@@ -1,10 +1,12 @@
 package com.dotforge.ui.alerts
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -69,7 +71,7 @@ import com.dotforge.ui.rememberNeedsScreening
 sealed interface AlertSheet {
     /** A rule's one sheet; [picker] and [block] open one of its stacked sheets too (links and screenshots). */
     data class RuleOf(val id: String, val advanced: Boolean = false, val picker: com.dotforge.rules.WordKind? = null, val block: Boolean = false, val more: Boolean = false) : AlertSheet
-    /** Add or edit a block rule; [more] and [openMore] start it with More conditions (and their sheet open), for screenshots. */
+    /** Add or edit a block rule; [more] and [openMore] start it with a filter (and its sheet open), for screenshots. */
     data class AddBlock(
         val editId: String? = null, val where: Set<Where> = setOf(Where.CALLS, Where.SMS), val pkg: String? = null,
         val more: com.dotforge.filter.Group = com.dotforge.filter.Group(), val openMore: Boolean = false,
@@ -242,7 +244,7 @@ private fun LazyListScope.appsItems(rules: List<Rule>, label: (String) -> String
             // every row the same way: where it listens on the left, the glyph it lights and its switch on the right
             if (calls != null) {
                 val ringtone = b.ringtoneLights && calls.enabled && calls.callShow != com.dotforge.rules.CallShow.GLYPH
-                RuleRow(calls, "Phone calls", if (ringtone) "Names need ringtone lights set to Sound only" else AlertSentence.summary(calls, hasIcon = ::hasAppIcon), open)
+                RuleRow(calls, "Phone calls", if (ringtone) "To show names, set ringtone lights to Sound only" else AlertSentence.summary(calls, hasIcon = ::hasAppIcon), open)
             }
             val lists = AppGraph.rules.lists.value
             apps.forEach { r ->
@@ -253,19 +255,19 @@ private fun LazyListScope.appsItems(rules: List<Rule>, label: (String) -> String
                 val broken = com.dotforge.rules.MoreConditions.missingLists(com.dotforge.rules.MoreConditions.of(r), lists).isNotEmpty()
                 when {
                     broken -> RuleRow(r, title, LIST_REMOVED, open, red = true, start = AlertSheet.RuleOf(r.id, more = true))
-                    else -> RuleRow(r, title, if (warn) "Nothing lights it too · Fix" else AlertSentence.summary(r, hasIcon = ::hasAppIcon), open)
+                    else -> RuleRow(r, title, if (warn) "Nothing's own light shows too · Fix" else AlertSentence.summary(r, hasIcon = ::hasAppIcon), open)
                 }
             }
             RowDivider(leading = true)
             AddRow("Add an app") { nav.push(Page.AlertApps("app")) }
         }
     }
-    if (apps.isEmpty()) item(key = "apps-empty") { Hint("Add the apps you care about. Each lights with its own glyph until you check.") }
+    if (apps.isEmpty()) item(key = "apps-empty") { Hint("Add the apps you care about. Each one lights its own glyph until you check.") }
     item(key = "phone-label") { SectionLabel("This phone") }
     item(key = "phone") {
         RowGroup {
             rules.firstOrNull { it.id == SimpleRules.REMINDERS }?.let { r ->
-                RuleRow(r, r.name, if (r.enabled) AlertSentence.summary(r) else "Tasks, Keep, Calendar and more", open)
+                RuleRow(r, r.name, if (r.enabled) AlertSentence.summary(r) else "Off · Tasks, Keep, Calendar and more", open)
                 RowDivider(leading = true)
             }
             val moments = rules.filter { it.moment != null }
@@ -277,10 +279,10 @@ private fun LazyListScope.appsItems(rules: List<Rule>, label: (String) -> String
     }
 }
 
-/** "Unlock, Shake" when some are on, else "Unlock, shake, camera… · Off". */
+/** "Unlock, Shake" when some are on, else "Off · Unlock, shake, camera…". */
 fun momentsText(moments: List<Rule>): String {
     val on = moments.filter { it.enabled }.sortedBy { it.moment!!.ordinal }
-    return if (on.isEmpty()) "Unlock, shake, camera… · Off" else on.joinToString(", ") { it.name }
+    return if (on.isEmpty()) "Off · Unlock, shake, camera…" else on.joinToString(", ") { it.name }
 }
 
 /** A rule row: where it listens, its name and line, then its glyph (40 dp still) and its own switch. The row opens the sheet. */
@@ -309,7 +311,7 @@ private fun LazyListScope.peopleItems(rules: List<Rule>, open: (AlertSheet) -> U
     val groups = rules.filter(SimpleRules::isGroupRule)
     if (people.isEmpty() && groups.isEmpty()) {
         item(key = "people-empty") {
-            EmptyState("Give the people who matter their own glyph. It shows for their calls and messages in every app.", glyph = "heart")
+            EmptyState("Give someone their own glyph. It shows when they call or message you, in any app.", glyph = "heart")
         }
     }
     item(key = "people") {
@@ -331,7 +333,7 @@ private fun LazyListScope.peopleItems(rules: List<Rule>, open: (AlertSheet) -> U
             AddRow("Add a group") { open(AlertSheet.AddGroup) }
         }
     }
-    item(key = "people-hint") { Hint("People and groups win over apps: Mom's glyph shows instead of the WhatsApp glyph. A person wins over their group.") }
+    item(key = "people-hint") { Hint("A person's glyph shows instead of the app's glyph. A person also comes before their group.") }
 }
 
 /**
@@ -360,9 +362,9 @@ fun AddPersonSheet(setup: Setup, onDismiss: () -> Unit, onAdded: (Rule) -> Unit)
             recent, contacts, picked = emptySet(), multi = false, recentTitle = "Wrote recently",
             onAllowContacts = if (setup.contacts) null else ({ setup.needContacts() }),
         ) { n, numbers -> add(n, numbers) }
-        SectionLabel("Or type them in")
+        SectionLabel("Or type a name")
         LabeledField("Name", name, { name = it }, placeholder = "As apps show it, like Mom")
-        LabeledField("Number", number, { number = it }, placeholder = "Optional", keyboard = KeyboardType.Phone, helper = "Calls match every number on the contact.")
+        LabeledField("Number", number, { number = it }, placeholder = "Optional", keyboard = KeyboardType.Phone, helper = "Calls from any of their numbers count.")
     }
 }
 
@@ -377,7 +379,7 @@ fun AddGroupSheet(setup: Setup, onDismiss: () -> Unit, groups: List<String>? = n
     val have = rules.filter(SimpleRules::isGroupRule).map { it.name.lowercase() }.toSet()
     val found = groups ?: remember(setup.contacts) { if (setup.contacts) runCatching { com.dotforge.calls.CallerLookup(ctx).groupTitles() }.getOrDefault(emptyList()) else emptyList() }
     FullSheet(onDismiss, "Add a group", half = true, confirm = null) {
-        Hint("One glyph for everyone in a Contacts group, like Family or Work: for their calls, and their messages in every app.")
+        Hint("One glyph for everyone in a Contacts group, like Family. It shows when they call or message you.")
         when {
             groups == null && !setup.contacts -> StatusBanner("Allow Contacts to see your groups", Modifier.padding(top = Tokens.Small), button = "Allow") { setup.needContacts() }
             found.isEmpty() -> Hint("No groups in Contacts yet. Make one in your Contacts app, then come back.", Modifier.padding(top = Tokens.Small))
@@ -398,29 +400,35 @@ fun AddGroupSheet(setup: Setup, onDismiss: () -> Unit, groups: List<String>? = n
 
 // ---------------------------------------------------------------- explainers
 
-/** Alerts > ⋮ > How it works: what "until you check" means, who wins, face down. */
+/** Alerts > ⋮ > How it works (a side panel: explanations come in from the right, edits come up from the bottom): what "until you check" means, which alert shows first, face down, Nothing's lights. */
 @Composable
-fun HowItWorksSheet(onDismiss: () -> Unit) = FullSheet(onDismiss, "How alerts work") {
-    Para("Until you check", "An alert stays on until you open or dismiss its notification (anywhere, even on WhatsApp Web), open the app that sent it, or tap Stop on Home. Unlocking doesn't count unless you turn that on in Alert settings. After 4 hours it stops waiting anyway.")
-    Para("Several at once", "Calls come first, then people, then apps. The newest shows first and nothing is cut in its first 2 seconds. While several wait, they take turns every 3 seconds. Moving animations rest after 3 loops to save battery.")
-    Para("Face down", "Nothing hides lights from apps when the phone is face down or in a pocket. DotForge alerts show when the phone is face up.")
-    Para("Nothing's own lights", "Nothing's notification and ringtone lights cover ours. Set them to Sound only in Glyph settings so only DotForge lights up.")
+fun HowItWorksSheet(onDismiss: () -> Unit) = com.dotforge.ui.design.EdgeSheet(onDismiss, "How alerts work") {
+    HelpPoint(1, "It stays on until you check", "Open or swipe away the notification, open the app, or tap Stop on Home.")
+    HelpPoint(2, "It turns off on its own", "After 4 hours, even if you haven't checked. You can change this in Alert settings.")
+    HelpPoint(3, "One at a time", "Calls come first, then people, then apps. When several wait, they take turns every 3 seconds.")
+    HelpPoint(4, "Face up only", "Nothing hides app lights when the phone is face down or in a pocket.")
+    Hint("Tip: set Nothing's own lights to Sound only, so they don't cover yours.", Modifier.padding(top = Tokens.Gap))
 }
 
 @Composable
-fun HowBlockingSheet(onDismiss: () -> Unit) = FullSheet(onDismiss, "What blocking does") {
-    Where.entries.forEach { w -> Para(w.label, w.means) }
-    Para("Always let through", "Contacts and repeat callers (the same number twice within 3 min) are never blocked.")
+fun HowBlockingSheet(onDismiss: () -> Unit) = com.dotforge.ui.design.EdgeSheet(onDismiss, "What blocking does") {
+    HelpPoint(1, "Calls", "They don't ring, and they stay in your call log. A rule can decline them instead.")
+    HelpPoint(2, "Messages", "The notification is hidden. The message stays in its app.")
+    HelpPoint(3, "Never blocked", "Contacts and repeat callers always get through. A repeat caller rings twice within 3 minutes.")
 }
 
 /** Row 51: the steps to stop Nothing lighting on top of us. */
 @Composable
 fun DoubleLightsSheet(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    FullSheet(onDismiss, "Stop double lights", confirm = null) {
-        Para(null, "Nothing lights its own glyph for notifications, on top of DotForge's. Set it to Sound only:")
-        Para(null, "Settings > Glyph Interface > Notifications > Sound only")
-        PrimaryButton("Open Glyph settings", Modifier.fillMaxWidth().padding(top = Tokens.Small)) {
+    com.dotforge.ui.design.EdgeSheet(onDismiss, "Stop double lights") {
+        Para(null, "Nothing lights its own glyph on top of yours. Turn it off in three steps.")
+        HelpPoint(1, "Tap the button below", "It opens Glyph settings.")
+        HelpPoint(2, "Tap Notifications", null)
+        HelpPoint(3, "Choose Sound only", "Your phone still makes its sound. Only Nothing's light goes.")
+        // the whole path, for finding it by hand
+        Hint("Settings > Glyph Interface > Notifications > Sound only", Modifier.padding(top = Tokens.Gap))
+        PrimaryButton("Open Glyph settings", Modifier.fillMaxWidth().padding(top = Tokens.Section)) {
             runCatching { ctx.startActivity(NothingSettings.glyphSettings(ctx.packageManager).intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
         SecondaryButton("I've done this", Modifier.fillMaxWidth().padding(top = Tokens.Small)) {
@@ -436,3 +444,17 @@ fun Para(title: String?, text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Tiny))
 }
 
+/** A numbered point of a help sheet: its number in a small circle, a one-line heading, and one or two short sentences. */
+@Composable
+fun HelpPoint(number: Int, title: String, text: String?) {
+    Row(Modifier.fillMaxWidth().padding(top = Tokens.Gutter), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier.size(28.dp).background(Tokens.Raised, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text("$number", style = MaterialTheme.typography.labelLarge) }
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(start = Tokens.Gap)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (text != null) Text(text, style = MaterialTheme.typography.bodyLarge, color = Tokens.Secondary, modifier = Modifier.padding(top = 2.dp))
+        }
+    }
+}

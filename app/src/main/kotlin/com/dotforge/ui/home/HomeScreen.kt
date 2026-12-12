@@ -83,6 +83,11 @@ import com.dotforge.ui.alerts.DoubleLights
 import com.dotforge.ui.alerts.DoubleLightsSheet
 import com.dotforge.ui.alerts.deviceState
 import com.dotforge.ui.design.Chevron
+import com.dotforge.ui.design.LibraryGlyph
+import com.dotforge.ui.design.GlyphPreview
+import com.dotforge.ui.design.CenterCarousel
+import com.dotforge.ui.design.CarouselItem
+import com.dotforge.ui.design.staggerIn
 import com.dotforge.ui.design.DotMatrix
 import com.dotforge.ui.design.FullSheet
 import com.dotforge.ui.design.Hint
@@ -209,11 +214,14 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
         permissionBanner(s.missing)?.let { text ->
             item(key = "permissions") { PermissionBanner(text) { nav.push(Page.Permissions) } }
         }
-        item(key = "now") { NowCard(n, s, setup, onChoose = { picking = true }) }
+        item(key = "now") { Box(Modifier.staggerIn("home-now", 0)) { NowCard(n, s, setup, onChoose = { picking = true }) } }
+        // the main things DotForge does, one swipe apart: the middle card plays, a tap opens it
+        item(key = "shortcuts-label") { Box(Modifier.staggerIn("home-jump", 1)) { SectionTitle("Jump in") } }
+        item(key = "shortcuts") { Box(Modifier.staggerIn("home-shortcuts", 2)) { Shortcuts(nav) } }
         if (s.todo > 0 && !prefs.checklistHidden) item(key = "setup") {
             SetupChecklist(s, setup, nav, onDoubleLights = { doubleSheet = true }, onHide = prefs::hideChecklist)
         }
-        item(key = "switches-label") { SectionTitle("Quick switches") }
+        item(key = "switches-label") { Box(Modifier.staggerIn("home-switches-label", 3)) { SectionTitle("Quick switches") } }
         item(key = "switches") { QuickSwitches(s, n, setup, nav) }
         item(key = "lines") {
             Lines(s, setup, nav, aod, onAlwaysOn = {
@@ -249,6 +257,43 @@ private fun openGlyphSettings(ctx: Context) {
 private fun openUpdates(ctx: Context) {
     runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)) }
 }
+
+/** Home's centre carousel: making designs first, then alerts, spam and the Glyph toys. */
+@Composable
+private fun Shortcuts(nav: Nav) {
+    val p = AppGraph.profile
+    val text = remember(p) { com.dotforge.device.TextRender.render(p, com.dotforge.device.TextSpec("Hi")) }
+    fun studio(page: Page) { nav.popTo(Tab.STUDIO); nav.push(page) }
+    val items = listOf(
+        CarouselItem("draw", "Draw", "Tap dots to make a picture", onOpen = { studio(Page.Editor(null, false)) }) {
+            LibraryGlyph("heart", Modifier.size(SHORTCUT_GLYPH), still = true)
+        },
+        CarouselItem("animate", "Animate", "Frames that play in a loop", onOpen = { studio(Page.Editor(null, true)) }) {
+            LibraryGlyph("ripple", Modifier.size(SHORTCUT_GLYPH))
+        },
+        CarouselItem("text", "Text", "Words that scroll across", onOpen = { studio(Page.TextDesign(null)) }) {
+            GlyphPreview(text, "Text", Modifier.size(SHORTCUT_GLYPH))
+        },
+        CarouselItem("library", "Library", "Hundreds of ready designs", onOpen = { studio(Page.Library) }) {
+            LibraryGlyph("star", Modifier.size(SHORTCUT_GLYPH), still = true)
+        },
+        CarouselItem("alert-apps", "Alert lights", "Choose which apps light up", onOpen = { nav.popTo(Tab.ALERTS); nav.alertsRequest = "apps" }) {
+            LibraryGlyph("bell", Modifier.size(SHORTCUT_GLYPH), still = true)
+        },
+        CarouselItem("spam", "Spam filter", "Block spam calls and texts", onOpen = { nav.popTo(Tab.ALERTS); nav.alertsRequest = "spam" }) {
+            LibraryGlyph("spam", Modifier.size(SHORTCUT_GLYPH), still = true)
+        },
+        CarouselItem("timer", "Timer", "Count down on the Glyph", onOpen = { nav.popTo(Tab.FEATURES); nav.push(Page.Feature("timer")) }) {
+            LibraryGlyph("alarm", Modifier.size(SHORTCUT_GLYPH), still = true)
+        },
+        CarouselItem("toys", "Glyph toys", "Clock, games and more", onOpen = { nav.popTo(Tab.FEATURES) }) {
+            LibraryGlyph("game", Modifier.size(SHORTCUT_GLYPH), still = true)
+        },
+    )
+    CenterCarousel(items, Modifier.padding(bottom = Tokens.Tiny), label = "Shortcuts")
+}
+
+private val SHORTCUT_GLYPH = 120.dp
 
 /** A section title on Home: 22 sp (the spec's section title), with an optional action at its end. */
 @Composable

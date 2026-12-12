@@ -53,6 +53,8 @@ import com.dotforge.ui.alerts.AlertsScreen
 import com.dotforge.ui.design.ComponentGallery
 import com.dotforge.ui.design.DotForgeTheme
 import com.dotforge.ui.design.LocalReduceMotion
+import com.dotforge.ui.design.Motion
+import com.dotforge.ui.design.TopNoticeHost
 import com.dotforge.ui.design.Tokens
 import com.dotforge.ui.design.TopBar
 import com.dotforge.ui.design.UndoSnackbarHost
@@ -171,7 +173,7 @@ fun AppRoot(nav: Nav, setup: Setup) {
     val lists = Tab.entries.associateWith { rememberLazyListState() }
     // keeps each tab's remembered UI state while a page is open or another tab is shown
     val saved = rememberSaveableStateHolder()
-    UndoSnackbarHost(Modifier, bottomBar = nav.page == null) {
+    TopNoticeHost { UndoSnackbarHost(Modifier, bottomBar = nav.page == null) {
         Box(Modifier.fillMaxSize().background(Tokens.Background)) {
             val reduce = LocalReduceMotion.current
             AnimatedContent(
@@ -180,8 +182,9 @@ fun AppRoot(nav: Nav, setup: Setup) {
                     if (reduce) EnterTransition.None togetherWith ExitTransition.None
                     else {
                         val dir = if (nav.forward) 1 else -1
-                        (slideInHorizontally(tween(Tokens.StandardMs, easing = Tokens.StandardEasing)) { it / 4 * dir } + fadeIn(tween(Tokens.StandardMs))) togetherWith
-                            (slideOutHorizontally(tween(Tokens.StandardMs, easing = Tokens.StandardEasing)) { -it / 4 * dir } + fadeOut(tween(Tokens.StandardMs)))
+                        // in from the side on the drawer curve, out faster on ease-out (exits never outlast entrances)
+                        (slideInHorizontally(tween(Motion.EnterMs, easing = Motion.Drawer)) { it / 4 * dir } + fadeIn(tween(Motion.FastMs, easing = Motion.EaseOut))) togetherWith
+                            (slideOutHorizontally(tween(Motion.ExitMs, easing = Motion.EaseOut)) { -it / 6 * dir } + fadeOut(tween(Motion.ExitMs - 60, easing = Motion.EaseOut)))
                     }
                 },
                 label = "page",
@@ -189,7 +192,7 @@ fun AppRoot(nav: Nav, setup: Setup) {
                 if (page == null) saved.SaveableStateProvider("tabs") { Tabs(nav, setup, lists) } else PageContent(page, nav, setup)
             }
         }
-    }
+    } }
     SetupSheets(setup)
 }
 
@@ -203,7 +206,7 @@ private fun Tabs(nav: Nav, setup: Setup, lists: Map<Tab, LazyListState>) {
         containerColor = Tokens.Background,
         bottomBar = { BottomBar(nav.tab) { t -> if (t == nav.tab) scope.launch { lists.getValue(t).animateScrollToItem(0) } else nav.tab = t } },
     ) { pad ->
-        Crossfade(nav.tab, Modifier.padding(pad), animationSpec = Tokens.standard(LocalReduceMotion.current), label = "tab") { tab ->
+        Crossfade(nav.tab, Modifier.padding(pad), animationSpec = Motion.move(LocalReduceMotion.current, ms = 150), label = "tab") { tab ->
             saved.SaveableStateProvider(tab.name) {
                 val state = lists.getValue(tab)
                 when (tab) {

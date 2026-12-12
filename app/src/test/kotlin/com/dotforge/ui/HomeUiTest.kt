@@ -106,7 +106,7 @@ class HomeUiTest {
     }
 
     private fun scrollTo(text: String) {
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText(text, substring = true))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(text, substring = true))
         rule.waitForIdle()
     }
 
@@ -248,7 +248,7 @@ class HomeUiTest {
         scrollTo("Live progress")
         for (t in listOf("Torch", "Alerts", "Quiet", "Visualiser", "Battery", "Live progress")) switch(t).assertIsNotEnabled()
         assertEquals(6, rule.onAllNodesWithText("Needs a Glyph Matrix ›").fetchSemanticsNodes().size)
-        rule.onNode(hasScrollAction()).performScrollToIndex(0)
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(0)
         rule.onNodeWithText("Continue").tap()
         rule.waitForIdle()
         rule.onNodeWithText("Continue").assertDoesNotExist()
@@ -264,7 +264,7 @@ class HomeUiTest {
         val opensSettings = androidx.compose.ui.test.SemanticsMatcher("opens Glyph settings") { it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == "Open Glyph settings" }
         assertEquals(6, rule.onAllNodes(opensSettings).fetchSemanticsNodes().size)
         home(status = HomeStatus(device = DeviceState.SERVICE_MISSING))
-        rule.onNode(hasScrollAction()).performScrollToIndex(0)
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(0)
         rule.onNodeWithText("Update Nothing OS to use the Glyph").assertExists()
         rule.onNodeWithText("Check for updates").assertExists()
         rule.onNodeWithText("Needs a Glyph Matrix ›").assertDoesNotExist()
@@ -433,7 +433,7 @@ class HomeUiTest {
         LibraryPrefs.used("g-bell")
         home()
         scrollTo("Recent designs")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText(AnimationLibrary.item("g-bell")!!.name))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(AnimationLibrary.item("g-bell")!!.name))
         rule.onNodeWithText(AnimationLibrary.item("g-bell")!!.name).assertExists()
         rule.onNodeWithText("Show a design").assertDoesNotExist()
     }
@@ -483,22 +483,22 @@ class HomeUiTest {
         rule.setContent { DotForgeTheme { WidgetConfigScreen(WidgetChoice(), onCancel = {}) { saved = it } } }
         rule.onNodeWithText("Live Glyph").assertExists()
         rule.onNodeWithText(AnimationLibrary.item("g-heart")!!.name).tap()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Next favourite"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Next favourite"))
         rule.onNodeWithText("Next favourite").tap()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Add widget"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Add widget"))
         rule.onNodeWithText("Add widget").tap()
         assertEquals(WidgetChoice("lib:g-heart", WidgetTap.NEXT), saved)
     }
 
     @Test fun profileHasTheWidgetToo() {
         rule.setContent { DotForgeTheme { com.dotforge.ui.settings.ProfilePage(Nav(Tab.HOME), emptyList()) } }
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Home screen widget"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Home screen widget"))
         rule.onNodeWithText("Home screen widget").assertExists()
     }
 
     @Test fun toysEndsWithAddTheWidget() {
         rule.setContent { DotForgeTheme { ToysFeature(Nav(Tab.FEATURES), Setup(rule.activity)) } }
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Add the widget"))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Add the widget"))
         rule.onNodeWithText("Add the widget").assertExists()
     }
 

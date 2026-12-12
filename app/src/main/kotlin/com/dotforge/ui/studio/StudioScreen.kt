@@ -69,6 +69,8 @@ import com.dotforge.ui.design.Screen
 import com.dotforge.ui.design.SecondaryButton
 import com.dotforge.ui.design.SectionLabel
 import com.dotforge.ui.design.Chip
+import com.dotforge.ui.design.CarouselItem
+import com.dotforge.ui.design.CenterCarousel
 import com.dotforge.ui.design.Tokens
 import com.dotforge.ui.design.rememberSnacks
 import com.dotforge.ui.GetMoreSheet
@@ -80,6 +82,8 @@ const val STUDIO_SEARCH_FROM = 13
 /** What the Studio screen shows over itself, for tests and links. */
 sealed interface StudioSheet {
     data object New : StudioSheet
+    /** New, opened on its photo, GIF or file step. */
+    data object NewFromFile : StudioSheet
     data class Menu(val id: String) : StudioSheet
     data class Rename(val id: String) : StudioSheet
     data class UseFor(val id: String, val fresh: Boolean = false) : StudioSheet
@@ -119,9 +123,8 @@ fun StudioScreen(nav: Nav, state: LazyListState, start: StudioSheet? = null, pla
     }
 
     Screen("Studio", state = state) {
-        item(key = "new") {
-            PrimaryButton("+ New", Modifier.fillMaxWidth().padding(top = Tokens.Small)) { sheet = StudioSheet.New }
-        }
+        // every way to start, in one centre carousel: the middle card shows what it makes
+        item(key = "new") { NewCarousel(nav, onFiles = { sheet = StudioSheet.NewFromFile }) }
         if (recover != null) item(key = "continue") {
             ContinueCard(recover, onContinue = { open(recover) }) {
                 val d = recover
@@ -209,6 +212,7 @@ fun StudioScreen(nav: Nav, state: LazyListState, start: StudioSheet? = null, pla
 
     when (val s = sheet) {
         StudioSheet.New -> NewSheet(nav, onDismiss = { sheet = null })
+        StudioSheet.NewFromFile -> NewSheet(nav, onDismiss = { sheet = null }, startOnFiles = true)
         is StudioSheet.Rename -> AppGraph.designs.get(s.id)?.let { d -> RenameDialog(d.name, onDismiss = { sheet = null }) { AppGraph.designs.rename(d.id, it); sheet = null } }
         is StudioSheet.UseFor -> AppGraph.designs.get(s.id)?.let { d -> UseForSheet(d, nav, s.fresh) { sheet = null } }
         is StudioSheet.Share -> AppGraph.designs.get(s.id)?.let { d -> ShareSheet(d, onDismiss = { sheet = null }) }
@@ -217,6 +221,50 @@ fun StudioScreen(nav: Nav, state: LazyListState, start: StudioSheet? = null, pla
         is StudioSheet.Menu, null -> Unit
     }
 }
+
+/** Studio's "start something new" carousel: the same six ways in as the New sheet, each with a live preview. */
+@Composable
+private fun NewCarousel(nav: Nav, onFiles: () -> Unit) {
+    val p = AppGraph.profile
+    val text = remember(p) { com.dotforge.device.TextRender.render(p, com.dotforge.device.TextSpec("Hi")) }
+    val photo = remember(p) {
+        val pic = com.dotforge.device.PhotoDots.samplePicture()
+        com.dotforge.device.Animation.single(
+            com.dotforge.device.PhotoDots.render(p, com.dotforge.device.PhotoDots.sample(p, pic, com.dotforge.device.PhotoCrop()), com.dotforge.device.PhotoSettings()), 1000,
+        )
+    }
+    val song = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        nav.push(Page.GlyphRingtone(uri.toString()))
+    }
+    val size = Modifier.size(NEW_GLYPH)
+    val items = listOf(
+        CarouselItem("still", "Draw", "One picture, dot by dot", onOpen = { nav.push(Page.Editor(null, false)) }) {
+            com.dotforge.ui.design.LibraryGlyph("heart", size, still = true)
+        },
+        CarouselItem("animation", "Animate", "Frames that play one after another", onOpen = { nav.push(Page.Editor(null, true)) }) {
+            com.dotforge.ui.design.LibraryGlyph("ripple", size)
+        },
+        CarouselItem("text", "Write text", "Words that scroll, type or flash", onOpen = { nav.push(Page.TextDesign(null)) }) {
+            GlyphPreview(text, "Text", size)
+        },
+        CarouselItem("photo", "Use a photo", "Photos, GIFs, videos and Glyph files", onOpen = onFiles) {
+            GlyphPreview(photo, "Photo", size)
+        },
+        CarouselItem("library", "Browse library", "Hundreds of designs to use or change", onOpen = { nav.push(Page.Library) }) {
+            com.dotforge.ui.design.LibraryGlyph("star", size, still = true)
+        },
+        CarouselItem("ringtone", "Glyph ringtone", "Lights that follow a song", onOpen = { song.launch(arrayOf("audio/*", "application/ogg")) }) {
+            com.dotforge.ui.design.LibraryGlyph("pulse", size)
+        },
+    )
+    Column(Modifier.fillMaxWidth().padding(top = Tokens.Small)) {
+        Text("Start something new", Modifier.padding(bottom = Tokens.Gap), style = MaterialTheme.typography.titleLarge)
+        CenterCarousel(items, label = "Ways to start a design")
+    }
+}
+
+private val NEW_GLYPH = 120.dp
 
 /** Opens a design where it can still be changed: text in the Text screen, everything else in the editor. */
 fun openDesign(nav: Nav, d: Design) = when (d.kind) {

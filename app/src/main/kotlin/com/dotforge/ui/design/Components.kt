@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -368,10 +369,11 @@ fun EqualTile(
     onOpen: (() -> Unit)? = null,
 ) {
     val haptic = rememberHaptics()
-    Surface(color = Tokens.Card, shape = Tokens.CardShape, modifier = modifier.heightIn(min = height)) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Surface(color = Tokens.Card, shape = Tokens.CardShape, modifier = modifier.heightIn(min = height).pressScale(press)) {
         Column(
             Modifier.fillMaxSize()
-                .then(if (onOpen != null) Modifier.clickable(onClickLabel = "Open settings", role = Role.Button, onClick = onOpen) else Modifier)
+                .then(if (onOpen != null) Modifier.clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), onClickLabel = "Open settings", role = Role.Button, onClick = onOpen) else Modifier)
                 .padding(start = Tokens.Gutter, end = if (checked != null) Tokens.Tiny else Tokens.Gutter, top = Tokens.Gap, bottom = Tokens.Gap),
         ) {
             if (icon != null) Box(Modifier.padding(bottom = Tokens.Small).then(if (enabled) Modifier else Modifier.alpha(0.5f))) { icon() }
@@ -773,19 +775,23 @@ private fun Modifier.combinedClickableCompat(onClick: () -> Unit) = combinedClic
 
 /** The one main button: red, fully rounded, 52 dp. */
 @Composable
-fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Button(
-        onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 52.dp),
+        onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 52.dp).pressScale(press), interactionSource = press,
         colors = ButtonDefaults.buttonColors(containerColor = Tokens.Accent, contentColor = Color.White),
     ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
 
 /** A secondary button: dark grey, fully rounded, 48 dp. */
 @Composable
-fun SecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+fun SecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Button(
-        onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = Tokens.Target),
+        onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = Tokens.Target).pressScale(press), interactionSource = press,
         colors = ButtonDefaults.buttonColors(containerColor = Tokens.Raised, contentColor = Color.White),
     ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
 
 /**
  * A 36 dp chip, 44 dp tall in layout (at least 48 wide) so wrapped rows sit 8 dp apart. The whole 44 dp pill is
@@ -863,25 +869,38 @@ private val CHIP_ROW = 48.dp
 /** A segmented control: equal segments, the selected one white. */
 @Composable
 fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    Row(
+    val reduce = LocalReduceMotion.current
+    val haptics = rememberHaptics()
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.fillMaxWidth().background(Tokens.Card, RoundedCornerShape(14.dp)).padding(Tokens.Tiny),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.Tiny),
     ) {
-        options.forEachIndexed { i, label ->
-            val on = i == selected
-            Surface(
-                onClick = { onSelect(i) },
-                selected = on,
-                shape = RoundedCornerShape(10.dp),
-                color = if (on) Color.White else Color.Transparent,
-                contentColor = if (on) Color.Black else Tokens.Secondary,
-                modifier = Modifier.weight(1f).heightIn(min = Tokens.Target),
-            ) {
-                // Four short labels share one row, so the text stops growing at 1.5x font size instead of truncating.
-                val style = MaterialTheme.typography.labelLarge
-                val scale = LocalDensity.current.fontScale
-                val size = if (scale > 1.5f) style.fontSize * (1.5f / scale) else style.fontSize
-                Box(contentAlignment = Alignment.Center) { Text(label, style = style.copy(fontSize = size), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        val n = options.size.coerceAtLeast(1)
+        val segment = (maxWidth - Tokens.Tiny * (n - 1)) / n
+        // one white pill glides to the chosen segment (220 ms ease-out) instead of jumping
+        val x by androidx.compose.animation.core.animateDpAsState(
+            (segment + Tokens.Tiny) * selected.coerceIn(0, n - 1), Motion.move(reduce), label = "segment",
+        )
+        Box(Modifier.matchParentSize()) {
+            Box(Modifier.offset(x = x).width(segment).fillMaxHeight().background(Color.White, RoundedCornerShape(10.dp)))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.Tiny)) {
+            options.forEachIndexed { i, label ->
+                val on = i == selected
+                val ink by androidx.compose.animation.animateColorAsState(if (on) Color.Black else Tokens.Secondary, Motion.move(reduce), label = "segment-ink")
+                Surface(
+                    onClick = { if (!on) haptics.tick(); onSelect(i) },
+                    selected = on,
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color.Transparent,
+                    contentColor = ink,
+                    modifier = Modifier.weight(1f).heightIn(min = Tokens.Target),
+                ) {
+                    // Four short labels share one row, so the text stops growing at 1.5x font size instead of truncating.
+                    val style = MaterialTheme.typography.labelLarge
+                    val scale = LocalDensity.current.fontScale
+                    val size = if (scale > 1.5f) style.fontSize * (1.5f / scale) else style.fontSize
+                    Box(contentAlignment = Alignment.Center) { Text(label, style = style.copy(fontSize = size), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
             }
         }
     }
@@ -1083,6 +1102,8 @@ fun rememberSnacks(): Snacks? = LocalSnacks.current
 class Haptics(private val feedback: androidx.compose.ui.hapticfeedback.HapticFeedback) {
     fun toggle(on: Boolean) { if (HapticsSetting.on) feedback.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff) }
     fun confirm() { if (HapticsSetting.on) feedback.performHapticFeedback(HapticFeedbackType.Confirm) }
+    /** A light tick: a carousel settling on a card, a segment changing. */
+    fun tick() { if (HapticsSetting.on) feedback.performHapticFeedback(HapticFeedbackType.SegmentTick) }
 }
 
 /** Profile > Haptics: on (follows the system) or off. */
