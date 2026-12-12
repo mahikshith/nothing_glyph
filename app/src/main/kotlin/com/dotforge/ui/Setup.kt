@@ -489,7 +489,7 @@ private fun Sheet(
 }
 
 /**
- * The privacy promise shown before Android's Contacts dialog: a lock, "Contacts stay on your phone" and one short
+ * The privacy promise shown before Android's Contacts dialog: a lock, "DotForge never sends your contacts" and one short
  * line (see [com.dotforge.setup.ContactsPrivacy]). An inset panel, so it reads as one thing, not more body text.
  */
 @Composable
