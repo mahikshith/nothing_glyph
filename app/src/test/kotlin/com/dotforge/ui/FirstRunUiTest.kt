@@ -145,7 +145,7 @@ class FirstRunUiTest {
     @Test fun theCallsCardSaysContactsStayOnThePhoneBeforeAndroidAsks() {
         firstRun(Step.CALLS)
         rule.onNodeWithText(com.dotforge.setup.ContactsPrivacy.TITLE).assertExists()
-        com.dotforge.setup.ContactsPrivacy.POINTS.forEach { rule.onNodeWithText(it).assertExists() }
+        rule.onNodeWithText(com.dotforge.setup.ContactsPrivacy.LINE).assertExists()
         rule.onNodeWithText("Keep running").assertDoesNotExist()
     }
 

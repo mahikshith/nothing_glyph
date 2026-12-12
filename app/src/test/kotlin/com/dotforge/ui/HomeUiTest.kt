@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -533,12 +534,37 @@ class HomeUiTest {
     @Test fun pressAndHoldOnAPresetOpensItToChange() {
         home()
         scrollTo("Presets")
-        val bars = AnimationLibrary.item("set-bars")!!
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText(bars.name))
-        rule.onNodeWithText(bars.name).performSemanticsAction(SemanticsActions.OnLongClick)
+        val cube = AnimationLibrary.item("set-cube")!!
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(cube.name))
+        rule.onNodeWithText(cube.name).performSemanticsAction(SemanticsActions.OnLongClick)
         rule.waitForIdle()
         rule.onNodeWithText("Edit a copy").assertExists()
         rule.onNodeWithText("Use for…").assertExists()
+    }
+
+    @Test fun homeShowsEightPresetsWithNoHelpTextAndAllOpensTheRest() {
+        val face = AppGraph.toys.hubFace
+        val ids = AppGraph.toys.galleryIds
+        try {
+            AppGraph.toys.hubFace = HubFace.CLOCK
+            home()
+            scrollTo("Presets")
+            val all = com.dotforge.ui.home.Presets.items
+            assertTrue(all.size >= 20)
+            rule.onNodeWithText("Tap one", substring = true).assertDoesNotExist()
+            val bars = AnimationLibrary.item("set-bars")!!
+            rule.onAllNodesWithText(bars.name).assertCountEquals(0)
+            rule.onNode(hasScrollAction()).performScrollToNode(hasText("All ${all.size}"))
+            rule.onNodeWithText("All ${all.size}").tap()
+            rule.waitForIdle()
+            rule.onNodeWithText(bars.name).tap()
+            rule.waitForIdle()
+            assertEquals(setOf("lib:set-bars"), AppGraph.toys.galleryIds)
+        } finally {
+            AppGraph.arbiter.remove(com.dotforge.ui.library.LibraryActions.TRY_ID)
+            AppGraph.toys.hubFace = face
+            AppGraph.toys.galleryIds = ids
+        }
     }
 
     private companion object {

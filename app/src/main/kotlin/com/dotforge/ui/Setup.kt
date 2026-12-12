@@ -489,29 +489,22 @@ private fun Sheet(
 }
 
 /**
- * The privacy promise shown before Android's Contacts dialog: contacts never leave the phone, no server, used for
- * spam and rules only, plus the one footnote about downloads (see [com.dotforge.setup.ContactsPrivacy]). An inset
- * panel, so it reads as one thing and not as more body text.
+ * The privacy promise shown before Android's Contacts dialog: a lock, "Contacts stay on your phone" and one short
+ * line (see [com.dotforge.setup.ContactsPrivacy]). An inset panel, so it reads as one thing, not more body text.
  */
 @Composable
 fun PrivacyNote(modifier: Modifier = Modifier) {
     val p = com.dotforge.setup.ContactsPrivacy
     Surface(color = com.dotforge.ui.design.Tokens.Raised, shape = com.dotforge.ui.design.Tokens.CardShape, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp).semantics(mergeDescendants = true) {}) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Icon(
-                    com.dotforge.ui.design.DfIcons.Lock, contentDescription = null, tint = Color.White,
-                    modifier = Modifier.padding(end = 8.dp).size(18.dp),
-                )
+        Row(Modifier.padding(16.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(
+                com.dotforge.ui.design.DfIcons.Lock, contentDescription = null, tint = Color.White,
+                modifier = Modifier.padding(end = 12.dp).size(20.dp),
+            )
+            Column {
                 Text(p.TITLE, fontWeight = FontWeight.Medium, color = Color.White)
+                Text(p.LINE, color = com.dotforge.ui.design.Tokens.Secondary, fontSize = 13.sp)
             }
-            p.POINTS.forEach { line ->
-                Row(Modifier.padding(top = 8.dp)) {
-                    Text("\u2022", color = com.dotforge.ui.design.Tokens.Secondary, modifier = Modifier.padding(end = 8.dp))
-                    Text(line, color = com.dotforge.ui.design.Tokens.Secondary, fontSize = 14.sp)
-                }
-            }
-            Text(p.DOWNLOADS, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }

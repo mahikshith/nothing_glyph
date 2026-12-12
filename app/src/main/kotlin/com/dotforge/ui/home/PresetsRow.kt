@@ -19,6 +19,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
+import com.dotforge.ui.design.FullSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,10 +66,14 @@ import kotlinx.coroutines.delay
 
 /**
  * Presets: finished designs that go on the Glyph in one tap. A tap shows it on the Glyph now and makes it what
- * Always-on shows, with Undo; press and hold opens it (Edit a copy, Use for…). Two rows of four, no carousel.
+ * Always-on shows, with Undo; press and hold opens it (Edit a copy, Use for…). Home shows two rows of picks with no
+ * explaining text; "All" opens every preset in a sheet that works the same way.
  */
 object Presets {
     val items: List<LibraryItem> get() = AnimationLibrary.items(Categories.Presets)
+
+    /** The eight Home shows; the rest are one tap away under All. */
+    val homePicks: List<String> get() = AnimationLibrary.presetHomePicks
 
     /** The preset Always-on shows now, if it shows one alone. */
     fun current(): String? {
@@ -92,36 +104,56 @@ private const val SELECT_MS = 180
 
 @Composable
 internal fun PresetsSection(alwaysOnOurs: Boolean?, onChanged: () -> Unit, onOpen: (String) -> Unit) {
-    val items = remember { Presets.items }
-    if (items.isEmpty()) return
+    val presets = remember { Presets.items }
+    if (presets.isEmpty()) return
     val ctx = LocalContext.current
     val snacks = rememberSnacks()
     var current by remember { mutableStateOf(Presets.current()) }
+    var all by remember { mutableStateOf(false) }
+    // Home keeps two calm rows of picks; the one that is on always shows, so its ring is never hidden in the sheet
+    val picks = remember(current) {
+        val home = Presets.homePicks.mapNotNull { id -> presets.firstOrNull { it.id == id } }
+        val on = presets.firstOrNull { it.id == current }
+        if (on == null || on in home) home else home.dropLast(1) + on
+    }
+    val apply: (LibraryItem) -> Unit = { item ->
+        val before = current
+        val undo = Presets.apply(item)
+        current = item.id
+        onChanged()
+        val setUp = if (alwaysOnOurs == false) AlwaysOn.setUpIntent(ctx) else null
+        if (setUp != null) snacks?.show("${item.name} on. Keep it with Always-on.", "Set up") { open(ctx, setUp) }
+        else snacks?.show("${item.name} on") { undo(); current = before; onChanged() }
+    }
     Column(Modifier.fillMaxWidth()) {
-        Text(
-            "Presets", Modifier.fillMaxWidth().padding(top = Tokens.Gap + Tokens.Tiny).semantics { heading() },
-            style = MaterialTheme.typography.labelMedium, color = Tokens.Secondary,
-        )
-        Text(
-            "Tap one to put it on your Glyph. Press and hold to change it.",
-            Modifier.fillMaxWidth().padding(bottom = Tokens.Small),
-            style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary,
-        )
-        items.chunked(4).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(top = Tokens.Gap), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Presets", Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.labelMedium, color = Tokens.Secondary,
+            )
+            TextButton(onClick = { all = true }, modifier = Modifier.heightIn(min = Tokens.Target)) {
+                Text("All ${presets.size}", style = MaterialTheme.typography.labelMedium, color = Tokens.Text)
+            }
+        }
+        picks.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = Tokens.Small), horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
                 row.forEach { item ->
-                    PresetTile(item, selected = current == item.id, Modifier.weight(1f), onOpen = { onOpen(item.id) }) {
-                        val before = current
-                        val undo = Presets.apply(item)
-                        current = item.id
-                        onChanged()
-                        val message = if (alwaysOnOurs == false) "${item.name} is on. Set DotForge as Always-on to keep it." else "${item.name} is on your Glyph"
-                        val setUp = if (alwaysOnOurs == false) AlwaysOn.setUpIntent(ctx) else null
-                        if (setUp != null) snacks?.show(message, "Set up") { open(ctx, setUp) }
-                        else snacks?.show(message) { undo(); current = before; onChanged() }
+                    key(item.id) {
+                        PresetTile(item, selected = current == item.id, Modifier.weight(1f), onOpen = { onOpen(item.id) }) { apply(item) }
                     }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    if (all) FullSheet(onDismiss = { all = false }, title = "Presets", confirm = null, scrolls = false, fill = true) {
+        LazyVerticalGrid(
+            GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(horizontal = Tokens.Gutter, vertical = Tokens.Small),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.Small), verticalArrangement = Arrangement.spacedBy(Tokens.Small),
+        ) {
+            items(presets, key = { it.id }) { item ->
+                PresetTile(item, selected = current == item.id, Modifier, onOpen = { all = false; onOpen(item.id) }) { apply(item) }
             }
         }
     }
