@@ -453,15 +453,23 @@ fun CenterCarousel(
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
-/** Where you are in a carousel: a dot per card, the current one stretched into a short white bar. */
+/**
+ * Where you are in a carousel: a dot per card, the current one stretched into a short white bar.
+ * Past nine cards the dots are hard to count (Apple's page-control guidance), so only a window of
+ * seven shows, and the end dots shrink to say there are more beyond them.
+ */
 @Composable
 fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     val reduce = LocalReduceMotion.current
+    val window = if (count > 9) 7 else count
+    val first = (current - window / 2).coerceIn(0, (count - window).coerceAtLeast(0))
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(count) { i ->
+        for (i in first until first + window) {
             val on = i == current
-            val w by animateDpAsState(if (on) 18.dp else 6.dp, Motion.move(reduce), label = "dot")
-            Box(Modifier.width(w).height(6.dp).background(if (on) Color.White else Tokens.DotOff, CircleShape))
+            val edge = (i == first && first > 0) || (i == first + window - 1 && first + window < count)
+            val size = if (edge) 4.dp else 6.dp
+            val w by animateDpAsState(if (on) 18.dp else size, Motion.move(reduce), label = "dot")
+            Box(Modifier.width(w).height(size).background(if (on) Color.White else Tokens.DotOff, CircleShape))
         }
     }
 }
