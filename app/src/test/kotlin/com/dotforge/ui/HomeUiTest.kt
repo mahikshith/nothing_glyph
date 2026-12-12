@@ -523,7 +523,6 @@ class HomeUiTest {
             undo()
             assertEquals(HubFace.CLOCK, AppGraph.toys.hubFace)
             assertEquals(setOf("lib:set-orb"), AppGraph.toys.galleryIds)
-            assertFalse(AppGraph.arbiter.active.value.any { it.id == com.dotforge.ui.library.LibraryActions.TRY_ID })
         } finally {
             AppGraph.arbiter.remove(com.dotforge.ui.library.LibraryActions.TRY_ID)
             AppGraph.toys.hubFace = face

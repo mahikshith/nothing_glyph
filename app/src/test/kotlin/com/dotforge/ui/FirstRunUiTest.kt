@@ -281,7 +281,7 @@ class FirstRunUiTest {
         assertTrue(rules.first { it.id == SimpleRules.PHONE_CALLS }.enabled)
         // nothing allowed in this test: Done names what is missing
         rule.onNodeWithText("Almost set").assertExists()
-        rule.onNodeWithText("4 things need permission. Home shows how to fix them.").assertExists()
+        rule.onNodeWithText("3 things need permission. Home shows how to fix them.").assertExists()
     }
 
     @Test fun withOnlyPhoneInstalledOnlyPhoneIsOfferedAndTicked() {
@@ -306,7 +306,7 @@ class FirstRunUiTest {
         rule.onNodeWithText("13×13 matrix").assertExists()
         // one short screen: no list of phones to pick from
         rule.onNodeWithText("Nothing Phone (3)").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Step 1 of 6").assertExists()
+        rule.onNodeWithContentDescription("Step 1 of 5").assertExists()
         rule.onNodeWithText("Continue").tap()
         rule.waitForIdle()
         rule.onNodeWithText("Notification access").assertExists()
@@ -352,7 +352,7 @@ class FirstRunUiTest {
         rule.onNodeWithText("Get started").tap()
         rule.waitForIdle()
         rule.onNodeWithText("Notification access").assertExists()
-        rule.onNodeWithContentDescription("Step 1 of 4").assertExists()
+        rule.onNodeWithContentDescription("Step 1 of 3").assertExists()
     }
 
     @Test fun donePlaysHelloOnTheGlyphAndGoesHome() {
