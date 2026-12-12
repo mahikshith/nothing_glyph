@@ -61,10 +61,10 @@ object AnimationLibrary {
             val moves = motionsOf[e.id]
             if (moves == null) {
                 LibraryItem(e.id, e.name, Categories.byId(artCategory(e.category)), e.tags, null, ItemKind.GLYPH,
-                    if (e.still) ItemForm.STILL else ItemForm.ANIMATION) { p -> GlyphArt.load(e, p) }
+                    if (e.still) ItemForm.STILL else ItemForm.ANIMATION, native = true) { p -> GlyphArt.load(e, p) }
             } else {
                 LibraryItem(e.id, FOLDED_NAME[e.id] ?: e.name, Categories.byId(artCategory(e.category)), (e.tags + moves.flatMap { it.tags }).distinct(), null,
-                    ItemKind.GLYPH, ItemForm.ANIMATION, posterOf = { p -> GlyphArt.still(e.id, p) }) { p -> GlyphArt.load(moves.first(), p) }
+                    ItemKind.GLYPH, ItemForm.ANIMATION, posterOf = { p -> GlyphArt.still(e.id, p) }, native = true) { p -> GlyphArt.load(moves.first(), p) }
             }
         }
         val sprites = SpriteStore.entries.map { e ->
