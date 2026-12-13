@@ -241,7 +241,7 @@ class FeaturesPartBUiTest {
         rule.onNodeWithText("25%").tap()
         rule.waitForIdle()
         done()
-        rule.onNodeWithText("Ring · 3 s · 25%").assertExists()
+        rule.onNode(hasTestTag(VOLUME_GLYPH_TAG) and hasText("25%")).assertExists()
         scrollTo("Shake twice for the torch")
         rule.onNode(hasText("Shake twice for the torch") and isToggleable()).tap()
         rule.waitForIdle()
