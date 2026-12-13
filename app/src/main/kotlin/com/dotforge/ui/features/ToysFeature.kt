@@ -168,7 +168,7 @@ internal fun toysHint(list: Map<String, Boolean>?): String {
     return if (n == 0) step else "$n in Glyph Toys"
 }
 
-/** A DotForge toy: its bright icon, its name (with New), where it stands, Add when it isn't added, a chevron. */
+/** A DotForge toy: its bright icon, its name (with New), where it stands when known, Add unless it's in, a chevron. */
 @Composable
 private fun ToyRow(toy: Toy, status: ToyStatus, onAdd: () -> Unit, onOpen: () -> Unit) {
     val ctx = LocalContext.current
@@ -187,18 +187,16 @@ private fun ToyRow(toy: Toy, status: ToyStatus, onAdd: () -> Unit, onOpen: () ->
                 Text(name, style = MaterialTheme.typography.bodyLarge)
                 if (toy.isNew) Tag("New", Modifier.align(Alignment.CenterVertically))
             }
-            Text(status.label, style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
+            // when the phone can't say, the Add at the end is the whole instruction: no line repeated under every toy
+            if (status != ToyStatus.UNKNOWN) Text(status.label, style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary)
         }
-        if (status == ToyStatus.NOT_ADDED) SmallButton("Add", "Add $name to Glyph Toys", onClick = onAdd)
+        if (status != ToyStatus.IN) SmallButton("Add", "Add $name to Glyph Toys", onClick = onAdd)
         Chevron()
     }
 }
 
-/** The row's line: "100% · Normal speed". */
-internal fun toysSummary(t: Timing): String {
-    val c = t.clamped()
-    return listOf("${c.brightness}%", paceName(c.speed) + " speed").joinToString(" · ")
-}
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+internal fun toysSummary(t: Timing): String = "${t.clamped().brightness}%"
 
 internal fun toysLine(t: Timing): String {
     val c = t.clamped()

@@ -86,9 +86,9 @@ fun blockRules(rules: List<Rule>, pkg: String?): List<Rule> = rules.filter { r -
 }
 
 /**
- * The Spam tab, in three parts: what happens to spam (the alert, the community list, who is always let
- * through); Block rules (the starter spam words among them, edited like any other); and Strangers and hidden
- * callers. History is its own tab.
+ * The Spam tab, in three parts: what happens to spam (the alert, the known spam list, who is never blocked);
+ * My rules (the starter spam words among them, edited like any other); and Unknown callers. History is its own
+ * tab.
  */
 @OptIn(ExperimentalLayoutApi::class)
 fun LazyListScope.spamItems(
@@ -107,7 +107,7 @@ fun LazyListScope.spamItems(
             LetThroughRow(rules, open)
         }
     }
-    item(key = "spam-rules-label") { SectionLabel(if (app == null) "Block rules" else "Block rules for ${label(app)}") }
+    item(key = "spam-rules-label") { SectionLabel(if (app == null) "My rules" else "My rules for ${label(app)}") }
     if (app != null) item(key = "spam-filter") {
         FlowRow { Chip("${label(app)}  ×", true, onClick = clearApp) }
     }
@@ -132,7 +132,7 @@ fun LazyListScope.spamItems(
         }
     }
     if (list.isEmpty()) item(key = "spam-rules-empty") { Hint("Block by number prefix or words") }
-    item(key = "strangers-label") { SectionLabel("Strangers and hidden callers", infoDescription = "What blocking does") { open(AlertSheet.HowBlocking) } }
+    item(key = "strangers-label") { SectionLabel("Unknown callers", infoDescription = "What blocking does") { open(AlertSheet.HowBlocking) } }
     item(key = "strangers") { Strangers(rules, setup) }
 }
 
@@ -155,10 +155,10 @@ private fun BlockRuleRow(r: Rule, history: List<HistoryEntry>, label: (String) -
     val broken = com.dotforge.rules.MoreConditions.missingLists(com.dotforge.rules.MoreConditions.of(r), lists).isNotEmpty()
     val title = blockRuleTitle(r)
     ListRow(
-        // a block rule is the user's own words: it wraps rather than being cut, even at large text
-        title, subtitle = if (broken) LIST_REMOVED else SimpleRules.whereText(p, label) + " · " + HistoryText.count(count),
-        subtitleLines = Int.MAX_VALUE, titleLines = Int.MAX_VALUE, subtitleColor = if (broken) Tokens.AccentText else Tokens.Secondary,
-        leading = { com.dotforge.ui.design.IconCircle(Icons.Filled.Close) },
+        // one line each: the rule's words, then only its count (Edit shows where it applies)
+        title, subtitle = if (broken) LIST_REMOVED else HistoryText.count(count),
+        subtitleLines = 1, titleLines = 1, subtitleColor = if (broken) Tokens.AccentText else Tokens.Secondary,
+        leading = { com.dotforge.ui.design.IconCircle(com.dotforge.ui.design.DfIcons.Block) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RowSwitch(r.enabled, title) { AppGraph.rules.upsert(r.copy(enabled = it)) }
@@ -199,16 +199,8 @@ private fun Strangers(rules: List<Rule>, setup: com.dotforge.ui.Setup) {
     val messagesOn = messages?.enabled == true
     RowGroup {
         Column(Modifier.fillMaxWidth().padding(horizontal = Tokens.Gutter, vertical = Tokens.Small)) {
+            // the chips say what is on, so no line under the name
             Text("People not in your contacts", style = MaterialTheme.typography.bodyLarge)
-            Text(
-                when {
-                    callsOn && messagesOn -> "Calls don't ring · Messages hidden"
-                    callsOn -> "Calls don't ring · Still in call log"
-                    messagesOn -> "Messages hidden · Still in their app"
-                    else -> "Off · Pick calls or messages"
-                },
-                style = MaterialTheme.typography.bodyMedium, color = Tokens.Secondary,
-            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small), modifier = Modifier.padding(top = Tokens.Tiny)) {
                 Chip("Calls", callsOn) {
                     set(RuleEngine.UNKNOWN_CALLS, calls, !callsOn, call = true)
@@ -226,12 +218,12 @@ private fun Strangers(rules: List<Rule>, setup: com.dotforge.ui.Setup) {
         SwitchRow("Hidden numbers", "No caller ID · Won't ring", hidden?.enabled == true) { on -> set(RuleEngine.HIDDEN_CALLS, hidden, on, call = true) }
         if (hidden?.enabled == true && !setup.screening) NeedsLine("Needs call screening", "Allow", Modifier.padding(start = Tokens.Gutter)) { setup.needCallScreening() }
         RowDivider()
-        SwitchRow("Faked numbers", "Declined when caller ID is fake", faked?.enabled == true) { on -> set(RuleEngine.FAKED_CALLS, faked, on, call = true) }
+        SwitchRow("Fake caller ID", null, faked?.enabled == true) { on -> set(RuleEngine.FAKED_CALLS, faked, on, call = true) }
         if (faked?.enabled == true && !setup.screening) NeedsLine("Needs call screening", "Allow", Modifier.padding(start = Tokens.Gutter)) { setup.needCallScreening() }
     }
 }
 
-/** "Always let through": Contacts, repeat callers and the numbers let through, in one row that opens its sheet. */
+/** "Never block": Contacts, repeat callers and the numbers let through, in one row that opens its sheet. */
 @Composable
 private fun LetThroughRow(rules: List<Rule>, open: (AlertSheet) -> Unit) {
     val allowed = AppGraph.rules.lists.collectAsStateWithLifecycle().value.firstOrNull { it.name == RuleEngine.ALLOWED }?.entries.orEmpty()
@@ -241,7 +233,7 @@ private fun LetThroughRow(rules: List<Rule>, open: (AlertSheet) -> Unit) {
         allowed.size.takeIf { it > 0 }?.let { if (it == 1) "1 number or sender" else "$it numbers and senders" },
     )
     ListRow(
-        "Always let through", subtitle = if (parts.isEmpty()) "Nobody" else parts.joinToString(", ").replaceFirstChar { it.uppercase() },
+        "Never block", subtitle = if (parts.isEmpty()) "Nobody" else parts.joinToString(", ").replaceFirstChar { it.uppercase() },
         leading = { com.dotforge.ui.design.IconCircle(Icons.Filled.Check) }, trailing = { Chevron() },
     ) { open(AlertSheet.AllowList) }
 }
@@ -255,10 +247,11 @@ private fun CommunityList(rules: List<Rule>) {
     val line = when {
         status.error != null && status.fetchedAt > 0 -> "Couldn't update · Using ${HistoryText.dayTitle(status.fetchedAt)}'s list"
         status.error != null -> "Couldn't update · Check connection"
-        status.fetchedAt > 0 -> "Checked on your phone · Updated ${agoText(status.fetchedAt)}"
-        else -> "Checked on your phone · Not updated yet"
+        status.fetchedAt > 0 -> "Updated ${agoText(status.fetchedAt)}"
+        else -> "Updated never"
     }
-    SwitchRow("Community spam list", line, r?.enabled == true, leading = { com.dotforge.ui.design.IconCircle(Icons.Filled.Info) }) { on ->
+    // a shield, not an info sign, so it isn't taken for the help button
+    SwitchRow("Known spam", line, r?.enabled == true, leading = { com.dotforge.ui.design.IconCircle(com.dotforge.ui.design.DfIcons.Shield) }) { on ->
         if (r == null) AppGraph.rules.ensurePreset("spam-list") else AppGraph.rules.upsert(r.copy(enabled = on))
     }
     TextButton(onClick = { SpamListWorker.now(ctx) }, modifier = Modifier.padding(start = com.dotforge.ui.design.TEXT_AFTER_ICON - 12.dp, bottom = Tokens.Tiny).heightIn(min = Tokens.Target)) {
@@ -464,8 +457,9 @@ fun LazyListScope.historyItems(
                     val app = if (e.call) "Phone" else e.appLabel.ifBlank { label(e.packageName) }
                     ListRow(
                         e.who + if (app.isNotBlank() && app != e.who) " · $app" else "",
-                        // the day is in the header: just the time
-                        subtitle = HistoryText.timeText(e.at) + " · " + e.line,
+                        // the day is in the header: just the time and what happened (the entry holds the rest);
+                        // a skip keeps its short reason, since "Skipped" alone says nothing
+                        subtitle = HistoryText.timeText(e.at) + " · " + if (e.outcome == Outcome.SKIPPED) e.line else e.outcome.label,
                         leading = { HistoryLeading(e, rules.firstOrNull { it.id == e.ruleId }, app) },
                     ) { open(AlertSheet.Entry(e.key)) }
                 }
@@ -619,7 +613,7 @@ fun AllowListSheet(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val lookup = remember { CallerLookup(ctx) }
     val rules by AppGraph.rules.rules.collectAsStateWithLifecycle()
-    FullSheet(onDismiss, "Always let through") {
+    FullSheet(onDismiss, "Never block") {
         val snacks = rememberSnacks()
         RowGroup(Modifier.padding(top = Tokens.Small)) {
             val contacts = rules.firstOrNull { it.id == "spam-contacts" }

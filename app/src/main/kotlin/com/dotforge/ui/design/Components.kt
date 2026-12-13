@@ -258,8 +258,13 @@ fun ListRow(
     subtitleColor: Color = Tokens.Secondary,
     onClick: (() -> Unit)? = null,
 ) {
+    // a tapped row dips to 98% and back, so the touch feels answered (the same source drives ripple and scale)
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val click = if (onClick != null || onLongClick != null) {
-        Modifier.combinedClickable(enabled = enabled, onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+        Modifier.pressScale(press, ROW_PRESS).combinedClickable(
+            interactionSource = press, indication = androidx.compose.material3.ripple(),
+            enabled = enabled, onClick = { onClick?.invoke() }, onLongClick = onLongClick,
+        )
     } else Modifier
     Row(
         modifier.fillMaxWidth()
@@ -286,6 +291,9 @@ fun ListRow(
 @Composable
 fun RowDivider(leading: Boolean = false) =
     androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (leading) TEXT_AFTER_ICON else Tokens.Gutter), color = Tokens.Hairline)
+
+/** How far a pressed list row shrinks; tiles and chips use 97%. */
+private const val ROW_PRESS = 0.98f
 
 /** Where text starts after a 40 dp leading slot: 16 + 40 + 16. */
 val TEXT_AFTER_ICON = 72.dp
@@ -817,10 +825,15 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolea
  */
 @Composable
 fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         modifier.heightIn(min = CHIP_ROW).widthIn(min = Tokens.Target)
+            .pressScale(press)
             .clip(RoundedCornerShape(CHIP_ROW / 2))
-            .selectable(selected = selected, enabled = enabled, role = Role.Button, onClick = onClick)
+            .selectable(
+                selected = selected, interactionSource = press, indication = androidx.compose.material3.ripple(),
+                enabled = enabled, role = Role.Button, onClick = onClick,
+            )
             .then(if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)),
         contentAlignment = Alignment.Center,
     ) {
@@ -912,11 +925,10 @@ fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifie
                     contentColor = ink,
                     modifier = Modifier.weight(1f).heightIn(min = Tokens.Target),
                 ) {
-                    // Four short labels share one row, so the text stops growing at 1.5x font size instead of truncating.
-                    val style = MaterialTheme.typography.labelLarge
-                    val scale = LocalDensity.current.fontScale
-                    val size = if (scale > 1.5f) style.fontSize * (1.5f / scale) else style.fontSize
-                    Box(contentAlignment = Alignment.Center) { Text(label, style = style.copy(fontSize = size), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    // Four short labels share one row, so the text stops growing at 1.3x font size instead of truncating.
+                    CappedFont {
+                        Box(contentAlignment = Alignment.Center) { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
                 }
             }
         }
@@ -996,10 +1008,15 @@ fun StatusBanner(text: String, modifier: Modifier = Modifier, button: String? = 
             val actionWidth = if (button == null) 0.dp else with(density) { measurer.measure(button, labelStyle).size.width.toDp() } + 24.dp
             val beside = button == null || actionWidth <= maxWidth * 0.35f
             Column(Modifier.padding(start = Tokens.Gutter, end = Tokens.Small, top = Tokens.Small, bottom = if (beside) Tokens.Small else 0.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (info) Icon(Icons.Filled.Info, contentDescription = "Note", tint = Color.White, modifier = Modifier.size(Tokens.Icon))
-                    else Icon(Icons.Filled.Warning, contentDescription = "Warning", tint = Color.White, modifier = Modifier.size(Tokens.Icon))
-                    Text(text, Modifier.weight(1f).padding(horizontal = Tokens.Gutter, vertical = Tokens.Small), style = MaterialTheme.typography.bodyMedium)
+                // the icon sits by the first line, not in the middle of a long note
+                Row(verticalAlignment = Alignment.Top) {
+                    val icon = Modifier.padding(top = BANNER_ICON_TOP).size(Tokens.Icon)
+                    if (info) Icon(Icons.Filled.Info, contentDescription = "Note", tint = Color.White, modifier = icon)
+                    else Icon(Icons.Filled.Warning, contentDescription = "Warning", tint = Color.White, modifier = icon)
+                    // a note grows with the font setting up to 1.3x, so it stays a note and not a wall of text
+                    Box(Modifier.weight(1f)) {
+                        CappedFont { Text(text, Modifier.padding(horizontal = Tokens.Gutter, vertical = Tokens.Small), style = MaterialTheme.typography.bodyMedium) }
+                    }
                     if (button != null && beside) TextButton(onClick = onClick, modifier = Modifier.heightIn(min = Tokens.Target)) {
                         Text(button, style = labelStyle, color = Color.White)
                     }
@@ -1010,6 +1027,17 @@ fun StatusBanner(text: String, modifier: Modifier = Modifier, button: String? = 
             }
         }
     }
+
+/** Lines up a banner's icon with its text's first line (8 dp text padding plus half the line's spare height). */
+private val BANNER_ICON_TOP = 6.dp
+
+/** Draws [content] with the font setting capped at [max] times the normal size. */
+@Composable
+fun CappedFont(max: Float = 1.3f, content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    if (d.fontScale <= max) content()
+    else CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, max), content = content)
+}
 
 /** Grey placeholder rows while a list loads (a skeleton, so the page doesn't jump when it arrives). */
 @Composable

@@ -235,16 +235,8 @@ private fun AppIcon(pkg: String, name: String) {
 /** "•••• 3fa1": the key's last four letters. */
 internal fun maskKey(key: String): String = "•••• " + key.takeLast(4)
 
-/** The row's line: "10 s · 100% · unless the app says". */
-internal fun appsSummary(t: Timing): String {
-    val c = t.clamped()
-    val long = when (c.showFor) {
-        ShowFor.WHOLE -> if (c.repeat == Repeat.TIMES) "${c.times} times" else if (c.repeat == Repeat.FOREVER) "Over and over" else "Once"
-        ShowFor.SECONDS -> "${c.seconds} s"
-        ShowFor.UNTIL_CHECKED -> "Until I check"
-    }
-    return listOf(long, "${c.brightness}%", "unless the app says").joinToString(" · ")
-}
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+internal fun appsSummary(t: Timing): String = "${t.clamped().brightness}%"
 
 internal fun appsLine(t: Timing): String =
     "When an app doesn't say how long: " + com.dotforge.ui.design.timingLine(t, TimingKind.ANIMATION, true, null).replaceFirstChar { it.lowercase() }

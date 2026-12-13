@@ -1,5 +1,7 @@
 package com.dotforge.ui
 
+import com.dotforge.ui.features.ON_THE_GLYPH_TAG
+import androidx.compose.ui.test.hasTestTag
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.semantics.SemanticsActions
@@ -159,7 +161,8 @@ class FeaturesUiTest {
         rule.onNodeWithText("Style preview · Ring drain").assertExists()
         // the face-down line only matters while something shows
         rule.onNodeWithText("Face down hides the Glyph").assertDoesNotExist()
-        rule.onNodeWithText("Timers and a stopwatch on the Glyph").assertExists()
+        // no line under the title that only says it again
+        rule.onNodeWithText("Timers and a stopwatch on the Glyph").assertDoesNotExist()
         rule.onNodeWithText("Start a timer").assertExists()
         rule.onNodeWithContentDescription("Start a 1 minute timer").assertHeightIsAtLeast(48.dp)
     }
@@ -187,7 +190,8 @@ class FeaturesUiTest {
     @Test fun onTheGlyphSettings() {
         page("timer")
         // one summary row; the default finish runs 30 s and comes back every minute
-        rule.onNodeWithText("100% · finish 30 s, repeats every 1 min").assertExists()
+        // one summary row: brightness only, the sheet holds the rest
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
         openOnTheGlyph()
         // all four controls: how long, speed, repeat, brightness
         rule.onNodeWithText("When it ends").assertExists()
@@ -215,7 +219,7 @@ class FeaturesUiTest {
         assertFalse(GlyphTimers.lastTen.value)
         rule.onNodeWithText("Done").tap()
         rule.waitForIdle()
-        rule.onNodeWithText("50% · 2x · finish 30 s, repeats every 5 min · last 10 s off").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("50%")).assertExists()
         scrollTo("Vibrate")
         rule.onNode(hasText("Sound") and isToggleable()).assertIsOn()
         rule.onNode(hasText("Vibrate") and isToggleable()).assertIsOn().tap()
@@ -380,7 +384,8 @@ class FeaturesUiTest {
 
     @Test fun liveProgressSaysPlainlyWhatItNeeds() {
         page("progress")
-        rule.onNodeWithText("A ring for anything on its way").assertExists()
+        // no line under the title that only says it again
+        rule.onNodeWithText("A ring for anything on its way").assertDoesNotExist()
         rule.onNodeWithText("Nothing on the way", substring = true).assertExists()
     }
 
@@ -431,7 +436,7 @@ class FeaturesUiTest {
 
     @Test fun liveProgressOnTheGlyph() {
         page("progress")
-        rule.onNodeWithText("100% · whole time · done once").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
         openOnTheGlyph()
         rule.onNodeWithText("10 s on each change").tap()
         rule.waitForIdle()
@@ -454,7 +459,7 @@ class FeaturesUiTest {
         assertFalse(AppGraph.liveProgress.showMinutes.value)
         rule.onNodeWithText("Done").tap()
         rule.waitForIdle()
-        rule.onNodeWithText("100% · 2x · 10 s on each change · done 3 times").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
     }
 
     @Test fun liveProgressOrderAndBadge() {

@@ -259,10 +259,12 @@ abstract class AlertsScreens : ScreenshotTest() {
         capture(f, "30-picker-glyph")
     }
 
+    /** How long is chosen right in the rule sheet (chips), not in a second sheet. */
     @Test fun pickerShowFor() {
         AppGraph.rules.upsert(wa)
-        sheet("wa", picker = WordKind.SHOW_FOR)
-        capture(f, "31-picker-show-for")
+        sheet("wa")
+        scrollSheetTo("Remind me")
+        capture(f, "31-show-for-inline")
     }
 
     @Test fun pickerSound() {
@@ -325,7 +327,7 @@ abstract class AlertsScreens : ScreenshotTest() {
         AppGraph.rules.addToList(com.dotforge.rules.RuleEngine.ALLOWED, "+919810055555")
         alerts(request = "spam")
         capture(f, "41-spam-rules-counts")
-        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Faked numbers"))
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Fake caller ID"))
         capture(f, "42-spam-let-through-community")
     }
 
@@ -437,7 +439,7 @@ abstract class AlertsScreens : ScreenshotTest() {
 
     @Test fun spamCallSwitches() {
         alerts(request = "spam")
-        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Faked numbers"))
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Fake caller ID"))
         capture(f, "49h-spam-strangers-and-hidden-callers")
     }
 
@@ -550,7 +552,7 @@ abstract class AlertsScreens : ScreenshotTest() {
             AppGraph.rules.rules.value.firstOrNull { it.id == id }?.let { AppGraph.rules.upsert(it.copy(enabled = true)) }
         }
         alerts(request = "spam")
-        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Faked numbers"))
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Fake caller ID"))
         capture(f, "74-spam-strangers-need-contacts-and-call-screening")
     }
 

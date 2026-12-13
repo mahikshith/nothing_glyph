@@ -83,6 +83,8 @@ import com.dotforge.ui.alerts.DoubleLights
 import com.dotforge.ui.alerts.DoubleLightsSheet
 import com.dotforge.ui.alerts.deviceState
 import com.dotforge.ui.design.Chevron
+import com.dotforge.ui.design.pressScale
+import com.dotforge.ui.studio.StartWays
 import com.dotforge.ui.design.LibraryGlyph
 import com.dotforge.ui.design.GlyphPreview
 import com.dotforge.ui.design.CenterCarousel
@@ -215,14 +217,16 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
             item(key = "permissions") { PermissionBanner(text) { nav.push(Page.Permissions) } }
         }
         item(key = "now") { Box(Modifier.staggerIn("home-now", 0)) { NowCard(n, s, setup, onChoose = { picking = true }) } }
-        // the main things DotForge does, one swipe apart: the middle card plays, a tap opens it
-        item(key = "shortcuts-label") { Box(Modifier.staggerIn("home-jump", 1)) { SectionTitle("Jump in") } }
-        item(key = "shortcuts") { Box(Modifier.staggerIn("home-shortcuts", 2)) { Shortcuts(nav) } }
+        // setup that's left comes first while there is any (it goes once done or hidden)
         if (s.todo > 0 && !prefs.checklistHidden) item(key = "setup") {
             SetupChecklist(s, setup, nav, onDoubleLights = { doubleSheet = true }, onHide = prefs::hideChecklist)
         }
-        item(key = "switches-label") { Box(Modifier.staggerIn("home-switches-label", 3)) { SectionTitle("Quick switches") } }
-        item(key = "switches") { QuickSwitches(s, n, setup, nav) }
+        // the switches people reach for most sit right under the Glyph
+        item(key = "switches-label") { Box(Modifier.staggerIn("home-switches-label", 1)) { SectionTitle("Quick switches") } }
+        item(key = "switches") { Box(Modifier.staggerIn("home-switches", 2)) { QuickSwitches(s, n, setup, nav) } }
+        // the main things DotForge does, one swipe apart: the middle card plays, a tap opens it
+        item(key = "shortcuts-label") { Box(Modifier.staggerIn("home-jump", 3)) { SectionTitle("Jump in") } }
+        item(key = "shortcuts") { Box(Modifier.staggerIn("home-shortcuts", 4)) { Shortcuts(nav) } }
         item(key = "lines") {
             Lines(s, setup, nav, aod, onAlwaysOn = {
                 val chooser = if (s.alwaysOn == false) AlwaysOn.setUpIntent(ctx) else null
@@ -265,25 +269,25 @@ private fun Shortcuts(nav: Nav) {
     val text = remember(p) { com.dotforge.device.TextRender.render(p, com.dotforge.device.TextSpec("Hi")) }
     fun studio(page: Page) { nav.popTo(Tab.STUDIO); nav.push(page) }
     val items = listOf(
-        CarouselItem("draw", "Draw", "Tap dots to make a picture", onOpen = { studio(Page.Editor(null, false)) }) {
+        CarouselItem("draw", StartWays.DRAW, StartWays.DRAW_LINE, onOpen = { studio(Page.Editor(null, false)) }) {
             LibraryGlyph("heart", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
-        CarouselItem("animate", "Animate", "Frames that play in a loop", onOpen = { studio(Page.Editor(null, true)) }) {
+        CarouselItem("animate", StartWays.ANIMATE, StartWays.ANIMATE_LINE, onOpen = { studio(Page.Editor(null, true)) }) {
             LibraryGlyph("ripple", Modifier.size(SHORTCUT_GLYPH))
         },
-        CarouselItem("text", "Text", "Words that scroll across", onOpen = { studio(Page.TextDesign(null)) }) {
+        CarouselItem("text", StartWays.TEXT, StartWays.TEXT_LINE, onOpen = { studio(Page.TextDesign(null)) }) {
             GlyphPreview(text, "Text", Modifier.size(SHORTCUT_GLYPH))
         },
-        CarouselItem("library", "Library", "Hundreds of ready designs", onOpen = { studio(Page.Library) }) {
+        CarouselItem("library", StartWays.LIBRARY, StartWays.LIBRARY_LINE, onOpen = { studio(Page.Library) }) {
             LibraryGlyph("star", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
-        CarouselItem("alert-apps", "Alert lights", "Choose which apps light up", onOpen = { nav.popTo(Tab.ALERTS); nav.alertsRequest = "apps" }) {
+        CarouselItem("alert-apps", "Alert lights", "Apps that light up", onOpen = { nav.popTo(Tab.ALERTS); nav.alertsRequest = "apps" }) {
             LibraryGlyph("bell", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
-        CarouselItem("spam", "Spam filter", "Block spam calls and texts", onOpen = { nav.popTo(Tab.ALERTS); nav.alertsRequest = "spam" }) {
+        CarouselItem("spam", "Spam filter", "Block calls and texts", onOpen = { nav.popTo(Tab.ALERTS); nav.alertsRequest = "spam" }) {
             LibraryGlyph("spam", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
-        CarouselItem("timer", "Timer", "Count down on the Glyph", onOpen = { nav.popTo(Tab.FEATURES); nav.push(Page.Feature("timer")) }) {
+        CarouselItem("timer", "Timer", "Count down", onOpen = { nav.popTo(Tab.FEATURES); nav.push(Page.Feature("timer")) }) {
             LibraryGlyph("alarm", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
         CarouselItem("toys", "Glyph toys", "Clock, games and more", onOpen = { nav.popTo(Tab.FEATURES) }) {
@@ -295,12 +299,15 @@ private fun Shortcuts(nav: Nav) {
 
 private val SHORTCUT_GLYPH = 120.dp
 
-/** A section title on Home: 22 sp (the spec's section title), with an optional action at its end. */
+/**
+ * A section label on Home, in the one quiet style every section uses (small grey, like Presets): only page
+ * titles are large. An optional action sits at its end.
+ */
 @Composable
 private fun SectionTitle(text: String, end: (@Composable () -> Unit)? = null) =
-    // the card above already leaves 12 dp: 24 dp between sections in all
+    // the card above already leaves 12 dp: 24 dp between sections in all; the same 12 sp grey label as Presets
     Row(Modifier.fillMaxWidth().padding(top = Tokens.Section - Tokens.Gap, bottom = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Tokens.Secondary)
         end?.invoke()
     }
 
@@ -447,13 +454,8 @@ private fun NowCard(n: HomeNow, s: HomeStatus, setup: Setup, onChoose: () -> Uni
             )
             if (noticeRow) NoticeRow(note, noticeText!!, setup, Modifier.padding(top = Tokens.Small))
             if (stop != null) {
+                // no hint under it: Stop only ever takes the light, the notification stays (How alerts work says so)
                 PrimaryButton(stop, Modifier.fillMaxWidth().padding(top = Tokens.Gap)) { stop(n, ctx) }
-                val alerts = n.showing?.id == AlertPlayer.ID || n.waiting.isNotEmpty()
-                if (alerts) Text(
-                    if (stop == "Stop all") "Stops the lights. Your notifications stay." else "Stops the light. Your notification stays.",
-                    style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = Tokens.Tiny),
-                )
             } else if (n.showing == null && n.busy == null) {
                 SecondaryButton("Choose a design", Modifier.fillMaxWidth().padding(top = Tokens.Gap)) { onChoose() }
             }
@@ -544,37 +546,36 @@ private sealed interface TileControl {
 
 /**
  * A quick switch (rows 72, 73): the name (2 lines at most) with its switch or action in a fixed end column, the
- * status pinned to the bottom with a › (the tile opens its page). A long name shrinks rather than break inside
- * a word, so every tile keeps one layout. The status (3 lines at most, for 2x text) sits on the tile's bottom edge, so the
- * statuses of a row share a baseline; the row takes its tallest tile's height.
+ * status pinned to the bottom with a › (the tile opens its page). Every tile's name has one size, picked so the
+ * longest word of any tile fits beside its control, so no word breaks and no tile looks different. The status
+ * (3 lines at most, for 2x text) sits on the tile's bottom edge, so the statuses of a row share a baseline; the
+ * row takes its tallest tile's height. A press dips the tile to 97%.
  */
 @Composable
 private fun HomeTile(title: String, status: String, control: TileControl, modifier: Modifier = Modifier, enabled: Boolean = true, openLabel: String = "Open settings", onOpen: () -> Unit) {
     val haptic = rememberHaptics()
     val labelStyle = MaterialTheme.typography.labelLarge.capped()
-    Surface(color = Tokens.Card, shape = Tokens.CardShape, modifier = modifier.heightIn(min = Tokens.Tile)) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Surface(color = Tokens.Card, shape = Tokens.CardShape, modifier = modifier.heightIn(min = Tokens.Tile).pressScale(press)) {
         Column(
             Modifier.fillMaxSize()
-                .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
+                .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
                 .padding(start = Tokens.Gutter, end = Tokens.Tiny, top = Tokens.Tiny, bottom = Tokens.Gap),
         ) {
-            // the name shrinks (to 60% at most) rather than break inside a word, so every tile keeps one layout: its
-            // room is the tile's width (two to a row) less the padding and the switch or action beside it
+            // one size for every tile: it shrinks (to 60% at most) only as far as the longest word of any tile needs
+            // to fit beside a switch or an Allow, so all six names match and none breaks inside a word
             val base = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val density = LocalDensity.current
             val screen = LocalConfiguration.current.screenWidthDp.dp
             // sizes are worked out in pixels: Android scales large text non-linearly, so a smaller sp isn't
             // proportionally narrower
-            val nameStyle = remember(title, control::class, screen, density, base) {
+            val nameStyle = remember(screen, density, base, labelStyle) {
                 with(density) {
                     val tile = (screen - Tokens.Gutter * 2 - Tokens.Gap) / 2
-                    val beside = when (control) {
-                        is TileControl.Toggle -> 64.dp
-                        is TileControl.Action -> measurer.measure(control.label, labelStyle).size.width.toDp() + 24.dp
-                    }
+                    val beside = maxOf(64.dp, measurer.measure("Allow", labelStyle).size.width.toDp() + 24.dp)
                     val room = (tile - Tokens.Gutter - Tokens.Tiny - beside).toPx() * 0.95f
-                    val widest = title.split(' ').maxOf { measurer.measure(it, base).size.width }.toFloat()
+                    val widest = TILE_WORDS.maxOf { measurer.measure(it, base).size.width }.toFloat()
                     val k = (room / widest).coerceIn(0.6f, 1f)
                     if (k >= 1f) base
                     else base.copy(fontSize = (base.fontSize.toPx() * k).toSp(), lineHeight = (base.lineHeight.toPx() * k).toSp())
@@ -617,6 +618,9 @@ private fun HomeTile(title: String, status: String, control: TileControl, modifi
     }
 }
 
+/** Every word of the quick switches' names: the longest decides the one name size all tiles share. */
+private val TILE_WORDS = listOf("Torch", "Alerts", "Quiet", "Visualiser", "Battery", "Live", "progress")
+
 /** Two tiles side by side, as tall as the taller one. */
 @Composable
 private fun HomeTileRow(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) =
@@ -631,7 +635,7 @@ private fun HomeTileRow(first: @Composable (Modifier) -> Unit, second: @Composab
 /** What the Glyph tiles say on a phone where the Glyph can't light (row 67); null on a working matrix phone. */
 internal fun glyphNote(d: DeviceState): String? = when (d) {
     DeviceState.PHONE3 -> null
-    DeviceState.OTHER -> "Needs a Glyph Matrix"
+    DeviceState.OTHER -> "No Glyph"
     DeviceState.SERVICE_MISSING -> "Update Nothing OS"
     DeviceState.GLYPH_OFF -> "Glyph is off"
 }
@@ -745,7 +749,7 @@ internal fun spamLine(calls: Int, messages: Int, screening: Boolean = true): Str
     val n = calls + messages
     return when {
         !screening && n == 0 -> "Spam calls aren't being blocked"
-        n == 0 -> "Spam filter on · nothing blocked this week"
+        n == 0 -> "Spam · 0 blocked"
         messages == 0 -> if (n == 1) "1 spam call blocked this week" else "$n spam calls blocked this week"
         calls == 0 -> if (n == 1) "1 spam message blocked this week" else "$n spam messages blocked this week"
         else -> "$n spam calls and messages blocked this week"

@@ -57,6 +57,14 @@ object DfIcons {
     val OnPhone = icon("Show on phone") { rect(7f, 3f, 17f, 21f); circle(12f, 10f, 2.5f); moveTo(10.5f, 17.5f); lineTo(13.5f, 17.5f) }
     val Eye = icon("Shown") { moveTo(2.5f, 12f); arcTo(10.5f, 8f, 0f, false, true, 21.5f, 12f); arcTo(10.5f, 8f, 0f, false, true, 2.5f, 12f); circle(12f, 12f, 3f) }
     val EyeOff = icon("Hidden") { moveTo(2.5f, 12f); arcTo(10.5f, 8f, 0f, false, true, 21.5f, 12f); arcTo(10.5f, 8f, 0f, false, true, 2.5f, 12f); moveTo(4f, 4f); lineTo(20f, 20f) }
+    /** A ring with a slash: a block rule. */
+    val Block = icon("Block") { circle(12f, 12f, 8.5f); moveTo(6f, 6f); lineTo(18f, 18f) }
+    /** A shield with a tick: the known spam list. */
+    val Shield = icon("Shield") {
+        moveTo(12f, 3f); lineTo(19.5f, 6f); lineTo(19.5f, 11f); arcTo(9.5f, 10f, 0f, false, true, 12f, 21f)
+        arcTo(9.5f, 10f, 0f, false, true, 4.5f, 11f); lineTo(4.5f, 6f); close()
+        moveTo(8.5f, 12f); lineTo(11f, 14.5f); lineTo(15.5f, 10f)
+    }
     val Copy = icon("Copy") { rect(8f, 8f, 20f, 20f); moveTo(16f, 8f); lineTo(16f, 4f); lineTo(4f, 4f); lineTo(4f, 16f); lineTo(8f, 16f) }
     val Paste = icon("Paste") { rect(5f, 5f, 19f, 21f); rect(9f, 3f, 15f, 7f) }
     val FlipH = icon("Flip left-right") { moveTo(12f, 3f); lineTo(12f, 21f); moveTo(9f, 6f); lineTo(3f, 18f); lineTo(9f, 18f); close(); moveTo(15f, 6f); lineTo(21f, 18f); lineTo(15f, 18f); close() }

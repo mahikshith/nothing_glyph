@@ -147,14 +147,15 @@ class HomeUiTest {
         home(now = HomeNow(heart.frames.first().frame, alert("WhatsApp from Mom"), listOf("WhatsApp from Mom")))
         rule.onNodeWithText("Showing: WhatsApp from Mom").assertExists()
         rule.onNodeWithText("Stop").assertExists()
-        rule.onNodeWithText("Stops the light. Your notification stays.").assertExists()
+        // the button says enough: no hint line under it
+        rule.onNodeWithText("Stops the light. Your notification stays.").assertDoesNotExist()
     }
 
     @Test fun severalWaitingNeverCountTheShownOneTwice() {
         home(now = HomeNow(heart.frames.first().frame, alert("Mom"), listOf("Mom", "WhatsApp", "Gmail")))
         rule.onNodeWithText("Showing: Mom · 2 more waiting: WhatsApp, Gmail").assertExists()
         rule.onNodeWithText("Stop all").assertExists()
-        rule.onNodeWithText("Stops the lights. Your notifications stay.").assertExists()
+        rule.onNodeWithText("Stops the lights. Your notifications stay.").assertDoesNotExist()
     }
 
     @Test fun stopAllAlsoTakesOffWhatShowsAboveTheAlerts() {
@@ -247,7 +248,7 @@ class HomeUiTest {
         rule.onNodeWithText("Designs play here on screen.").assertExists()
         scrollTo("Live progress")
         for (t in listOf("Torch", "Alerts", "Quiet", "Visualiser", "Battery", "Live progress")) switch(t).assertIsNotEnabled()
-        assertEquals(6, rule.onAllNodesWithText("Needs a Glyph Matrix ›").fetchSemanticsNodes().size)
+        assertEquals(6, rule.onAllNodesWithText("No Glyph ›").fetchSemanticsNodes().size)
         rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(0)
         rule.onNodeWithText("Continue").tap()
         rule.waitForIdle()
@@ -258,7 +259,7 @@ class HomeUiTest {
         home(status = HomeStatus(device = DeviceState.GLYPH_OFF))
         rule.onNodeWithText("The Glyph is off in Settings").assertExists()
         rule.onNodeWithText("Open Glyph settings").assertExists()
-        rule.onNodeWithText("Needs a Glyph Matrix ›").assertDoesNotExist()
+        rule.onNodeWithText("No Glyph ›").assertDoesNotExist()
         scrollTo("Live progress")
         assertEquals(6, rule.onAllNodesWithText("Glyph is off ›").fetchSemanticsNodes().size)
         val opensSettings = androidx.compose.ui.test.SemanticsMatcher("opens Glyph settings") { it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == "Open Glyph settings" }
@@ -267,7 +268,7 @@ class HomeUiTest {
         rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(0)
         rule.onNodeWithText("Update Nothing OS to use the Glyph").assertExists()
         rule.onNodeWithText("Check for updates").assertExists()
-        rule.onNodeWithText("Needs a Glyph Matrix ›").assertDoesNotExist()
+        rule.onNodeWithText("No Glyph ›").assertDoesNotExist()
         scrollTo("Live progress")
         assertEquals(6, rule.onAllNodesWithText("Update Nothing OS ›").fetchSemanticsNodes().size)
     }
@@ -298,7 +299,7 @@ class HomeUiTest {
         home(status = HomeStatus(doubleLights = false))
         rule.onNodeWithText("Fix").tap()
         rule.waitForIdle()
-        rule.onNodeWithText("Settings > Glyph Interface > Notifications > Sound only").assertExists()
+        rule.onNodeWithText("Choose Sound only").assertExists()
     }
 
     @Test fun pickYourAppsOpensTheAppsPage() {
@@ -361,14 +362,14 @@ class HomeUiTest {
     @Test fun theSpamLineOpensHistoryFilteredToBlocked() {
         val nav = Nav(Tab.HOME)
         home(nav)
-        scrollTo("Spam filter on")
-        rule.onNodeWithText("Spam filter on · nothing blocked this week").tap()
+        scrollTo("Spam · 0 blocked")
+        rule.onNodeWithText("Spam · 0 blocked").tap()
         assertEquals(Tab.ALERTS, nav.tab)
         assertEquals("history:blocked", nav.alertsRequest)
     }
 
     @Test fun spamLineWords() {
-        assertEquals("Spam filter on · nothing blocked this week", spamLine(0, 0))
+        assertEquals("Spam · 0 blocked", spamLine(0, 0))
         assertEquals("Spam calls aren't being blocked", spamLine(0, 0, screening = false))
         assertEquals("1 spam call blocked this week", spamLine(1, 0))
         assertEquals("3 spam calls blocked this week", spamLine(3, 0, screening = false))

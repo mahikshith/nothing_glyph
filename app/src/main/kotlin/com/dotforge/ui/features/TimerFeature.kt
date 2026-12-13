@@ -298,15 +298,9 @@ private fun AllowLine(asks: List<Ask>, modifier: Modifier = Modifier, onReview: 
     }
 }
 
-/** The On the Glyph row's line: "100% · finish 30 s, repeats every 1 min". */
-internal fun glyphSummary(t: com.dotforge.device.Timing, lastTen: Boolean = true): String {
-    val c = t.clamped()
-    val finish = when (c.showFor) {
-        com.dotforge.device.ShowFor.SECONDS -> "finish ${runText(c.seconds)}" + if (c.remindMinutes > 0) ", repeats every ${c.remindMinutes} min" else ", no repeat"
-        else -> "finish until dismissed"
-    }
-    return listOfNotNull("${c.brightness}%", speedText(c.speed).takeIf { c.speed != 1f }, finish, "last 10 s off".takeIf { !lastTen }).joinToString(" · ")
-}
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+@Suppress("UNUSED_PARAMETER")
+internal fun glyphSummary(t: com.dotforge.device.Timing, lastTen: Boolean = true): String = "${t.clamped().brightness}%"
 
 private fun runText(seconds: Int) = if (seconds % 60 == 0) "${seconds / 60} min" else "$seconds s"
 

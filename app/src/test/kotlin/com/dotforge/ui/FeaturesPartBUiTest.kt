@@ -126,7 +126,7 @@ class FeaturesPartBUiTest {
         page("torch")
         // not a Phone (3) here: the page says so, plainly
         rule.onNodeWithText(NOT_PHONE3).assertExists()
-        rule.onNodeWithText("100% · off after 5 min").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
         rule.onNodeWithContentDescription("Torch off").assertExists()
         rule.onNode(hasText("Torch") and isToggleable()).assertIsOff().tap()
         until { AppGraph.arbiter.has(TorchTileService.ID) }
@@ -157,7 +157,7 @@ class FeaturesPartBUiTest {
         rule.onNodeWithText("Exact brightness").assertExists()
         done()
         until { AppGraph.arbiter.active.value.any { it.id == TorchTileService.ID } }
-        rule.onNodeWithText("50% · stays on").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("50%")).assertExists()
         // the torch that is on took the change and stays on
         rule.onNodeWithText("On · stays on").assertExists()
         rule.onNode(hasText("Torch") and isToggleable()).assertIsOn().tap()
@@ -186,7 +186,7 @@ class FeaturesPartBUiTest {
         rule.onNode(hasText("When you plug in") and isToggleable()).assertIsOff().tap()
         rule.waitForIdle()
         assertTrue(AppGraph.system.chargingMeter.value)
-        rule.onNodeWithText("Battery level · 5 s · 100% · fast pulse").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
         open()
         rule.onNodeWithText("Charging lights").assertExists()
         // the design comes first; My design needs a design to play
@@ -260,7 +260,7 @@ class FeaturesPartBUiTest {
         assertTrue(MIC_WHY.contains("microphone") && MIC_WHY.contains("Nothing is recorded"))
         rule.onNodeWithText("Allow").assertExists()
         rule.onNodeWithText("Needs microphone access").assertExists()
-        rule.onNodeWithText("While music plays · Normal · 100% · Normal sensitivity").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
     }
 
     @Test fun musicSaysWhenTheMicrophoneIsOff() {
@@ -298,7 +298,7 @@ class FeaturesPartBUiTest {
         rule.onNodeWithText("75%").tap()
         rule.waitForIdle()
         done()
-        rule.onNodeWithText("Until turned off · Smooth · 75% · High sensitivity").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("75%")).assertExists()
         scrollTo("One of my designs")
         rule.onNodeWithText("Ring pulse").tap()
         rule.waitForIdle()
@@ -312,10 +312,11 @@ class FeaturesPartBUiTest {
     @Test fun toysListSaysWhereEachToyStandsWithoutSwitches() {
         page("toys")
         rule.onNodeWithText("Glyph Toys").assertExists()
-        rule.onNodeWithText("100% · Normal speed").assertExists()
-        // this phone can't read Nothing's list: the one instruction, never "On"
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
+        // this phone can't read Nothing's list: an Add at each row's end, no line repeated under every toy, never "On"
         scrollTo("DF Weather")
-        rule.onAllNodesWithText("Add it in Glyph Toys").onFirst().assertExists()
+        rule.onNodeWithContentDescription("Add DF Weather to Glyph Toys").assertExists()
+        rule.onAllNodesWithText("Add it in Glyph Toys").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
         rule.onAllNodesWithText("On", substring = false).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
         rule.onAllNodesWithText("New").fetchSemanticsNodes().let { assertEquals(3, it.size) }
         for (t in listOf("DF Weather", "DF Day dots", "DF Tilt maze", "DF Clock", "DF Snake", "DF Timer")) {
@@ -433,7 +434,7 @@ class FeaturesPartBUiTest {
         rule.onNodeWithText("50%").tap()
         rule.waitForIdle()
         done()
-        rule.onNodeWithText("50% · Fast speed").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("50%")).assertExists()
     }
 
     // ---------------------------------------------------------------- integrations
@@ -442,7 +443,7 @@ class FeaturesPartBUiTest {
         page("integrations")
         rule.onNode(hasText("Tasker plugin") and isToggleable()).assertIsOn()
         rule.onNode(hasText("Let other apps send designs") and isToggleable()).assertIsOn()
-        rule.onNodeWithText("10 s · 100% · unless the app says").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
         val key = AppGraph.features.key.value
         scrollTo("Make a new key")
         rule.onNodeWithText("For Tasker's Send intent: ${maskKey(key)}").assertExists()
@@ -500,7 +501,7 @@ class FeaturesPartBUiTest {
         sheetTo("Speed")
         sheetTo("Exact brightness")
         done()
-        rule.onNodeWithText("3 times · 100% · unless the app says").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
         scrollTo("For app makers")
         rule.onNodeWithText("For app makers").tap()
         rule.waitForIdle()

@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -239,19 +240,19 @@ private fun NewCarousel(nav: Nav, onFiles: () -> Unit) {
     }
     val size = Modifier.size(NEW_GLYPH)
     val items = listOf(
-        CarouselItem("still", "Draw", "One picture, dot by dot", onOpen = { nav.push(Page.Editor(null, false)) }) {
+        CarouselItem("still", StartWays.DRAW, StartWays.DRAW_LINE, onOpen = { nav.push(Page.Editor(null, false)) }) {
             com.dotforge.ui.design.LibraryGlyph("heart", size, still = true)
         },
-        CarouselItem("animation", "Animate", "Frames that play one after another", onOpen = { nav.push(Page.Editor(null, true)) }) {
+        CarouselItem("animation", StartWays.ANIMATE, StartWays.ANIMATE_LINE, onOpen = { nav.push(Page.Editor(null, true)) }) {
             com.dotforge.ui.design.LibraryGlyph("ripple", size)
         },
-        CarouselItem("text", "Write text", "Words that scroll, type or flash", onOpen = { nav.push(Page.TextDesign(null)) }) {
+        CarouselItem("text", StartWays.TEXT, StartWays.TEXT_LINE, onOpen = { nav.push(Page.TextDesign(null)) }) {
             GlyphPreview(text, "Text", size)
         },
-        CarouselItem("photo", "Use a photo", "Photos, GIFs, videos and Glyph files", onOpen = onFiles) {
+        CarouselItem("photo", "Photo", "Photos, GIFs and videos", onOpen = onFiles) {
             GlyphPreview(photo, "Photo", size)
         },
-        CarouselItem("library", "Browse library", "Hundreds of designs to use or change", onOpen = { nav.push(Page.Library) }) {
+        CarouselItem("library", StartWays.LIBRARY, StartWays.LIBRARY_LINE, onOpen = { nav.push(Page.Library) }) {
             com.dotforge.ui.design.LibraryGlyph("star", size, still = true)
         },
         CarouselItem("ringtone", "Glyph ringtone", "Lights that follow a song", onOpen = { song.launch(arrayOf("audio/*", "application/ogg")) }) {
@@ -259,12 +260,28 @@ private fun NewCarousel(nav: Nav, onFiles: () -> Unit) {
         },
     )
     Column(Modifier.fillMaxWidth().padding(top = Tokens.Small)) {
-        Text("Start something new", Modifier.padding(bottom = Tokens.Gap), style = MaterialTheme.typography.titleLarge)
+        // a quiet section label, like My designs below: only the page title is large
+        Text(
+            "Start something new", Modifier.padding(bottom = Tokens.Small).semantics { heading() },
+            style = MaterialTheme.typography.titleSmall, color = Tokens.Secondary,
+        )
         CenterCarousel(items, label = "Ways to start a design")
     }
 }
 
 private val NEW_GLYPH = 120.dp
+
+/** The words of the ways to start a design, shared by Studio's carousel and Home's Jump in so they read the same. */
+object StartWays {
+    const val DRAW = "Draw"
+    const val DRAW_LINE = "Tap dots"
+    const val ANIMATE = "Animate"
+    const val ANIMATE_LINE = "Frames that move"
+    const val TEXT = "Text"
+    const val TEXT_LINE = "Words in dots"
+    const val LIBRARY = "Library"
+    const val LIBRARY_LINE = "Ready designs"
+}
 
 /** Opens a design where it can still be changed: text in the Text screen, everything else in the editor. */
 fun openDesign(nav: Nav, d: Design) = when (d.kind) {

@@ -139,9 +139,9 @@ internal fun ShakeTorchRows() {
 
 private fun minutesLabel(m: Int) = if (m == 0) "Never" else "$m min"
 
-/** The row's line: "100% · off after 5 min", "100% · stays on". */
-internal fun torchSummary(t: Timing, minutes: Int): String =
-    listOf("${t.clamped().brightness}%", if (minutes == 0) "stays on" else "off after $minutes min").joinToString(" · ")
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+@Suppress("UNUSED_PARAMETER")
+internal fun torchSummary(t: Timing, minutes: Int): String = "${t.clamped().brightness}%"
 
 /** The sheet's plain line. */
 internal fun torchSheetLine(t: Timing, minutes: Int): String {

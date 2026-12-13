@@ -285,16 +285,9 @@ private fun progressParts(showFor: ProgressShowFor, onShowFor: (ProgressShowFor)
     compactBrightness = true,
 )
 
-/** The On the Glyph row's line: "100% · whole time · done once". */
-internal fun progressSummary(t: com.dotforge.device.Timing, showFor: ProgressShowFor): String {
-    val c = t.clamped()
-    val done = when {
-        c.untilChecked -> "done until you check"
-        c.repeat == com.dotforge.device.Repeat.TIMES -> "done ${c.times} times"
-        else -> "done once"
-    }
-    return listOfNotNull("${c.brightness}%", speedText(c.speed).takeIf { c.speed != 1f }, showFor.label.lowercase(), done).joinToString(" · ")
-}
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+@Suppress("UNUSED_PARAMETER")
+internal fun progressSummary(t: com.dotforge.device.Timing, showFor: ProgressShowFor): String = "${t.clamped().brightness}%"
 
 /** The sheet's plain line. */
 private fun progressLine(t: com.dotforge.device.Timing, showFor: ProgressShowFor): String {

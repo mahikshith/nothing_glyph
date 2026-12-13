@@ -134,6 +134,25 @@ object AlertSentence {
         }
     }
 
+    /**
+     * The sheet's short line under the preview, who · what · how long: "Everyone · App icon · Until you check",
+     * "Any app · Heart glyph · For 10 s", "While it rings · Phone glyph". The rows below hold the rest.
+     */
+    fun short(r: Rule, designName: (String?) -> String? = { null }, hasIcon: (String) -> Boolean = { true }): String {
+        val glyph = glyphValue(r, designName, hasIcon)
+        if (r.id == SimpleRules.PHONE_CALLS) return listOf(
+            "While it rings",
+            when (r.callShow) { CallShow.NAME -> "Their name"; CallShow.GLYPH -> glyph; CallShow.BOTH -> "$glyph, then name" },
+        ).joinToString(" · ")
+        val who = when {
+            r.moment != null || r.id == SimpleRules.REMINDERS -> null
+            SimpleRules.isPersonRule(r) -> "Any app"
+            else -> listOfNotNull(sourceWord(r), whoValue(r)).joinToString(" · ")
+        }
+        val show = SimpleRules.showText(r).replaceFirstChar { it.uppercase() }
+        return listOfNotNull(who, glyph, show).joinToString(" · ")
+    }
+
     /** The sheet's "Shows" row: "App icon", "Heart glyph", "Their name". */
     fun glyphValue(r: Rule, designName: (String?) -> String? = { null }, hasIcon: (String) -> Boolean = { true }): String =
         glyphWord(r, designName, hasIcon).replaceFirstChar { it.uppercase() }

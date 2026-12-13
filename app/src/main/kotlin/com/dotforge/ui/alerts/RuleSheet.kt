@@ -132,9 +132,9 @@ fun RuleSheet(
     FullSheet(onDismiss, title) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             GlyphPreview(anim, AlertSentence.glyphWord(r, designName, ::hasAppIcon), size = PreviewSize.MEDIUM, posterFrame = poster)
-            // the one plain line: if this happens, this is what lights up
+            // one short line: who · what · how long (the rows below hold the rest)
             Text(
-                AlertSentence.plain(r, title, designName, ::hasAppIcon),
+                AlertSentence.short(r, designName, ::hasAppIcon),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = Tokens.Gap),
@@ -189,21 +189,19 @@ fun RuleSheet(
             ) { runCatching { ctx.startActivity(NothingSettings.glyphSettings(ctx.packageManager).intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
         val glyphRow = !isCalls || r.callShow != CallShow.NAME
-        // swipe through a few good glyphs right here; the Shows row below opens every glyph
-        if (glyphRow) GlyphQuickPicks(r, title, isApp, onMore = { picker = WordKind.GLYPH }) { save(SimpleRules.withGlyph(r, it)) }
-        if (glyphRow) RowGroup {
-            PickRow(if (isCalls) "Glyph" else "Shows", AlertSentence.glyphValue(r, designName, ::hasAppIcon)) { picker = WordKind.GLYPH }
-            if (!isCalls) {
-                RowDivider()
-                PickRow("For how long", AlertSentence.showValue(r)) { picker = WordKind.SHOW_FOR }
-            }
-            if (!isCalls && moment == null) {
-                RowDivider()
+        // the carousel is the one glyph control: the glyph in use is always in it, ringed; More opens every glyph
+        if (glyphRow) GlyphQuickPicks(r, title, isApp, designName, onMore = { picker = WordKind.GLYPH }) { save(SimpleRules.withGlyph(r, it)) }
+        // how long, right here as chips (no second sheet)
+        if (!isCalls) ShowForChips(r) { save(it) }
+        val soundRow = !isCalls && moment == null
+        val callRow = isPerson && !isGroup
+        if (soundRow || callRow || isReminders) RowGroup(Modifier.padding(top = Tokens.Gap)) {
+            if (soundRow) {
                 PickRow("Sound", AlertSentence.soundValue(r)) { picker = WordKind.SOUND }
             }
-            if (isPerson && !isGroup) {
+            if (callRow) {
                 val needs = r.callRingtone != null && !setup.screening
-                RowDivider()
+                if (soundRow) RowDivider()
                 PickRow(
                     "When they call",
                     if (needs) "Needs Call screening · Turn on" else r.callRingtone?.let { "Glyph ringtone: ${r.callRingtoneName ?: "chosen"}" } ?: "Their glyph",
@@ -214,7 +212,7 @@ fun RuleSheet(
                 // the ring before the next event or alarm lives with the other rings, in Features > Live progress
                 val cal = AppGraph.liveProgress.calendarLead.collectAsStateWithLifecycle().value
                 val alarm = AppGraph.liveProgress.alarmLead.collectAsStateWithLifecycle().value
-                RowDivider()
+                if (soundRow || callRow) RowDivider()
                 PickRow(
                     "Before events and alarms",
                     when {
@@ -224,10 +222,6 @@ fun RuleSheet(
                     },
                 ) { nav.push(Page.Feature("progress")) }
             }
-        }
-        // said only when it is true: the dots really come from the app's icon
-        if (r.glyph == GlyphStyle.APP_ICON && pkg != null) {
-            Hint(if (hasAppIcon(pkg)) "Drawn from the app icon" else "Icon can't be drawn · Chat bubble shows")
         }
 
         // missed and screened calls: their own glyphs (they were under Old screens > Calls)
@@ -291,11 +285,6 @@ fun RuleSheet(
                     if (isCalls) "Brightness and scroll speed" else "Brightness and speed",
                     "${t.brightness}% · ${com.dotforge.ui.design.speedText(t.speed)}",
                 ) { timing = true }
-                if (r.until == Until.READ && !isCalls) {
-                    val m = SimpleRules.remindMinutes(r)
-                    RowDivider()
-                    PickRow("Remind me", if (m == 0) "Off" else "Every $m min") { picker = WordKind.SHOW_FOR }
-                }
                 if (isApp || isPerson) {
                     RowDivider()
                     SwitchRow("Skip repeats", "Once a minute per chat", r.noRepeat) { save(r.copy(noRepeat = it)) }
@@ -325,7 +314,8 @@ fun RuleSheet(
     when (picker) {
         WordKind.GLYPH -> GlyphPicker(r, title, isApp = isApp, onDismiss = { picker = null }) { save(SimpleRules.withGlyph(r, it)) }
         WordKind.WHO -> WhoPicker(r, title, setup, onDismiss = { picker = null }) { save(SimpleRules.withPeople(r, it)) }
-        WordKind.SHOW_FOR -> ShowForPicker(r, onDismiss = { picker = null }) { save(it) }
+        // how long is chosen inline (ShowForChips), so it opens no sheet of its own
+        WordKind.SHOW_FOR -> Unit
         WordKind.SOUND -> SoundPicker(r, onDismiss = { picker = null }) { save(it) }
         WordKind.CALL_RING -> CallRingPicker(r, setup, onDismiss = { picker = null }) { save(it) }
         WordKind.APP, null -> Unit
@@ -360,46 +350,86 @@ fun RuleSheet(
 }
 
 /**
- * A small centre carousel of glyphs inside the rule: the alert's own picture first (app icon, their name, bell),
- * then a few library favourites, then "More glyphs". A tap uses that glyph at once and rings the chosen card.
+ * The rule's one glyph control: a small centre carousel. The glyph in use always has a card, ringed, and the
+ * carousel opens on it: the alert's own pictures (app icon, their name, bell), then a few library favourites,
+ * and when the glyph in use is none of those (a library glyph like Heart, the Phone glyph, a design) its card
+ * comes first. A tap uses that glyph at once; the last card, More, opens the whole library.
  */
 @Composable
-private fun GlyphQuickPicks(r: Rule, title: String, isApp: Boolean, onMore: () -> Unit, onPick: (GlyphChoice) -> Unit) {
+private fun GlyphQuickPicks(r: Rule, title: String, isApp: Boolean, designName: (String?) -> String?, onMore: () -> Unit, onPick: (GlyphChoice) -> Unit) {
     val p = AppGraph.profile
+    val pkg = r.packages.singleOrNull()
     val own = buildList {
-        if (isApp && r.packages.size == 1) add(GlyphStyle.APP_ICON to "App icon")
+        // an app icon that can't be drawn previews its stand-in, and says so in its name
+        if (isApp && pkg != null) add(GlyphStyle.APP_ICON to if (hasAppIcon(pkg)) "App icon" else "Chat bubble")
         if (r.moment == null && r.id != SimpleRules.PHONE_CALLS) add(GlyphStyle.NAME to "Their name")
         if (r.id == SimpleRules.REMINDERS) add(GlyphStyle.BELL to "Bell")
     }
     val library = remember(p) { QUICK_GLYPHS.mapNotNull { com.dotforge.device.library.AnimationLibrary.item(it) } }
     val choice = GlyphChoice.of(r)
+    val ownHas = own.any { it.first == choice.style }
+    val libraryHas = choice.style == GlyphStyle.ICON && library.any { it.id == choice.id }
+    // the glyph in use, when no quick card is it: its own card, first
+    val current: com.dotforge.ui.design.CarouselItem? = if (ownHas || libraryHas) null else {
+        val item = choice.id?.takeIf { choice.style == GlyphStyle.ICON }?.let { com.dotforge.device.library.AnimationLibrary.item(it) }
+        val name = item?.name ?: AlertSentence.glyphValue(r, designName, ::hasAppIcon).removeSuffix(" glyph")
+        com.dotforge.ui.design.CarouselItem("current-${choice.style}-${choice.id}", name, onOpen = { onPick(choice) }) {
+            if (item != null) GlyphPreview(remember(item.id, p) { item.load(p) }, name, Modifier.size(QUICK_SIZE))
+            else GlyphPreview(remember(r) { posterOf(r, title) }, name, Modifier.size(QUICK_SIZE))
+        }
+    }
     val items = buildList {
+        if (current != null) add(current)
         own.forEach { (style, name) ->
-            add(com.dotforge.ui.design.CarouselItem("own-$style", name, "Made for this alert", onOpen = { onPick(GlyphChoice(style)) }) {
+            add(com.dotforge.ui.design.CarouselItem("own-$style", name, onOpen = { onPick(GlyphChoice(style)) }) {
                 GlyphPreview(remember(style) { posterOf(r.copy(glyph = style), title) }, name, Modifier.size(QUICK_SIZE))
             })
         }
-        library.forEach { item ->
-            add(com.dotforge.ui.design.CarouselItem(item.id, item.name, "From the library", onOpen = {
+        // a favourite that shares the current card's name would show the same glyph twice
+        library.filterNot { current != null && it.name == current.title }.forEach { item ->
+            add(com.dotforge.ui.design.CarouselItem(item.id, item.name, onOpen = {
                 com.dotforge.ui.library.LibraryPrefs.used(item.id)
                 onPick(GlyphChoice.icon(item.id))
             }) { GlyphPreview(remember(item.id, p) { item.load(p) }, item.name, Modifier.size(QUICK_SIZE)) })
         }
-        add(com.dotforge.ui.design.CarouselItem("more", "More glyphs", "Library and your designs", onOpen = onMore) {
+        add(com.dotforge.ui.design.CarouselItem("more", "More", onOpen = onMore, choosable = false) {
             com.dotforge.ui.design.IconCircle(Icons.Filled.Add)
         })
     }
     val chosen = items.indexOfFirst { item ->
         when {
+            item.key.startsWith("current-") -> true
             item.key.startsWith("own-") -> choice.style.toString() == item.key.removePrefix("own-")
             item.key == "more" -> false
             else -> choice.style == GlyphStyle.ICON && choice.id == item.key
         }
     }.takeIf { it >= 0 }
     com.dotforge.ui.design.CenterCarousel(
-        items, Modifier.padding(bottom = Tokens.Gap), label = "Quick glyphs",
-        cardWidth = 132.dp, cardHeight = 168.dp, bleed = 0.dp, start = chosen ?: 0, pickOnTap = true, chosen = chosen,
+        items, Modifier.padding(bottom = Tokens.Small), label = "Glyph",
+        cardWidth = 132.dp, cardHeight = 148.dp, bleed = 0.dp, start = chosen ?: 0, pickOnTap = true, chosen = chosen,
     )
+}
+
+/** For how long, as chips right in the sheet, and for an alert that waits, Remind me under it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShowForChips(r: Rule, onSave: (Rule) -> Unit) {
+    val secs = SimpleRules.showSeconds(r)
+    val lasts = r.moment?.lasts == true
+    SheetLabel("For how long")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
+        if (lasts) Chip("While it lasts", r.until != Until.TIMEOUT) { onSave(SimpleRules.withShowFor(r, null).copy(until = Until.UNLOCK)) }
+        else if (r.moment == null) Chip("Until you check", secs == null) { onSave(SimpleRules.withShowFor(r, null)) }
+        Timing.SECONDS_CHIPS.forEach { s -> Chip("$s s", secs == s) { onSave(SimpleRules.withShowFor(r, s)) } }
+    }
+    if (secs == null && r.moment == null) {
+        SheetLabel("Remind me")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
+            val m = SimpleRules.remindMinutes(r)
+            Chip("Off", m == 0) { onSave(SimpleRules.withRemind(r, 0)) }
+            Timing.REMIND_CHIPS.forEach { x -> Chip("Every $x min", m == x) { onSave(SimpleRules.withRemind(r, x)) } }
+        }
+    }
 }
 
 /** The library glyphs the rule's quick picks offer (ids that don't resolve are skipped). */
@@ -520,29 +550,6 @@ private fun WhoPicker(r: Rule, title: String, setup: Setup, onDismiss: () -> Uni
                 extra + recent, contacts, picked = names.toSet(), multi = true, recentTitle = "Recent in $title",
                 onAllowContacts = if (setup.contacts) null else ({ setup.needContacts() }),
             ) { n, _ -> names = if (names.any { it.equals(n, true) }) names.filterNot { it.equals(n, true) } else names + n }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ShowForPicker(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
-    val secs = SimpleRules.showSeconds(r)
-    val lasts = r.moment?.lasts == true
-    FullSheet(onDismiss, "For how long", half = true) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
-            Timing.SECONDS_CHIPS.forEach { s -> Chip("$s s", secs == s) { onSave(SimpleRules.withShowFor(r, s)) } }
-            if (lasts) Chip("While it lasts", r.until != Until.TIMEOUT) { onSave(SimpleRules.withShowFor(r, null).copy(until = Until.UNLOCK)) }
-            else if (r.moment == null) Chip("Until you check", secs == null) { onSave(SimpleRules.withShowFor(r, null)) }
-        }
-        if (secs == null && r.moment == null) {
-            Text("Remind me", style = MaterialTheme.typography.titleSmall, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Gap))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
-                val m = SimpleRules.remindMinutes(r)
-                Chip("Off", m == 0) { onSave(SimpleRules.withRemind(r, 0)) }
-                Timing.REMIND_CHIPS.forEach { x -> Chip(if (x == 1) "Every 1 min" else "$x min", m == x) { onSave(SimpleRules.withRemind(r, x)) } }
-            }
-            Hint("Remind me lights it again after a pause")
         }
     }
 }

@@ -195,8 +195,8 @@ class MoreConditionsUiTest {
             DotForgeTheme { AlertsScreen(nav, Setup(rule.activity), rememberLazyListState(), AlertBanners(DeviceState.PHONE3, true, false, false)) }
         }
         rule.waitForIdle()
-        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Faked numbers"))
-        listOf("Hidden numbers" to RuleEngine.HIDDEN_CALLS, "Faked numbers" to RuleEngine.FAKED_CALLS).forEach { (name, id) ->
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Fake caller ID"))
+        listOf("Hidden numbers" to RuleEngine.HIDDEN_CALLS, "Fake caller ID" to RuleEngine.FAKED_CALLS).forEach { (name, id) ->
             rule.onNode(hasText(name) and androidx.compose.ui.test.isToggleable()).tap()
             rule.waitForIdle()
             assertTrue(name, AppGraph.rules.rules.value.first { it.id == id }.enabled)

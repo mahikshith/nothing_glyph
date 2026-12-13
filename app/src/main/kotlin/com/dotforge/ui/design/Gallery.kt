@@ -59,7 +59,7 @@ fun ComponentGallery(onBack: () -> Unit, sheet: Boolean = false, timingKind: Tim
             SectionLabel("Home tiles, 104")
             TilePair(
                 { EqualTile("Torch", if (on) "On · off in 4:12" else "Off", it, checked = on, onToggle = { v -> on = v }, onOpen = {}) },
-                { EqualTile("Visualiser", "Needs a Glyph Matrix", it, checked = false, enabled = false, onOpen = {}) },
+                { EqualTile("Visualiser", "No Glyph", it, checked = false, enabled = false, onOpen = {}) },
             )
             SectionLabel("Features cards, 120")
             TilePair(

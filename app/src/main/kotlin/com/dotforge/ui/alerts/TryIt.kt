@@ -84,7 +84,7 @@ fun TryItSheet(
             GlyphPreview(anim, title, size = PreviewSize.LARGE, playing = left == 0, posterFrame = remember(r) { posterOf(r, title) })
             val line = when {
                 left > 0 -> "Flip your phone over · $left"
-                !onPhone -> "Playing on screen · No Glyph Matrix here"
+                !onPhone -> "On screen only"
                 busy != null -> "Glyph busy with $busy · Playing on screen"
                 faceDown -> "Face down hides app lights · Turn it over"
                 else -> "Playing on the Glyph"

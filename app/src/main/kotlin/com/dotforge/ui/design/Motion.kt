@@ -111,8 +111,8 @@ object Motion {
     const val PressMs = 140
     const val FastMs = 180
     const val StandardMs = 220
-    const val EnterMs = 300
-    const val ExitMs = 200
+    const val EnterMs = 260
+    const val ExitMs = 180
     /** The gap between items that come in one after another. */
     const val StaggerMs = 40
 
@@ -132,8 +132,9 @@ fun Modifier.pressScale(interaction: InteractionSource, scale: Float = 0.97f): M
 }
 
 /**
- * Comes in once, the first time this screen shows in a session: up 8 dp and from transparent, [index] x 40 ms
- * after the first. Seen keys never animate again, so going back to a tab is instant.
+ * Comes in once, the first time this screen shows in a session: up 8 dp and from transparent in 220 ms, [index]
+ * x 40 ms after the first (capped at the fifth, so a long page never waits). Seen keys never animate again, so
+ * going back to a tab is instant.
  */
 fun Modifier.staggerIn(key: String, index: Int): Modifier = composed {
     val reduce = LocalReduceMotion.current
@@ -141,8 +142,8 @@ fun Modifier.staggerIn(key: String, index: Int): Modifier = composed {
     val progress = remember(key) { Animatable(if (first) 0f else 1f) }
     LaunchedEffect(key) {
         if (progress.value < 1f) {
-            delay((index * Motion.StaggerMs).toLong())
-            progress.animateTo(1f, tween(Motion.EnterMs, easing = Motion.EaseOut))
+            delay((index.coerceIn(0, STAGGER_CAP) * Motion.StaggerMs).toLong())
+            progress.animateTo(1f, tween(STAGGER_MS, easing = Motion.EaseOut))
         }
     }
     val lift = with(LocalDensity.current) { 8.dp.toPx() }
@@ -151,6 +152,9 @@ fun Modifier.staggerIn(key: String, index: Int): Modifier = composed {
         translationY = (1f - progress.value) * lift
     }
 }
+
+private const val STAGGER_MS = 220
+private const val STAGGER_CAP = 4
 
 /** Which one-time entrances have played since the app started. */
 object Entrance {
@@ -182,10 +186,15 @@ fun EdgeSheet(
     title: String,
     edge: Edge = Edge.END,
     subtitle: String? = null,
+    /** A full-width button pinned at the bottom that closes the panel, so a short panel never looks empty; null hides it. */
+    action: String? = "Got it",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduce = LocalReduceMotion.current
     val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    // how far the panel is dragged towards its edge, and its size that way: the dim fades as it goes
+    val drag = remember { Animatable(0f) }
+    val extent = remember { IntArray(1) { 1 } }
     var closing by remember { mutableStateOf(false) }
     fun close() { closing = true; shown.targetState = false }
     LaunchedEffect(shown.currentState, shown.isIdle, closing) {
@@ -198,7 +207,9 @@ fun EdgeSheet(
         Box(Modifier.fillMaxSize()) {
             AnimatedVisibility(shown, enter = fadeIn(Motion.enter(reduce)), exit = fadeOut(Motion.exit(reduce))) {
                 Box(
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { alpha = (1f - drag.value / extent[0].coerceAtLeast(1)).coerceIn(0f, 1f) }
+                        .background(Color.Black.copy(alpha = 0.6f))
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = ::close),
                 )
             }
@@ -214,7 +225,7 @@ fun EdgeSheet(
                 enter = edgeEnter(edge, reduce),
                 exit = edgeExit(edge, reduce),
             ) {
-                EdgePanel(edge, title, subtitle, onClose = ::close, content = content)
+                EdgePanel(edge, title, subtitle, action, drag, extent, onClose = ::close, content = content)
             }
         }
     }
@@ -243,7 +254,16 @@ private fun edgeExit(edge: Edge, reduce: Boolean): ExitTransition {
 }
 
 @Composable
-private fun EdgePanel(edge: Edge, title: String, subtitle: String?, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun EdgePanel(
+    edge: Edge,
+    title: String,
+    subtitle: String?,
+    action: String?,
+    drag: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    extent: IntArray,
+    onClose: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val side = edge == Edge.START || edge == Edge.END
     val r = Tokens.SheetRadius
     val shape = when (edge) {
@@ -254,8 +274,6 @@ private fun EdgePanel(edge: Edge, title: String, subtitle: String?, onClose: () 
     }
     // a drag towards the panel's own edge pulls it along; let go past a third (or with a flick) and it closes
     val scope = rememberCoroutineScope()
-    val drag = remember { Animatable(0f) }
-    val extent = remember { IntArray(1) { 1 } }
     val toEdge = if (edge == Edge.START || edge == Edge.TOP) -1f else 1f
     val dragState = rememberDraggableState { d -> scope.launch { drag.snapTo((drag.value + d * toEdge).coerceAtLeast(0f)) } }
     BoxWithConstraints {
@@ -288,9 +306,18 @@ private fun EdgePanel(edge: Edge, title: String, subtitle: String?, onClose: () 
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White) }
             }
             Column(
-                Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
-                    .padding(start = Tokens.Gutter + Tokens.Tiny, end = Tokens.Gutter + Tokens.Tiny, top = Tokens.Small, bottom = Tokens.Section),
+                // a side panel's content takes the height, so the button sits at the very bottom
+                Modifier.fillMaxWidth().weight(1f, fill = side).verticalScroll(rememberScrollState())
+                    .padding(
+                        start = Tokens.Gutter + Tokens.Tiny, end = Tokens.Gutter + Tokens.Tiny, top = Tokens.Small,
+                        bottom = if (action != null) Tokens.Gap else Tokens.Section,
+                    ),
                 content = content,
+            )
+            if (action != null) PrimaryButton(
+                action,
+                Modifier.fillMaxWidth().padding(start = Tokens.Gutter + Tokens.Tiny, end = Tokens.Gutter + Tokens.Tiny, bottom = Tokens.Gutter),
+                onClick = onClose,
             )
         }
     }
@@ -353,19 +380,22 @@ private const val TOP_NOTICE_MS = 2_000L
 
 // ---------------------------------------------------------------- centre carousel
 
-/** One card in a [CenterCarousel]: a live Glyph preview, a title and a short line, and what a tap on it opens. */
+/** One card in a [CenterCarousel]: a live Glyph preview, a title and a short line (empty hides it), and what a tap on it opens. */
 class CarouselItem(
     val key: String,
     val title: String,
-    val line: String,
+    val line: String = "",
     val onOpen: () -> Unit,
+    /** False for a card that opens something (More) rather than being a choice: a tap opens it where it is. */
+    val choosable: Boolean = true,
     val preview: @Composable () -> Unit,
 )
 
 /**
- * A centred carousel: the card in the middle is full size and plays its preview, its neighbours shrink to 86% and
- * fade, so the eye lands on one choice at a time. Swipe to browse; tap the middle card to open it, or a side card
- * to bring it to the middle. A tick of haptics marks each settle, and dots under it show where you are.
+ * A centred carousel: the card in the middle is full size and plays its preview, its neighbours shrink to 90% and
+ * fade to 35% with their words gone, so only their pictures peek and the eye lands on one choice at a time.
+ * Swipe to browse; tap the middle card to open it, or a side card to bring it to the middle. Cards grow taller
+ * rather than clip at large text, and past 1.5x drop their line. A tick of haptics marks each settle, and dots under it show where you are.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -373,7 +403,7 @@ fun CenterCarousel(
     items: List<CarouselItem>,
     modifier: Modifier = Modifier,
     label: String,
-    cardWidth: Dp = 216.dp,
+    cardWidth: Dp = 240.dp,
     cardHeight: Dp = 248.dp,
     bleed: Dp = Tokens.Gutter,
     start: Int = 0,
@@ -387,7 +417,15 @@ fun CenterCarousel(
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = start.coerceIn(0, items.lastIndex)) { items.size }
+    // past 1.5x font size the card keeps only its picture and title, so nothing clips
+    val bigText = LocalDensity.current.fontScale > 1.5f
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { haptics.tick() } }
+    // a choice made elsewhere (the library behind More) brings its card to the middle
+    val chosenKey = chosen?.let { items.getOrNull(it)?.key }
+    LaunchedEffect(chosenKey) {
+        val to = chosen ?: return@LaunchedEffect
+        if (to in items.indices && pager.currentPage != to) pager.animateScrollToPage(to, animationSpec = Motion.enter(reduce))
+    }
     Column(modifier.bleed(bleed).fillMaxWidth().semantics { contentDescription = label }) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val side = ((maxWidth - cardWidth) / 2).coerceAtLeast(0.dp)
@@ -396,20 +434,23 @@ fun CenterCarousel(
                 contentPadding = PaddingValues(horizontal = side),
                 pageSpacing = Tokens.Gap,
                 beyondViewportPageCount = 1,
-                modifier = Modifier.fillMaxWidth().height(cardHeight),
+                modifier = Modifier.fillMaxWidth().heightIn(min = cardHeight),
                 key = { items[it].key },
             ) { page ->
                 val item = items[page]
                 val centred = pager.settledPage == page
                 val interaction = remember { MutableInteractionSource() }
+                // 0 in the middle, 1 a whole card away (read while drawing, so a swipe doesn't recompose)
+                fun away() = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
                 Column(
                     Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .heightIn(min = cardHeight)
                         .graphicsLayer {
-                            val away = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
-                            val s = lerp(1f, 0.86f, away)
+                            val t = away()
+                            val s = lerp(1f, SIDE_SCALE, t)
                             scaleX = s; scaleY = s
-                            alpha = lerp(1f, 0.5f, away)
+                            alpha = lerp(1f, SIDE_ALPHA, t)
                         }
                         .pressScale(interaction)
                         .background(Tokens.Card, Tokens.CardShape)
@@ -422,7 +463,8 @@ fun CenterCarousel(
                             interactionSource = interaction, indication = null, role = Role.Button,
                             onClickLabel = if (pickOnTap) "Use ${item.title}" else "Open ${item.title}",
                         ) {
-                            if (pickOnTap) {
+                            if (pickOnTap && !item.choosable) { haptics.confirm(); item.onOpen() }
+                            else if (pickOnTap) {
                                 haptics.confirm(); item.onOpen()
                                 if (pager.currentPage != page) scope.launch { pager.animateScrollToPage(page, animationSpec = Motion.enter(reduce)) }
                             } else if (pager.currentPage == page) { haptics.confirm(); item.onOpen() }
@@ -433,15 +475,17 @@ fun CenterCarousel(
                         }
                         .padding(Tokens.Gutter),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().padding(bottom = Tokens.Small), contentAlignment = Alignment.Center) {
                         // only the middle card animates: one moving thing at a time
                         CompositionLocalProvider(LocalPreviewsPaused provides (!centred || pager.isScrollInProgress)) { item.preview() }
                     }
-                    Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        item.line, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary,
+                    // the words belong to the middle card only: on a side card they fade out and the picture peeks
+                    val words = Modifier.graphicsLayer { alpha = 1f - away() }
+                    Text(item.title, words, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (item.line.isNotEmpty() && !bigText) Text(
+                        item.line, words.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = Tokens.Secondary,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
@@ -452,6 +496,10 @@ fun CenterCarousel(
 }
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+/** A side card's size and opacity in a [CenterCarousel]. */
+private const val SIDE_SCALE = 0.90f
+private const val SIDE_ALPHA = 0.35f
 
 /**
  * Where you are in a carousel: a dot per card, the current one stretched into a short white bar.

@@ -198,7 +198,7 @@ class AlertsReviewUiTest {
         }
         alerts(request = "spam")
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("People not in your contacts"))
-        rule.onNodeWithText("Strangers and hidden callers").assertExists()
+        rule.onNodeWithText("Unknown callers").assertExists()
         rule.onNodeWithText("Calls that don't ring").assertDoesNotExist()
         rule.onNodeWithText("Unknown senders").assertDoesNotExist()
         rule.onNodeWithText("Calls").tap()

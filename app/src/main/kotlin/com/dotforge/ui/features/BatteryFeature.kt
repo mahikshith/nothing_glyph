@@ -225,17 +225,9 @@ private fun volumePreview(): Animation {
     return Animation(p, listOf(AnimFrame(up.last().frame, 1_200)) + down.dropLast(1) + AnimFrame(down.last().frame, 1_200) + up.dropLast(1))
 }
 
-/** The charging row's line: "Battery level · 5 s · 100%", "Fill · while plugged in · 100% · fast pulse". */
-internal fun chargingSummary(t: Timing, style: ChargingStyle, pulse: Boolean): String {
-    val c = t.clamped()
-    return listOfNotNull(
-        style.label,
-        if (c.untilChecked) "while plugged in" else "${c.seconds} s",
-        "again every ${c.remindMinutes} min".takeIf { !c.untilChecked && c.remindMinutes > 0 },
-        "${c.brightness}%",
-        "fast pulse".takeIf { pulse },
-    ).joinToString(" · ")
-}
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+@Suppress("UNUSED_PARAMETER")
+internal fun chargingSummary(t: Timing, style: ChargingStyle, pulse: Boolean): String = "${t.clamped().brightness}%"
 
 internal fun chargingLine(t: Timing, style: ChargingStyle): String {
     val c = t.clamped()
@@ -249,11 +241,9 @@ internal fun chargingLine(t: Timing, style: ChargingStyle): String {
     return "When you plug in: $what $long.$again"
 }
 
-/** The volume row's line: "Ring · 2 s · 100%". */
-internal fun volumeSummary(t: Timing, style: VolumeStyle = VolumeStyle.RING): String {
-    val c = t.clamped()
-    return listOf(style.label, "${c.seconds} s", "${c.brightness}%").joinToString(" · ")
-}
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+@Suppress("UNUSED_PARAMETER")
+internal fun volumeSummary(t: Timing, style: VolumeStyle = VolumeStyle.RING): String = "${t.clamped().brightness}%"
 
 internal fun volumeLine(t: Timing, style: VolumeStyle = VolumeStyle.RING): String {
     val c = t.clamped()

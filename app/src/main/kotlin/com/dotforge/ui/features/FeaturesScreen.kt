@@ -45,12 +45,12 @@ import kotlinx.coroutines.delay
 
 /**
  * The six Features cards, in grid order (an even 2x3 grid). [key] is the [com.dotforge.ui.Page.Feature] key;
- * [what] is the page's one short line, [options] its option rows (name to value) and [how] the points of its
+ * [what] is the page's one short line, empty where the title already says it, [options] its option rows (name to value) and [how] the points of its
  * How it works panel (a heading and one short sentence each), behind the info button in the top bar.
  */
 enum class Feature(val key: String, val title: String, val what: String, val options: List<Pair<String, String>>, val how: List<Pair<String, String>>, val icon: String = "dot") {
     TIMER(
-        "timer", "Timer & stopwatch", "Timers and a stopwatch on the Glyph",
+        "timer", "Timer & stopwatch", "",
         emptyList(),
         listOf(
             "Never stops early" to "Timers run in DotForge, so there's no 30 second toy limit.",
@@ -61,7 +61,7 @@ enum class Feature(val key: String, val title: String, val what: String, val opt
         "g-timer",
     ),
     PROGRESS(
-        "progress", "Live progress", "A ring for anything on its way",
+        "progress", "Live progress", "",
         emptyList(),
         listOf(
             "Needs an arrival time" to "It works when the app's notification shows one.",
@@ -72,7 +72,7 @@ enum class Feature(val key: String, val title: String, val what: String, val opt
         "g-scooter",
     ),
     TOYS(
-        "toys", "Toys", "Little things for the Glyph",
+        "toys", "Toys", "",
         emptyList(),
         listOf(
             "Add a toy" to "Tap Add, then turn it on in Glyph Toys.",
@@ -83,7 +83,7 @@ enum class Feature(val key: String, val title: String, val what: String, val opt
         "g-football",
     ),
     MUSIC(
-        "music", "Music visualiser", "The Glyph moves with what's playing",
+        "music", "Music visualiser", "",
         emptyList(),
         listOf(
             "Listens to your phone" to "It turns the sound playing into light.",
@@ -94,7 +94,7 @@ enum class Feature(val key: String, val title: String, val what: String, val opt
         "g-headphones",
     ),
     TORCH(
-        "torch", "Torch", "The whole Glyph as a light",
+        "torch", "Torch", "",
         emptyList(),
         listOf(
             "Turns itself off" to "After the time you pick, so it never drains the battery.",
@@ -105,7 +105,7 @@ enum class Feature(val key: String, val title: String, val what: String, val opt
         "g-torch",
     ),
     BATTERY(
-        "battery", "Battery and volume", "Battery on charge, volume as it changes",
+        "battery", "Battery and volume", "",
         emptyList(),
         listOf(
             "When you plug in" to "The ring fills to the level, or your design plays.",
@@ -290,7 +290,8 @@ fun FeatureLayout(feature: Feature, nav: Nav, extra: (LazyListScope.() -> Unit)?
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val device = LocalFeatureDevice.current ?: remember { com.dotforge.ui.alerts.deviceState(ctx) }
     Page(feature.title, onBack = nav::pop, actions = { com.dotforge.ui.design.InfoButton("How it works") { how = true } }) {
-        item(key = "what") { Hint(feature.what(AppGraph.profile)) }
+        // no line that only says the title again
+        feature.what(AppGraph.profile).takeIf { it.isNotBlank() }?.let { line -> item(key = "what") { Hint(line) } }
         if (device == com.dotforge.ui.alerts.DeviceState.OTHER) item(key = "device") {
             com.dotforge.ui.design.StatusBanner(NOT_PHONE3, Modifier.padding(bottom = Tokens.Gap), info = true)
         }

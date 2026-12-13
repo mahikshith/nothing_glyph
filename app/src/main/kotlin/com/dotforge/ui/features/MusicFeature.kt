@@ -230,11 +230,9 @@ internal fun musicStatus(running: Boolean, granted: Boolean, mic: Boolean, music
     else -> "On · moving with the music"
 }
 
-/** The row's line: "While music plays · Smooth · 100% · Normal sensitivity". */
-internal fun musicSummary(t: Timing, mediaOnly: Boolean, sensitivity: Sensitivity): String {
-    val c = t.clamped()
-    return listOf(if (mediaOnly) "While music plays" else "Until turned off", paceName(c.speed, SMOOTHING_NAMES), "${c.brightness}%", "${sensitivity.label} sensitivity").joinToString(" · ")
-}
+/** The On the Glyph row's line: its brightness only ("100%"); the sheet holds the rest. */
+@Suppress("UNUSED_PARAMETER")
+internal fun musicSummary(t: Timing, mediaOnly: Boolean, sensitivity: Sensitivity): String = "${t.clamped().brightness}%"
 
 internal fun musicLine(t: Timing, mediaOnly: Boolean): String {
     val c = t.clamped()

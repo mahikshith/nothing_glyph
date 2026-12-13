@@ -431,13 +431,12 @@ fun HowBlockingSheet(onDismiss: () -> Unit) = com.dotforge.ui.design.EdgeSheet(o
 @Composable
 fun DoubleLightsSheet(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    com.dotforge.ui.design.EdgeSheet(onDismiss, "Stop double lights") {
+    // its own two buttons end it, so no extra Got it
+    com.dotforge.ui.design.EdgeSheet(onDismiss, "Stop double lights", action = null) {
         Para(null, "Nothing's own light covers yours.")
         HelpPoint(1, "Tap the button below", "It opens Glyph settings.")
         HelpPoint(2, "Tap Notifications", null)
         HelpPoint(3, "Choose Sound only", "The sound stays. Only the light goes.")
-        // the whole path, for finding it by hand
-        Hint("Settings > Glyph Interface > Notifications > Sound only", Modifier.padding(top = Tokens.Gap))
         PrimaryButton("Open Glyph settings", Modifier.fillMaxWidth().padding(top = Tokens.Section)) {
             runCatching { ctx.startActivity(NothingSettings.glyphSettings(ctx.packageManager).intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dotforge.AppGraph
 import com.dotforge.filter.FilterActions
@@ -179,7 +181,7 @@ fun AlertSettingsPage(nav: Nav) {
         item(key = "check-label") { SectionLabel("Until you check") }
         item(key = "check") {
             RowGroup {
-                SwitchRow("Unlocking counts as checking", null, f.unlockChecks) { on -> filters { it.copy(unlockChecks = on) } }
+                SwitchRow("Unlock clears alerts", null, f.unlockChecks) { on -> filters { it.copy(unlockChecks = on) } }
             }
             Text("Turn the light off after", style = MaterialTheme.typography.titleSmall, color = Tokens.Secondary, modifier = Modifier.padding(top = Tokens.Gap))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
@@ -272,8 +274,15 @@ fun WhoWinsPage(nav: Nav) {
                             name, leading = { if (r.packages.size == 1 && !SimpleRules.isPersonRule(r)) AppIcon(r.packages[0], name) else com.dotforge.ui.design.Avatar(name) },
                             trailing = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(onClick = { move(r, -1) }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move $name up") }
-                                    IconButton(onClick = { move(r, 1) }, enabled = i < group.size - 1) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move $name down") }
+                                    // small grey arrows in full-size touch targets: there when needed, quiet otherwise
+                                    val up = i > 0
+                                    val down = i < group.size - 1
+                                    IconButton(onClick = { move(r, -1) }, enabled = up) {
+                                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move $name up", modifier = Modifier.size(ORDER_ARROW), tint = if (up) Tokens.Secondary else Tokens.Secondary.copy(alpha = 0.3f))
+                                    }
+                                    IconButton(onClick = { move(r, 1) }, enabled = down) {
+                                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move $name down", modifier = Modifier.size(ORDER_ARROW), tint = if (down) Tokens.Secondary else Tokens.Secondary.copy(alpha = 0.3f))
+                                    }
                                 }
                             },
                         )
@@ -311,3 +320,6 @@ fun PhoneMomentsPage(nav: Nav, setup: com.dotforge.ui.Setup, banners: AlertBanne
     }
     open?.let { id -> RuleSheet(id, nav, setup, b, onDismiss = { open = null }) }
 }
+
+/** The reorder arrows in Which alert shows first: smaller than a normal icon, so they don't shout. */
+private val ORDER_ARROW = 20.dp
