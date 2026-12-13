@@ -138,7 +138,7 @@ class HistoryRepository(private val file: File, legacy: List<SpamCatch> = emptyL
     val entries: StateFlow<List<HistoryEntry>> = _entries.asStateFlow()
 
     private fun load(legacy: List<SpamCatch>): List<HistoryEntry> {
-        if (file.exists()) return prune(runCatching { json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList()))
+        if (file.exists()) return prune(com.dotforge.device.SafeFile.read(file) { json.decodeFromString(serializer, it) }.orEmpty())
         val moved = prune(legacy.map(::fromCatch).sortedByDescending { it.at })
         if (moved.isNotEmpty()) write(moved)
         return moved
@@ -150,7 +150,7 @@ class HistoryRepository(private val file: File, legacy: List<SpamCatch> = emptyL
     }
 
     private fun write(list: List<HistoryEntry>) {
-        runCatching { file.writeText(json.encodeToString(serializer, list)) }
+        runCatching { com.dotforge.device.SafeFile.write(file, json.encodeToString(serializer, list)) }
     }
 
     private fun save(list: List<HistoryEntry>) {

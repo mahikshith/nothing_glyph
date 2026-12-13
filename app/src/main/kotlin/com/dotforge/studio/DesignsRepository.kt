@@ -87,20 +87,19 @@ class DesignsRepository(private val profile: DeviceProfile, private val file: Fi
     var editorOpen = false
 
     private fun load(legacyFile: File?): List<Design> {
-        if (file.exists()) return runCatching { json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList())
+        if (file.exists()) return com.dotforge.device.SafeFile.read(file) { json.decodeFromString(serializer, it) }.orEmpty()
         // The single Studio animation of earlier versions becomes the first design.
         val legacy = legacyFile?.takeIf { it.exists() }?.let { f ->
             runCatching { parseFrames(profile, f.readText()) }.getOrNull()
         } ?: return emptyList()
         val list = listOf(Design(name = "My design", animated = legacy.frames.size > 1, frames = legacy.toMuseumJson(), updatedAt = legacyFile.lastModified()))
-        file.writeText(json.encodeToString(serializer, list))
-        legacyFile.delete()
+        runCatching { com.dotforge.device.SafeFile.write(file, json.encodeToString(serializer, list)) }.onSuccess { legacyFile.delete() }
         return list
     }
 
     private fun save(list: List<Design>) {
         _designs.value = list
-        file.writeText(json.encodeToString(serializer, list))
+        runCatching { com.dotforge.device.SafeFile.write(file, json.encodeToString(serializer, list)) }
     }
 
     fun get(id: String?): Design? = id?.let { i -> _designs.value.firstOrNull { it.id == i } }

@@ -132,7 +132,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val cr = getApplication<Application>().contentResolver
             try {
-                val bytes = cr.openInputStream(uri)?.use { it.readBytes() } ?: error("cannot open file")
+                val bytes = cr.openInputStream(uri)?.use { com.dotforge.device.Bounded.bytes(it, com.dotforge.device.Bounded.PICKED_FILE) } ?: error("cannot open file")
                 val name = uri.lastPathSegment ?: uri.toString()
                 _ringtone.value = RingtoneUi(name = name, info = RingtoneParser.parse(bytes), sizeBytes = bytes.size)
             } catch (t: Throwable) {

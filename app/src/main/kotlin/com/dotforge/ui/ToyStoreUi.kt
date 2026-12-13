@@ -82,7 +82,7 @@ fun ToysPage(nav: Nav, setup: Setup) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val apk = client.download(asset) { ToyInstaller.set(ToyInstaller.State.Downloading(r.toy.name, it)) }
-                    ToyInstaller.install(ctx, apk, r.toy.name)
+                    ToyInstaller.install(ctx, apk, r.toy.name, r.toy)
                 }
             }
             result.onFailure { ToyInstaller.set(ToyInstaller.State.Failed(r.toy.name, it.message ?: "The download didn't finish.")) }

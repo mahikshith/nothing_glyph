@@ -76,7 +76,7 @@ object AlertRuntime {
     // ---------------------------------------------------------------- the ringing call
 
     /** The ringing call, fed by call screening and ringing notifications. */
-    val call = CallSession(::showCall)
+    val call = CallSession(publish = ::showCall)
 
     private var callAt = 0L
 

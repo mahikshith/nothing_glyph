@@ -39,7 +39,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Which apps may automate DotForge, the apps that asked, the plugin switch and its key. */
-class AutomationSettings(private val prefs: SharedPreferences) {
+class AutomationSettings(
+    private val prefs: SharedPreferences,
+    /** Kept out of Android backup and DotForge's own backup file: whoever holds the key can sign plugin actions. */
+    private val secretPrefs: SharedPreferences = prefs,
+) {
     private val _allowed = MutableStateFlow(prefs.getStringSet(KEY_ALLOWED, emptySet())!!.toSet())
     val allowed: StateFlow<Set<String>> = _allowed.asStateFlow()
     private val _asked = MutableStateFlow(prefs.getStringSet(KEY_ASKED, emptySet())!!.toSet())
@@ -66,14 +70,27 @@ class AutomationSettings(private val prefs: SharedPreferences) {
         _plugin.value = on
     }
 
-    /** The plugin's signing key: made once, kept on the phone. */
+    /** The plugin's signing key: made once, kept on the phone (never in a backup). */
     val pluginKey: ByteArray
         get() = synchronized(this) {
-            prefs.getString(KEY_SECRET, null)?.let { hex -> hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray() }
+            moveOldKey()
+            secretPrefs.getString(KEY_SECRET, null)?.let { hex -> hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray() }
                 ?: ByteArray(32).also { SecureRandom().nextBytes(it) }.also { k ->
-                    prefs.edit().putString(KEY_SECRET, k.joinToString("") { "%02x".format(it) }).commit()
+                    secretPrefs.edit().putString(KEY_SECRET, k.joinToString("") { "%02x".format(it) }).commit()
                 }
         }
+
+    init {
+        moveOldKey()
+    }
+
+    /** Earlier versions kept the key in the backed-up settings: move it, so saved Tasker actions keep working. */
+    private fun moveOldKey() {
+        if (secretPrefs === prefs) return
+        val old = prefs.getString(KEY_SECRET, null) ?: return
+        if (secretPrefs.getString(KEY_SECRET, null) == null) secretPrefs.edit().putString(KEY_SECRET, old).commit()
+        prefs.edit().remove(KEY_SECRET).commit()
+    }
 
     private companion object {
         const val KEY_ALLOWED = "allowed"
@@ -153,7 +170,7 @@ object AutomationRunner {
         val r = AppGraph.ringtones.items.value.firstOrNull { it.uri.toString() == name }
             ?: AppGraph.ringtones.items.value.firstOrNull { it.title.equals(name, ignoreCase = true) }
             ?: return "no composition called $name"
-        val bytes = ctx.contentResolver.openInputStream(r.uri)?.use { it.readBytes() } ?: return "couldn't open ${r.title}"
+        val bytes = runCatching { ctx.contentResolver.openInputStream(r.uri)?.use { com.dotforge.device.Bounded.bytes(it, com.dotforge.device.Bounded.PICKED_FILE) } }.getOrNull() ?: return "couldn't open ${r.title}"
         val rows = (ImportKind.of(runCatching { RingtoneParser.parse(bytes) }.getOrNull()) as? ImportKind.Phone3)?.rows.orEmpty()
         val profile = AppGraph.profile
         val step = 2 // 60 fps rows, every second one
@@ -185,11 +202,34 @@ object AutomationRunner {
     }
 }
 
-/** Plain values of a Bundle, as the parsers read them. */
-internal fun Bundle.toMap(): Map<String, Any?> = keySet().associateWith {
-    @Suppress("DEPRECATION")
-    get(it)
-}
+/** The extras the parsers and the plugin signature know; any other key is kept only as a marker. */
+private val KNOWN_KEYS = setOf(
+    PluginBundle.KEY_ACTION, PluginBundle.KEY_SIG,
+    Automation.EXTRA_COMPOSITION, Automation.EXTRA_GLYPH, Automation.EXTRA_TEXT, Automation.EXTRA_SECONDS, Automation.EXTRA_LOOPS,
+    Automation.EXTRA_KEY, Automation.EXTRA_ON, Automation.EXTRA_RULE,
+)
+
+/** Stands in for a value DotForge never reads, so it's never unparcelled (and still breaks a plugin signature). */
+internal const val UNREAD = "\u0000unread"
+
+/**
+ * Plain values of a Bundle, as the parsers read them. Sent by other apps, so only known keys are read and only
+ * plain values (text, numbers, true/false) are kept: an unknown Parcelable or Serializable is never unparcelled,
+ * and a malformed bundle reads as empty instead of crashing the app.
+ */
+internal fun Bundle.toMap(): Map<String, Any?> = runCatching {
+    keySet().associateWith { k ->
+        if (k !in KNOWN_KEYS) UNREAD
+        else runCatching {
+            @Suppress("DEPRECATION")
+            when (val v = get(k)) {
+                is String, is Boolean, is Int, is Long, is Double, is Float -> v
+                is CharSequence -> v.toString()
+                else -> null
+            }
+        }.getOrNull()
+    }
+}.getOrDefault(emptyMap())
 
 /** The automation API (see [Automation]). Holds [Automation.PERMISSION]; only apps the user allowed are obeyed. */
 class AutomationReceiver : BroadcastReceiver() {
@@ -197,8 +237,12 @@ class AutomationReceiver : BroadcastReceiver() {
         // a keyed broadcast is KeyReceiver's (sent to the package, both receivers get it)
         if (intent.hasExtra(Automation.EXTRA_KEY)) return
         val shared = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) sentFromPackage else null
+        // a PendingIntent names who made it, not who sent it: DotForge's own (from a widget or a notification) can be
+        // handed on by other apps, so it never counts as DotForge itself
         val caller = runCatching { intent.getParcelableExtra(Automation.EXTRA_CALLER, PendingIntent::class.java)?.creatorPackage }.getOrNull()
-        receive(this, context, intent, shared ?: caller, key = null)
+            ?.takeIf { it != context.packageName }
+        runCatching { receive(this, context, intent, shared ?: caller, key = null) }
+            .onFailure { AutomationRunner.note("Ignored ${intent.action}: ${it.javaClass.simpleName}") }
     }
 }
 
@@ -208,9 +252,10 @@ class AutomationReceiver : BroadcastReceiver() {
  */
 class KeyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val key = intent.getStringExtra(Automation.EXTRA_KEY) ?: return
+        val key = runCatching { intent.getStringExtra(Automation.EXTRA_KEY) }.getOrNull() ?: return
         val shared = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) sentFromPackage else null
-        receive(this, context, intent, shared, key)
+        runCatching { receive(this, context, intent, shared, key) }
+            .onFailure { AutomationRunner.note("Ignored ${intent.action}: ${it.javaClass.simpleName}") }
     }
 }
 
@@ -255,7 +300,8 @@ class PluginFireReceiver : BroadcastReceiver() {
             AutomationRunner.note("Ignored a Tasker action: the plugin is switched off.")
             return
         }
-        val values = intent.getBundleExtra(PluginBundle.EXTRA_BUNDLE)?.toMap() ?: return
+        // sent by any app: a malformed bundle is ignored, never a crash (which would also stop call screening)
+        val values = runCatching { intent.getBundleExtra(PluginBundle.EXTRA_BUNDLE)?.toMap() }.getOrNull() ?: return
         when (val p = PluginBundle.read(values, settings.pluginKey)) {
             is Parsed.Rejected -> AutomationRunner.note("Ignored a Tasker action: ${p.reason}")
             is Parsed.Ok -> {

@@ -50,13 +50,17 @@ class ContactLookup(private val context: Context) {
         return out.distinctBy { it.name.lowercase() }.sortedWith(compareBy({ !it.starred }, { it.name.lowercase() }))
     }
 
-    private class Query(val uri: Uri, val selection: String? = null, val args: Array<String>? = null)
+    /** [idColumn]: the column holding the contact's id (an email lookup's _ID is the email row, not the contact). */
+    private class Query(val uri: Uri, val selection: String? = null, val args: Array<String>? = null, val idColumn: String = ContactsContract.Contacts._ID)
 
     private fun queryFor(person: String): Query? {
         val uri = Uri.parse(person)
         return when (uri.scheme) {
             "tel" -> phone(uri.schemeSpecificPart)
-            "mailto" -> Query(Uri.withAppendedPath(ContactsContract.CommonDataKinds.Email.CONTENT_LOOKUP_URI, Uri.encode(uri.schemeSpecificPart)))
+            "mailto" -> Query(
+                Uri.withAppendedPath(ContactsContract.CommonDataKinds.Email.CONTENT_LOOKUP_URI, Uri.encode(uri.schemeSpecificPart)),
+                idColumn = ContactsContract.CommonDataKinds.Email.CONTACT_ID,
+            )
             "content" -> if (uri.authority == ContactsContract.AUTHORITY) Query(uri) else null
             else -> null
         }
@@ -73,7 +77,7 @@ class ContactLookup(private val context: Context) {
 
     /** The first starred match, else the first match, else null. */
     private fun find(q: Query): Sender? {
-        val cols = arrayOf(ContactsContract.Contacts.STARRED, ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts._ID)
+        val cols = arrayOf(ContactsContract.Contacts.STARRED, ContactsContract.Contacts.DISPLAY_NAME, q.idColumn)
         // with their Contacts groups, for a group's glyph
         fun groups(id: Long) = runCatching { com.dotforge.calls.CallerLookup(context).groupsOf(id) }.getOrDefault(emptySet())
         return context.contentResolver.query(q.uri, cols, q.selection, q.args, null)?.use { c ->

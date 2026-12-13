@@ -49,7 +49,10 @@ class GlyphNotificationListener : NotificationListenerService() {
 
     private val contacts by lazy { ContactLookup(this) }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn, replay = false)
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // one odd notification (or a full disk while logging it) must not crash the app and stop every glyph
+        runCatching { handle(sbn, replay = false) }.onFailure { android.util.Log.w("DotForge", "Couldn't handle a notification", it) }
+    }
 
     /**
      * [replay]: a notification already in the shade when the listener (re)connects. Its progress ring returns,
@@ -250,6 +253,8 @@ class GlyphNotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         mediaRing?.stop()
         mediaRing = null
+        // Android can drop the listener (low memory, an update); ask to be bound again, as long as access is still granted
+        runCatching { requestRebind(android.content.ComponentName(this, GlyphNotificationListener::class.java)) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {

@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         EventLog.init(this)
         val setup = Setup(this)
         this.setup = setup
-        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_LIVE, false) == true) pendingLive = true
+        if (savedInstanceState == null && isOwnLiveRequest(intent)) pendingLive = true
         if (savedInstanceState == null) feature = intent?.getStringExtra(EXTRA_FEATURE)
         setContent {
             DotForgeTheme {
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         importUris(intent).takeIf { it.isNotEmpty() }?.let { incoming = it }
-        if (intent.getBooleanExtra(EXTRA_LIVE, false)) pendingLive = true
+        if (isOwnLiveRequest(intent)) pendingLive = true
         intent.getStringExtra(EXTRA_FEATURE)?.let { feature = it }
     }
 
@@ -128,6 +128,12 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Sent by the Live Quick Settings tile when it needs the app (to ask for the microphone). */
         const val EXTRA_LIVE = "com.dotforge.extra.LIVE"
+        /** The activity is exported: only DotForge's own tile, which knows this process's token, may start the mic. */
+        const val EXTRA_LIVE_TOKEN = "com.dotforge.extra.LIVE_TOKEN"
+        val liveToken: String = java.util.UUID.randomUUID().toString()
+
+        fun isOwnLiveRequest(intent: Intent?): Boolean =
+            intent?.getBooleanExtra(EXTRA_LIVE, false) == true && runCatching { intent.getStringExtra(EXTRA_LIVE_TOKEN) }.getOrNull() == liveToken
         /** A Features page key to open (Timer & stopwatch, from its notification). */
         const val EXTRA_FEATURE = "com.dotforge.extra.FEATURE"
     }

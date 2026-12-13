@@ -39,8 +39,12 @@ object ToyInstaller {
     private const val EXTRA_NAME = "toy_name"
 
     /** Writes [apk] into a new session and commits it; the result arrives at [InstallResultReceiver]. Blocking. */
-    fun install(ctx: Context, apk: File, name: String) {
+    fun install(ctx: Context, apk: File, name: String, toy: ToyRepo? = null) {
         _state.value = State.Installing(name)
+        ToyCheck.problem(facts(ctx, apk), toy)?.let { reason ->
+            apk.delete()
+            throw java.io.IOException(reason)
+        }
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setSize(apk.length())
@@ -58,6 +62,21 @@ object ToyInstaller {
             session.commit(pi.intentSender)
         }
     }
+
+    /** The package, signing certificates and whether it declares a Glyph Toy, read from the APK file itself. */
+    private fun facts(ctx: Context, apk: File): ApkFacts? = runCatching {
+        val flags = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES or android.content.pm.PackageManager.GET_SERVICES or
+            android.content.pm.PackageManager.GET_META_DATA
+        val info = ctx.packageManager.getPackageArchiveInfo(apk.path, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
+            ?: return@runCatching null
+        val certs = info.signingInfo?.let { s -> if (s.hasMultipleSigners()) s.apkContentsSigners else s.signingCertificateHistory }.orEmpty()
+        val sha = java.security.MessageDigest.getInstance("SHA-256")
+        ApkFacts(
+            packageName = info.packageName,
+            certSha256 = certs.map { c -> sha.digest(c.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet(),
+            glyphToy = info.services.orEmpty().any { it.metaData?.containsKey("com.nothing.glyph.toy.name") == true },
+        )
+    }.getOrNull()
 
     internal fun onResult(ctx: Context, intent: Intent) {
         val name = intent.getStringExtra(EXTRA_NAME).orEmpty()

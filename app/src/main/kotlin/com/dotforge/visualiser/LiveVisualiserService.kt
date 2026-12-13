@@ -69,8 +69,10 @@ object LiveVisualiser {
  * RECORD_AUDIO while DotForge is in the background.
  */
 class LiveVisualiserService : Service() {
-    private var engine: VisualiserEngine? = null
+    @Volatile private var engine: VisualiserEngine? = null
     private val main = MainScope()
+    /** Set first thing in [onDestroy]: a frame still being drawn on the engine's thread must not light the Glyph. */
+    @Volatile private var stopped = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -119,6 +121,7 @@ class LiveVisualiserService : Service() {
     }
 
     private fun onFrame(pixels: IntArray) {
+        if (stopped) return
         val e = engine ?: return
         val playing = e.musicActive()
         LiveVisualiser.setMusic(playing)
@@ -131,6 +134,8 @@ class LiveVisualiserService : Service() {
             val shown = own?.let { VisualiserDesign.frame(it, VisualiserDesign.loudness(drawn)) } ?: drawn
             val frame = shown.let { if (brightness < 100) it.scaled(brightness / 100f) else it }
             AppGraph.arbiter.post(DisplayRequest(LiveVisualiser.ID, Priority.LIVE, Animation.single(frame, 1_000), loop = true, label = "Music"))
+            // stopped while this frame was drawn: take it straight back off
+            if (stopped) AppGraph.arbiter.remove(LiveVisualiser.ID)
         } else if (AppGraph.arbiter.has(LiveVisualiser.ID)) {
             AppGraph.arbiter.remove(LiveVisualiser.ID)
         }
@@ -157,7 +162,8 @@ class LiveVisualiserService : Service() {
         override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) = Unit
     }
 
-    private fun listenForShake(on: Boolean) {
+    @Synchronized private fun listenForShake(want: Boolean) {
+        val on = want && !stopped
         if (on == shaking) return
         shaking = on
         lastAccel = null
@@ -167,6 +173,7 @@ class LiveVisualiserService : Service() {
     }
 
     override fun onDestroy() {
+        stopped = true
         listenForShake(false)
         engine?.close()
         engine = null
@@ -218,7 +225,8 @@ class LiveTileService : TileService() {
             update(true)
         } else {
             // the switch on the Glyph tab asks for the permission (or starts it from the foreground)
-            val intent = Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_LIVE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val intent = Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_LIVE, true)
+                .putExtra(MainActivity.EXTRA_LIVE_TOKEN, MainActivity.liveToken).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivityAndCollapse(PendingIntent.getActivity(this, 2, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
     }

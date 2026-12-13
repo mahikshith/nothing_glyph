@@ -125,7 +125,7 @@ object Weather {
             connectTimeout = 8_000
             readTimeout = 8_000
             try {
-                if (responseCode != 200) null else inputStream.bufferedReader().use { it.readText() }
+                if (responseCode != 200) null else inputStream.use { com.dotforge.device.Bounded.text(it, com.dotforge.device.Bounded.DOWNLOAD_TEXT) }
             } finally {
                 disconnect()
             }

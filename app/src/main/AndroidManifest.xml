@@ -36,6 +36,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- A timer that should end after a restart: the alarm is set again when the phone starts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- USE_EXACT_ALARM normally covers timers. Should a store build or the phone take exact alarms away, the
          Timer page shows "Timers may end late · Allow", which opens this special access's settings page. -->
@@ -256,6 +258,17 @@
         <receiver
             android:name=".timer.TimerReceiver"
             android:exported="false" />
+        <!-- Brings saved timers back after a restart, an app update or a clock change (system broadcasts only). -->
+        <receiver
+            android:name=".timer.TimerBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- "Time's up", full screen over the lock screen, until it is dismissed. -->
         <activity
             android:name=".timer.TimesUpActivity"

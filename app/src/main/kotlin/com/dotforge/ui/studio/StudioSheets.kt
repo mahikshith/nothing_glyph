@@ -91,7 +91,7 @@ object Picked {
             type.startsWith("video/") -> { nav.push(Page.Photo(MediaDrafts.put(MediaSource.Video(uri)))); null }
             type.startsWith("audio/") || type == "application/ogg" -> { nav.push(Page.GlyphRingtone(uri.toString())); null }
             else -> {
-                val text = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().takeIf { b -> b.size < 4_000_000 }?.decodeToString() } }.getOrNull()
+                val text = runCatching { ctx.contentResolver.openInputStream(uri)?.use { com.dotforge.device.Bounded.text(it, 4_000_000) } }.getOrNull()
                 val anim = text?.let { com.dotforge.ui.design.PhoneGrid.museum(it, AppGraph.profile) }
                 if (anim == null) return CANT_READ
                 val meta = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject }.getOrNull()
