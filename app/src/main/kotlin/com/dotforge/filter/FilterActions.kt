@@ -99,6 +99,15 @@ object FilterActions {
             .setGroup(SILENCED_CHANNEL)
             .setWhen(sbn.postTime)
             .setShowWhen(true)
+            // keep the original's lock-screen privacy: a secret or private notification stays hidden there
+            .setVisibility(sbn.notification.visibility)
+            .setPublicVersion(
+                sbn.notification.publicVersion ?: Notification.Builder(context, SILENCED_CHANNEL)
+                    .setSmallIcon(R.drawable.ic_toy)
+                    .setContentTitle(if (spam) "Spam" else "Silenced")
+                    .setSubText(label)
+                    .build(),
+            )
             .build()
         runCatching { nm.notify(sbn.key, 0, copy) }
     }

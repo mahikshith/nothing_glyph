@@ -213,8 +213,8 @@ class RulesRepository(private val file: File, private val legacySpam: SpamSettin
 
     private fun load(): RulesFile {
         if (!file.exists()) return fresh()
-        val loaded = runCatching {
-            val element = json.parseToJsonElement(file.readText())
+        val loaded = com.dotforge.device.SafeFile.read(file) { text ->
+            val element = json.parseToJsonElement(text)
             if (element is JsonArray) {
                 withSpamWordsRule(withAlerts(withProgress(fromV2(json.decodeFromJsonElement(ListSerializer(LegacyRule.serializer()), element).filterNot { it.suppress }.map { it.migrate() }))))
                     .also(::write)
@@ -232,7 +232,7 @@ class RulesRepository(private val file: File, private val legacySpam: SpamSettin
                     else -> clean(json.decodeFromJsonElement(RulesFile.serializer(), element))
                 }
             }
-        }.getOrNull() ?: return fresh()
+        } ?: return fresh()
         return loaded
     }
 
@@ -240,7 +240,7 @@ class RulesRepository(private val file: File, private val legacySpam: SpamSettin
     private fun clean(f: RulesFile) = f.copy(rules = f.rules.filterNot { it.id == "moment-call" })
 
     private fun write(f: RulesFile) {
-        runCatching { file.writeText(json.encodeToString(RulesFile.serializer(), f)) }
+        runCatching { com.dotforge.device.SafeFile.write(file, json.encodeToString(RulesFile.serializer(), f)) }
     }
 
     private fun save(rules: List<Rule> = _rules.value, lists: List<NamedList> = _lists.value) = synchronized(lock) {

@@ -235,13 +235,12 @@ class FiltersRepository(private val file: File, legacySpam: File? = null) {
     val filters: StateFlow<FilterSettings> = _filters.asStateFlow()
 
     private fun read(f: File): FilterState? =
-        runCatching { json.decodeFromString(FilterState.serializer(), f.readText()) }.getOrNull()
+        com.dotforge.device.SafeFile.read(f) { json.decodeFromString(FilterState.serializer(), it) }
 
     private fun load(legacy: File?): FilterState {
         if (file.exists()) return read(file) ?: FilterState()
         val migrated = legacy?.takeIf { it.exists() }?.let(::read) ?: return FilterState()
-        file.writeText(json.encodeToString(FilterState.serializer(), migrated))
-        legacy.delete()
+        runCatching { com.dotforge.device.SafeFile.write(file, json.encodeToString(FilterState.serializer(), migrated)) }.onSuccess { legacy.delete() }
         return migrated
     }
 
@@ -250,7 +249,7 @@ class FiltersRepository(private val file: File, legacySpam: File? = null) {
         _spam.value = next.spam
         _catches.value = next.catches
         _filters.value = next.filters
-        file.writeText(json.encodeToString(FilterState.serializer(), next))
+        runCatching { com.dotforge.device.SafeFile.write(file, json.encodeToString(FilterState.serializer(), next)) }
     }
 
     fun updateSpam(transform: (SpamSettings) -> SpamSettings) = synchronized(this) { save(state.copy(spam = transform(state.spam))) }

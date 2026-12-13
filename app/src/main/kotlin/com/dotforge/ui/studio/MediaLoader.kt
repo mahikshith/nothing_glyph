@@ -42,7 +42,11 @@ object MediaLoader {
 
     /** A GIF's frames; [onFrame] gets each frame's number as it is decoded and returns false to stop. */
     fun gif(ctx: Context, uri: Uri, onFrame: (Int) -> Boolean = { true }): List<GifFrame> {
-        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw CantRead("This GIF can't be read. Try another file.")
+        val bytes = try {
+            ctx.contentResolver.openInputStream(uri)?.use { com.dotforge.device.Bounded.bytes(it, com.dotforge.device.Bounded.PICKED_FILE) }
+        } catch (e: com.dotforge.device.Bounded.TooBig) {
+            throw CantRead("This GIF is too big. Try one under 32 MB.")
+        } ?: throw CantRead("This GIF can't be read. Try another file.")
         return try {
             Gif.decode(bytes, onFrame = onFrame)
         } catch (e: Gif.GifException) {

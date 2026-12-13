@@ -33,6 +33,8 @@ class SpamListStore(private val dir: File) {
     private val meta get() = File(dir, "spam_numbers.meta")
 
     @Volatile private var list: SpamList? = null
+    /** One download at a time: the weekly and the "now" work can overlap. */
+    private val refreshLock = Any()
 
     private val _status = MutableStateFlow(SpamListStatus())
     val status: StateFlow<SpamListStatus> = _status.asStateFlow()
@@ -56,7 +58,9 @@ class SpamListStore(private val dir: File) {
     }
 
     /** Downloads the list when it changed (ETag). Blocking. Keeps the old list on any failure. */
-    fun refresh(): Result<Int> = runCatching {
+    fun refresh(): Result<Int> = synchronized(refreshLock) { download() }
+
+    private fun download(): Result<Int> = runCatching {
         dir.mkdirs()
         val m = readMeta()
         val conn = URL(URL_TXT).openConnection() as HttpURLConnection
@@ -71,9 +75,9 @@ class SpamListStore(private val dir: File) {
                 return@runCatching list().size.also { publish(list(), null) }
             }
             if (code != 200) throw IOException("The spam list server answered $code.")
-            val tmp = File(dir, "spam_numbers.tmp")
+            val tmp = File.createTempFile("spam_numbers", ".tmp", dir)
             var total = 0L
-            conn.inputStream.use { input ->
+            try { conn.inputStream.use { input ->
                 tmp.outputStream().use { out ->
                     val buf = ByteArray(64 * 1024)
                     while (true) {
@@ -84,6 +88,16 @@ class SpamListStore(private val dir: File) {
                         out.write(buf, 0, n)
                     }
                 }
+            }
+            } catch (e: Throwable) {
+                tmp.delete()
+                throw e
+            }
+            // a cut-off download would end in half a number, which could match someone else
+            val expected = conn.contentLengthLong
+            if (expected >= 0 && total != expected) {
+                tmp.delete()
+                throw IOException("The spam list download was cut off; keeping the old one.")
             }
             val parsed = tmp.bufferedReader().useLines { SpamList.parse(it) }
             if (parsed.size < MIN_NUMBERS) {

@@ -49,4 +49,31 @@ class CallSessionTest {
         assertEquals(10, both.frames.first().frame.pixels[p.ledCells[0]])
         assertTrue(both.frames.size > CallSession.animation(p, named, CallShow.NAME, glyph, spam).frames.size)
     }
+
+    @Test fun aNewCallClearsAPreviousCallWhoseEndWasMissed() {
+        var t = 1_000_000L
+        val seen = mutableListOf<CallDisplay?>()
+        val session = CallSession({ t }) { seen += it }
+        session.ringing("+44 7700 900123", "Dad")
+        session.notification("Suspected spam", null, dialer = true)
+        assertEquals("Dad", seen.last()?.name?.name)
+        // no ended(): notification access off, so the hang-up was never seen; the next call comes a minute later
+        t += 60_000L
+        session.ringing("+44 7700 900456", null)
+        assertNull(seen[seen.size - 2]) // the old call was closed first
+        val now = seen.last()!!
+        assertEquals("+44 7700 900456", now.name?.name)
+        assertEquals(false, now.spam)
+    }
+
+    @Test fun theDialerNotificationRightAfterScreeningStaysTheSameCall() {
+        var t = 0L
+        val seen = mutableListOf<CallDisplay?>()
+        val session = CallSession({ t }) { seen += it }
+        session.notification("Acme Plumbing", null, dialer = true) // arrives first
+        t += 1_500L
+        session.ringing("+44 7700 900123", null)
+        assertEquals("Acme Plumbing", seen.last()?.name?.name)
+        assertTrue(seen.none { it == null })
+    }
 }

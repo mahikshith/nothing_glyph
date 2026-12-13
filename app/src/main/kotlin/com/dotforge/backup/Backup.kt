@@ -111,7 +111,8 @@ object Backup {
             while (true) {
                 val e = zip.nextEntry ?: break
                 if (e.isDirectory) continue
-                val bytes = zip.readBytes()
+                // capped per entry too: a tiny zip can unpack to gigabytes
+                val bytes = com.dotforge.device.Bounded.bytes(zip, MAX_BYTES - total)
                 total += bytes.size
                 if (total > MAX_BYTES) throw IOException("Backup is too large")
                 when (e.name) {

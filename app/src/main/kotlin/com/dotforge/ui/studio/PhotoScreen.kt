@@ -298,7 +298,11 @@ object PhotoLoader {
                 session(MediaLoader.name(ctx, source.uris[0]), pics, List(n) { PhotoSession.PHOTO_FRAME_MS })
             }
             is MediaSource.GifFile -> {
-                val bytes = ctx.contentResolver.openInputStream(source.uri)?.use { it.readBytes() } ?: throw MediaLoader.CantRead("This GIF can't be read. Try another file.")
+                val bytes = try {
+                    ctx.contentResolver.openInputStream(source.uri)?.use { com.dotforge.device.Bounded.bytes(it, com.dotforge.device.Bounded.PICKED_FILE) }
+                } catch (e: com.dotforge.device.Bounded.TooBig) {
+                    throw MediaLoader.CantRead("This GIF is too big. Try one under 32 MB.")
+                } ?: throw MediaLoader.CantRead("This GIF can't be read. Try another file.")
                 val total = Gif.count(bytes).coerceIn(1, 300)
                 val ctxJob = coroutineContext
                 val frames = try {

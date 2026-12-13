@@ -321,3 +321,17 @@ class TimerReceiver : BroadcastReceiver() {
         const val WATCH_RESET = "com.dotforge.timer.WATCH_RESET"
     }
 }
+
+/**
+ * A reboot wipes the timer's exact alarm, and nothing would start DotForge again until it's opened, so a timer
+ * set to end after a restart would never ring. Starting the app is enough: [GlyphTimers.init] (run by the app at
+ * start) brings back saved timers and their alarm. A clock or time zone change re-checks what has ended.
+ */
+class TimerBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED ->
+                runCatching { GlyphTimers.tick() }
+        }
+    }
+}

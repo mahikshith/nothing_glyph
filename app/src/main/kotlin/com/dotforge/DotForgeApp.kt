@@ -227,7 +227,11 @@ object AppGraph {
         ringtones = RingtoneLibrary(app)
         calls = CallsRepository(File(app.filesDir, "calls.json"))
         spamList = SpamListStore(File(app.filesDir, "spam-list"))
-        automation = AutomationSettings(app.getSharedPreferences("automation", Context.MODE_PRIVATE))
+        automation = AutomationSettings(
+            app.getSharedPreferences("automation", Context.MODE_PRIVATE),
+            // not listed in the backup rules or BackupStore, so the plugin key never leaves the phone
+            secretPrefs = app.getSharedPreferences("automation_secret", Context.MODE_PRIVATE),
+        )
         features = com.dotforge.system.FeatureSettings(app.getSharedPreferences("features", Context.MODE_PRIVATE))
         system = SystemGlyphSettings(app.getSharedPreferences("system_glyphs", Context.MODE_PRIVATE))
         val systemGlyphs = SystemGlyphs(app, system).also { it.start() }
@@ -243,6 +247,8 @@ object AppGraph {
             rules.rules.map { list -> list.any { r -> r.enabled && r.match.allConditions.any { it.field == Field.SPAM_LIST } } }.distinctUntilChanged().collect { on ->
                 SpamListWorker.schedule(app, on)
                 if (on && !File(app.filesDir, "spam-list/spam_numbers.txt").exists()) SpamListWorker.now(app)
+                // read the list now, off the main thread, rather than during a ringing call or a notification
+                if (on) launch(kotlinx.coroutines.Dispatchers.IO) { spamList.list() }
             }
         }
     }

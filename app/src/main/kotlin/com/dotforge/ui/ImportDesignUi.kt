@@ -56,7 +56,7 @@ private fun saveDesign(name: String, a: Animation): Design {
 }
 
 private fun readText(ctx: Context, uri: Uri): String? =
-    runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().takeIf { b -> b.size < 4_000_000 }?.decodeToString() } }.getOrNull()
+    runCatching { ctx.contentResolver.openInputStream(uri)?.use { com.dotforge.device.Bounded.text(it, 4_000_000) } }.getOrNull()
 
 private fun readBitmap(ctx: Context, uri: Uri): Bitmap? = runCatching {
     ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, _, _ ->

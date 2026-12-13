@@ -24,6 +24,10 @@ data class ToyRepo(
     val licence: String,
     /** Marks the right APK when a release has one per phone (e.g. "phone3"). */
     val device: String? = null,
+    /** When set, the downloaded APK must be this app (checked before Android is asked to install it). */
+    @kotlinx.serialization.SerialName("package") val packageName: String? = null,
+    /** When set, the APK must be signed with this certificate (SHA-256, hex; colons and case ignored). */
+    @kotlinx.serialization.SerialName("cert_sha256") val certSha256: String? = null,
 ) {
     val fullName get() = "$owner/$repo"
     val webUrl get() = "https://github.com/$owner/$repo"
@@ -45,6 +49,24 @@ sealed interface ToyReleaseResult {
     data class NotShared(override val toy: ToyRepo, val licence: String) : ToyReleaseResult
     data class RateLimited(override val toy: ToyRepo, val resetAt: Long) : ToyReleaseResult
     data class Failed(override val toy: ToyRepo, val message: String) : ToyReleaseResult
+}
+
+/** What DotForge read from a downloaded APK before installing it. */
+data class ApkFacts(val packageName: String, val certSha256: Set<String>, val glyphToy: Boolean)
+
+/** Checks a downloaded toy before it's offered to Android's installer. Pure; tested. */
+object ToyCheck {
+    private fun norm(hex: String) = hex.replace(":", "").replace(" ", "").lowercase()
+
+    /** Null when [facts] fit [toy]; otherwise the reason, in words for the Toys page. */
+    fun problem(facts: ApkFacts?, toy: ToyRepo?): String? = when {
+        facts == null -> "This download isn't an app Android can read."
+        // a release asset that isn't a Glyph Toy at all (a renamed or swapped file) is never installed
+        !facts.glyphToy -> "This download isn't a Glyph Toy, so it wasn't installed."
+        toy?.packageName != null && toy.packageName != facts.packageName -> "This download isn't the app the toy list names, so it wasn't installed."
+        toy?.certSha256 != null && facts.certSha256.none { norm(it) == norm(toy.certSha256) } -> "This download isn't signed by the toy's maker, so it wasn't installed."
+        else -> null
+    }
 }
 
 /** The curated toy list and the rules for reading GitHub's release answers. Pure; tested. */
@@ -180,7 +202,7 @@ class ToyStoreClient(private val dir: File, private val bundled: () -> String, p
             }
             conn.setRequestProperty("User-Agent", "DotForge-Android")
             val code = conn.responseCode
-            if (code == 200) return conn.inputStream.bufferedReader().use { it.readText() }
+            if (code == 200) return conn.inputStream.use { com.dotforge.device.Bounded.text(it, com.dotforge.device.Bounded.DOWNLOAD_TEXT) }
             if (RingtoneCatalog.isRateLimited(code, conn.getHeaderField("X-RateLimit-Remaining"))) {
                 throw ToyRateLimited(RingtoneCatalog.resetAt(conn.getHeaderField("X-RateLimit-Reset")))
             }

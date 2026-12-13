@@ -75,17 +75,14 @@ class CallsRepository(private val file: File, private val now: () -> Long = Syst
     val glyphs: StateFlow<List<CallerGlyph>> = _glyphs.asStateFlow()
 
     private fun load(): CallsState =
-        runCatching { json.decodeFromString(CallsState.serializer(), file.readText()) }.getOrElse { CallsState() }
+        com.dotforge.device.SafeFile.read(file) { json.decodeFromString(CallsState.serializer(), it) } ?: CallsState()
 
     private fun update(transform: (CallsState) -> CallsState) = synchronized(lock) {
         val next = transform(state)
         state = next
         _settings.value = next.settings
         _glyphs.value = next.glyphs
-        runCatching {
-            file.parentFile?.mkdirs()
-            file.writeText(json.encodeToString(CallsState.serializer(), next))
-        }
+        runCatching { com.dotforge.device.SafeFile.write(file, json.encodeToString(CallsState.serializer(), next)) }
     }
 
     val recent: List<RecentCall> get() = synchronized(lock) { state.recent }

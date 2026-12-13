@@ -104,7 +104,12 @@ fun IntegrationsFeature(nav: Nav, setup: Setup) {
                     "Key", subtitle = (if (copied) "Copied · " else "") + "For Tasker's Send intent: ${maskKey(key)}", enabled = show, subtitleLines = 3,
                     trailing = {
                         if (show) SmallButton("Copy key", "Copy key") {
-                            clipboard.setText(AnnotatedString(key))
+                            // marked sensitive, so Android doesn't show the key in its clipboard preview or keyboards' history
+                            runCatching {
+                                val clip = android.content.ClipData.newPlainText("DotForge key", key)
+                                clip.description.extras = android.os.PersistableBundle().apply { putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true) }
+                                ctx.getSystemService(android.content.ClipboardManager::class.java)!!.setPrimaryClip(clip)
+                            }.onFailure { clipboard.setText(AnnotatedString(key)) }
                             copied = true
                         }
                     },

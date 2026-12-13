@@ -178,7 +178,7 @@ class RingtoneCatalogClient(private val cacheDir: File, private val now: () -> L
             conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
             conn.setRequestProperty("User-Agent", "DotForge-Android")
             val code = conn.responseCode
-            if (code == 200) return conn.inputStream.bufferedReader().use { it.readText() }
+            if (code == 200) return conn.inputStream.use { com.dotforge.device.Bounded.text(it, com.dotforge.device.Bounded.DOWNLOAD_TEXT) }
             if (RingtoneCatalog.isRateLimited(code, conn.getHeaderField("X-RateLimit-Remaining"))) {
                 throw RateLimitedException(RingtoneCatalog.resetAt(conn.getHeaderField("X-RateLimit-Reset")))
             }
