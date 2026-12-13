@@ -285,9 +285,12 @@ abstract class FirstRunScreens : ScreenshotTest() {
         allowAccess(); allowCalls()
         firstRun(resumed = true)
         settle()
-        capture(f, "08b-start-existing-install-keep-running")
-        tap("Not now")
-        capture(f, "08c-existing-install-done-no-pick-apps")
+        capture(f, "08b-start-existing-install")
+        // Keep running is gone, so a resumed install may already be on its last step.
+        if (rule.onAllNodes(androidx.compose.ui.test.hasText("Not now")).fetchSemanticsNodes().isNotEmpty()) {
+            tap("Not now")
+            capture(f, "08c-existing-install-done-no-pick-apps")
+        }
     }
 
     // ---------------------------------------------------------------- Settings > Permissions, Profile, Home
