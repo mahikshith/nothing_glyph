@@ -512,7 +512,7 @@ class HomeUiTest {
             home()
             scrollTo("Presets")
             val orb = AnimationLibrary.item("set-orb")!!
-            rule.onNode(hasScrollAction()).performScrollToNode(hasText(orb.name))
+            rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(orb.name))
             rule.onNodeWithText(orb.name).tap()
             rule.waitForIdle()
             assertEquals(HubFace.GALLERY, AppGraph.toys.hubFace)
@@ -536,7 +536,7 @@ class HomeUiTest {
         home()
         scrollTo("Presets")
         val cube = AnimationLibrary.item("set-cube")!!
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText(cube.name))
+        rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(cube.name))
         rule.onNodeWithText(cube.name).performSemanticsAction(SemanticsActions.OnLongClick)
         rule.waitForIdle()
         rule.onNodeWithText("Edit a copy").assertExists()
@@ -555,7 +555,7 @@ class HomeUiTest {
             rule.onNodeWithText("Tap one", substring = true).assertDoesNotExist()
             val bars = AnimationLibrary.item("set-bars")!!
             rule.onAllNodesWithText(bars.name).assertCountEquals(0)
-            rule.onNode(hasScrollAction()).performScrollToNode(hasText("All ${all.size}"))
+            rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("All ${all.size}"))
             rule.onNodeWithText("All ${all.size}").tap()
             rule.waitForIdle()
             rule.onNodeWithText(bars.name).tap()

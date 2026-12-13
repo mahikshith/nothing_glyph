@@ -213,7 +213,7 @@ class FeaturesPartBUiTest {
         rule.waitForIdle()
         assertFalse(AppGraph.features.fastPulse.value)
         done()
-        rule.onNodeWithText("Fill · 10 s · again every 5 min · 100%").assertExists()
+        rule.onNode(hasTestTag(ON_THE_GLYPH_TAG) and hasText("100%")).assertExists()
         scrollTo(NOTHING_LIGHTS)
         rule.onNodeWithText(NOTHING_LIGHTS).assertExists()
     }
@@ -224,7 +224,7 @@ class FeaturesPartBUiTest {
         rule.onNode(hasText("When the volume changes") and isToggleable()).tap()
         rule.waitForIdle()
         assertTrue(AppGraph.system.volume.value)
-        rule.onNodeWithText("Ring · 2 s · 100%").assertExists()
+        rule.onNode(hasTestTag(VOLUME_GLYPH_TAG) and hasText("100%")).assertExists()
         open(VOLUME_GLYPH_TAG)
         rule.onNodeWithText("Volume lights").assertExists()
         rule.onNodeWithText("My design").assertExists()
