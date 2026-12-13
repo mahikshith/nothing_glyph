@@ -179,7 +179,7 @@ fun GlyphScreen(nav: Nav, setup: Setup, scroll: ScrollState) {
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             onClick = { nav.push(Page.Toys) },
         )
-        Toy.entries.chunked(2).forEach { pair ->
+        Toy.shown.chunked(2).forEach { pair ->
             TileRow {
                 pair.forEach { toy ->
                     val preview = remember(toy) { toy.preview(profile) }

@@ -83,6 +83,15 @@ class ToyManifestTest {
         assertTrue(ToyComponents.availableOn(pro, "TimerToy"))
     }
 
+    @Test fun theToysPagesHideButtonGamesOnThe4aPro() {
+        val pro = com.dotforge.ui.Toy.shownOn(com.dotforge.device.DeviceProfile.Phone4aPro)
+        assertEquals(com.dotforge.ui.Toy.entries.toList(), com.dotforge.ui.Toy.shownOn(com.dotforge.device.DeviceProfile.Phone3))
+        assertTrue(pro.all { it.cls in ToyComponents.AOD })
+        assertFalse(com.dotforge.ui.Toy.SNAKE in pro)
+        assertFalse(com.dotforge.ui.Toy.MAZE in pro)
+        assertTrue(pro.isNotEmpty())
+    }
+
     @Test fun hubFacesCycle() {
         assertEquals(HubFace.GALLERY, HubFace.CLOCK.next())
         assertEquals(HubFace.CLOCK, HubFace.entries.last().next())

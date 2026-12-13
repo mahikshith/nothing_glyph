@@ -138,8 +138,16 @@ enum class Toy(val nameRes: Int, val summaryRes: Int, val short: String, val cls
     )
 
     companion object {
-        /** New toys first (as declared), then the rest. */
-        val listed: List<Toy> get() = entries.filter { it.isNew } + entries.filterNot { it.isNew }
+        /**
+         * The toys this phone can run, in declared order: all on a Phone (3); on a phone without the Glyph Button (the
+         * (4a) Pro) only the always-on ones, so button games like Snake stay hidden there.
+         */
+        val shown: List<Toy> get() = shownOn(AppGraph.profile)
+
+        fun shownOn(p: com.dotforge.device.DeviceProfile): List<Toy> = entries.filter { com.dotforge.toys.ToyComponents.availableOn(p, it.cls) }
+
+        /** [shown], new toys first (as declared), then the rest. */
+        val listed: List<Toy> get() = shown.filter { it.isNew } + shown.filterNot { it.isNew }
 
         /** The dimmest a lit dot is drawn in a toy's list icon. */
         const val ICON_FLOOR = 150
