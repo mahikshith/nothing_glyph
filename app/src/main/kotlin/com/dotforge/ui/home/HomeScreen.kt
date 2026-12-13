@@ -233,7 +233,7 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
                 if (chooser != null) runCatching { ctx.startActivity(chooser) } else alwaysOnSheet = true
             })
         }
-        item(key = "presets") { PresetsSection(s.alwaysOn, onChanged = { presetsChanged++ }) { open = it } }
+        item(key = "presets") { PresetsSection(s.alwaysOn, refreshKey = alwaysOnSheet, onChanged = { presetsChanged++ }) { open = it } }
         // one compact row, with a 12 sp label (the spec's label size), not a section of its own
         item(key = "recent-label") {
             Text(
@@ -290,7 +290,7 @@ private fun Shortcuts(nav: Nav) {
         CarouselItem("timer", "Timer", "Count down", onOpen = { nav.popTo(Tab.FEATURES); nav.push(Page.Feature("timer")) }) {
             LibraryGlyph("alarm", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
-        CarouselItem("toys", "Glyph toys", "Clock, games and more", onOpen = { nav.popTo(Tab.FEATURES) }) {
+        CarouselItem("toys", "Glyph toys", "Clock, games and more", onOpen = { nav.popTo(Tab.FEATURES); nav.push(Page.Feature("toys")) }) {
             LibraryGlyph("game", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
     )

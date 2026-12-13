@@ -149,7 +149,8 @@ fun RuleSheet(
 
         // what stops it showing as it should
         when {
-            banners.device != DeviceState.PHONE3 ->
+            // only a phone without a matrix: Glyph off or Nothing OS too old have their own banners on Alerts
+            banners.device == DeviceState.OTHER ->
                 StatusBanner("No Glyph Matrix here. Try it plays on screen.", Modifier.padding(top = Tokens.Gap))
             isApp && banners.doubleLights -> StatusBanner("Nothing's own light shows too", Modifier.padding(top = Tokens.Gap), button = "Fix", onClick = onDoubleLights)
         }
@@ -382,7 +383,7 @@ private fun GlyphQuickPicks(r: Rule, title: String, isApp: Boolean, designName: 
         if (current != null) add(current)
         own.forEach { (style, name) ->
             add(com.dotforge.ui.design.CarouselItem("own-$style", name, onOpen = { onPick(GlyphChoice(style)) }) {
-                GlyphPreview(remember(style) { posterOf(r.copy(glyph = style), title) }, name, Modifier.size(QUICK_SIZE))
+                GlyphPreview(remember(style, r) { posterOf(r.copy(glyph = style), title) }, name, Modifier.size(QUICK_SIZE))
             })
         }
         // a favourite that shares the current card's name would show the same glyph twice

@@ -277,7 +277,7 @@ private fun ColumnScope.Welcome(device: DeviceState, backupFound: String?, onRes
                 style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center,
             )
             Body("Light the Glyph for what matters. Keep spam out.")
-            if (device != DeviceState.PHONE3) StatusBanner(NOT_PHONE3, Modifier.padding(top = Tokens.Section), info = true)
+            if (device == DeviceState.OTHER) StatusBanner(NOT_PHONE3, Modifier.padding(top = Tokens.Section), info = true)
         },
         buttons = {
             PrimaryButton("Get started", Modifier.fillMaxWidth(), onClick = onStart)

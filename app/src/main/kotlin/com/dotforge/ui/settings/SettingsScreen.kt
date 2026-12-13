@@ -330,5 +330,5 @@ val HELP = listOf(
     "Alerts" to "Your picks light the Glyph until you check, for up to 4 hours.",
     "When they show" to "Face up only, and after Nothing's own lights.",
     "Spam" to "Calls stay in your call log. Messages stay in their app.",
-    "Your data" to "Everything stays on this phone. Back up from Profile.",
+    "Your data" to "DotForge has no account and no server. Android's own backup and your exports can include it. Back up from Profile.",
 )

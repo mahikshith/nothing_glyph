@@ -103,12 +103,13 @@ private const val PRESS_MS = 160
 private const val SELECT_MS = 180
 
 @Composable
-internal fun PresetsSection(alwaysOnOurs: Boolean?, onChanged: () -> Unit, onOpen: (String) -> Unit) {
+internal fun PresetsSection(alwaysOnOurs: Boolean?, refreshKey: Any? = null, onChanged: () -> Unit, onOpen: (String) -> Unit) {
     val presets = remember { Presets.items }
     if (presets.isEmpty()) return
     val ctx = LocalContext.current
     val snacks = rememberSnacks()
-    var current by remember { mutableStateOf(Presets.current()) }
+    // read again when the Always-on sheet opens or closes, so a face picked there moves the ring
+    var current by remember(refreshKey) { mutableStateOf(Presets.current()) }
     var all by remember { mutableStateOf(false) }
     // Home keeps two calm rows of picks; the one that is on always shows, so its ring is never hidden in the sheet
     val picks = remember(current) {
