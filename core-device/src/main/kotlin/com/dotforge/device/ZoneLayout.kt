@@ -96,24 +96,35 @@ class ZoneLayout(
         return out
     }
 
-    /** One brightness (0-255) per channel for a [canvas] frame. */
+    /**
+     * One brightness (0-255) per channel for a [canvas] frame: each light shows its brightest cell. Lit cells no light
+     * owns (a picture in the middle) light every light: at their mean brightness when nothing else is lit, else at
+     * [SHARE] of it under the lights' own values when they outnumber the owned lit cells, so a picture reads as the
+     * whole Glyph pulsing with its own parts brighter.
+     */
     fun project(frame: IntArray, canvas: DeviceProfile): IntArray {
         val regions = regions(canvas)
+        val owners = ownerCache(canvas)
         val out = IntArray(channelCount)
-        var any = false
+        var ownedLit = 0
         for (ch in regions.indices) {
             var m = 0
-            for (c in regions[ch]) { val v = frame.getOrElse(c) { 0 }; if (v > m) m = v }
+            for (c in regions[ch]) { val v = frame.getOrElse(c) { 0 }; if (v > 0) ownedLit++; if (v > m) m = v }
             out[ch] = m.coerceIn(0, 255)
-            if (m > 0) any = true
         }
-        if (!any) {
-            var sum = 0L
-            var n = 0
-            for (v in frame) if (v > 0) { sum += v.coerceAtMost(255); n++ }
-            if (n > 0) out.fill((sum / n).toInt())
-        }
+        var sum = 0L
+        var n = 0
+        for (c in frame.indices) { val v = frame[c]; if (v > 0 && owners.getOrElse(c) { -1 } < 0) { sum += v.coerceAtMost(255); n++ } }
+        if (n == 0) return out
+        val mean = (sum / n).toInt()
+        if (ownedLit == 0) out.fill(mean)
+        else if (n > ownedLit) { val floor = (mean * SHARE).toInt(); for (ch in out.indices) if (out[ch] < floor) out[ch] = floor }
         return out
+    }
+
+    private val ownerMaps = HashMap<String, IntArray>()
+    private fun ownerCache(canvas: DeviceProfile): IntArray = synchronized(ownerMaps) {
+        ownerMaps.getOrPut("${canvas.size}:${canvas.radiusSquared}") { owners(canvas) }
     }
 
     /** [frame] with every cell of [channel] set to [value] (the zone editor, zone presets, glyph ringtones). */
@@ -183,6 +194,9 @@ class ZoneLayout(
     }
 
     companion object {
+        /** How bright every light goes, as a share of their mean, under a picture drawn where no light sits. */
+        const val SHARE = 0.6f
+
         private fun line(x1: Number, y1: Number, x2: Number, y2: Number) = GlyphStroke.Line(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat())
         private fun arc(cx: Number, cy: Number, r: Number, from: Number, to: Number) =
             GlyphStroke.Arc(cx.toFloat(), cy.toFloat(), r.toFloat(), from.toFloat(), to.toFloat())
