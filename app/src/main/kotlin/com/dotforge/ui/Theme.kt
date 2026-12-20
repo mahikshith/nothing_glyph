@@ -30,6 +30,7 @@ import com.dotforge.device.DeviceProfile
 import com.dotforge.device.Frame
 import com.dotforge.ui.design.PhoneGrid
 import com.dotforge.ui.design.Tokens
+import com.dotforge.ui.design.drawZones
 import com.dotforge.ui.design.rememberPreviewProfile
 import kotlinx.coroutines.delay
 
@@ -74,6 +75,8 @@ fun MatrixView(
 ) {
     val cb by rememberUpdatedState(onCell)
     val end by rememberUpdatedState(onRelease)
+    val target0 = if (onCell != null || !followPreview) profile else com.dotforge.ui.design.rememberPreviewProfile()
+    target0.zones?.let { zones -> return ZoneView(pixels, profile, target0, zones, modifier, version, onCell?.let { { x: Int, y: Int -> cb?.invoke(x, y) } }, onRelease?.let { { end?.invoke() } }) }
     var input = Modifier.aspectRatio(1f)
     if (onCell != null) {
         input = input
@@ -106,6 +109,56 @@ fun MatrixView(
                 center = Offset((i % target.size + 0.5f) * cell, (i / target.size + 0.5f) * cell),
             )
         }
+    }
+}
+
+/**
+ * [MatrixView] on a phone with Glyph lights: the lights where they sit on the back. With [onCell], a tap or drag over a
+ * light reports every cell that light shows, once per light per gesture, so the pen lights the whole light.
+ */
+@Composable
+private fun ZoneView(
+    pixels: IntArray?,
+    profile: DeviceProfile,
+    target: DeviceProfile,
+    zones: com.dotforge.device.ZoneLayout,
+    modifier: Modifier,
+    version: Int,
+    onCell: ((Int, Int) -> Unit)?,
+    onRelease: (() -> Unit)?,
+) {
+    val shown = remember(pixels, profile, target, version) { com.dotforge.ui.design.PhoneGrid.fit(pixels, profile, target) }
+    val lights = remember(shown, target, version) { shown?.let { zones.project(it, target) } }
+    var input: Modifier = Modifier.aspectRatio(1f)
+    if (onCell != null) {
+        val report: (Int, Int) -> Unit = onCell
+        val released: () -> Unit = onRelease ?: {}
+        val regions = remember(target) { zones.regions(target) }
+        fun light(at: Offset, w: Float, h: Float): Int {
+            val fit = com.dotforge.ui.design.ZoneGlyph.fit(zones, w, h)
+            val p = fit.toLayout(at)
+            return zones.hit(p.x, p.y, zones.strokeWidth + 12f / fit.scale)
+        }
+        fun paint(ch: Int) { if (ch >= 0) for (c in regions[ch]) report(c % target.size, c / target.size) }
+        input = input
+            .pointerInput(target) {
+                detectTapGestures { o -> paint(light(o, size.width.toFloat(), size.height.toFloat())); released() }
+            }
+            .pointerInput(target) {
+                var last = -1
+                detectDragGestures(
+                    onDragStart = { o -> last = light(o, size.width.toFloat(), size.height.toFloat()); paint(last) },
+                    onDragEnd = { last = -1; released() },
+                    onDragCancel = { last = -1; released() },
+                ) { change, _ ->
+                    val ch = light(change.position, size.width.toFloat(), size.height.toFloat())
+                    if (ch != last) { last = ch; paint(ch) }
+                }
+            }
+    }
+    Canvas(modifier.then(input)) {
+        if (version < 0) return@Canvas
+        drawZones(zones, lights, DotOff, minStroke = 2.dp.toPx())
     }
 }
 

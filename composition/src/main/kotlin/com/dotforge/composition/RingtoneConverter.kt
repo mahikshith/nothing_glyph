@@ -30,6 +30,8 @@ object RingtoneConverter {
         intensity: Float = 1f,
     ): List<IntArray> {
         val cols = rows.firstOrNull()?.size ?: return emptyList()
+        // a ringtone made for this very phone's lights: each light's track drives that light, whatever the layout
+        native(rows, profile, intensity)?.let { return it }
         if (layout == ConvertLayout.BURST) return rows.map { burst(it, profile, intensity) }
         val zones = zoneMap(cols, layout, profile)
         return rows.map { r ->
@@ -38,6 +40,25 @@ object RingtoneConverter {
                 var v = 0
                 for (z in zones[cell]) v = maxOf(v, r.getOrElse(z) { 0 })
                 out[cell] = scale(v, intensity)
+            }
+            out
+        }
+    }
+
+    /**
+     * On a phone with Glyph lights ([DeviceProfile.zones]) whose light count is [rows]' column count: each column
+     * painted onto that light's cells, so the phone shows the ringtone exactly as made. Null otherwise.
+     */
+    fun native(rows: List<IntArray>, profile: DeviceProfile, intensity: Float = 1f): List<IntArray>? {
+        val zones = profile.zones ?: return null
+        val cols = rows.firstOrNull()?.size ?: return null
+        if (cols != zones.channelCount) return null
+        val regions = zones.regions(profile)
+        return rows.map { r ->
+            val out = IntArray(profile.cellCount)
+            for (ch in 0 until cols) {
+                val v = scale(r.getOrElse(ch) { 0 }, intensity)
+                for (cell in regions[ch]) out[cell] = v
             }
             out
         }

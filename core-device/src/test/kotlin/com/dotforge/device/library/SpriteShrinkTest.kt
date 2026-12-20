@@ -121,9 +121,9 @@ class SpriteShrinkTest {
         assertTrue(AnimationLibrary.searchOn("mona lisa", big).contains(item))
         assertFalse(AnimationLibrary.searchOn("mona lisa", small).contains(item))
         assertTrue(item.load(small).frames.isNotEmpty())
-        for (c in AnimationLibrary.categories) assertTrue(c.title, AnimationLibrary.itemsOn(c, small).isNotEmpty())
-        // only sprites are ever left out
-        assertTrue(AnimationLibrary.all.filter { !it.availableOn(small) }.all { it.kind == ItemKind.SPRITE })
+        for (c in AnimationLibrary.categories - Categories.Lights) assertTrue(c.title, AnimationLibrary.itemsOn(c, small).isNotEmpty())
+        // only sprites are ever left out (and the light patterns, which are for phones with Glyph lights)
+        assertTrue(AnimationLibrary.all.filter { !it.availableOn(small) && it.category != Categories.Lights }.all { it.kind == ItemKind.SPRITE })
     }
 
     /** Scores and 13x13 pictures of every sprite, written only with -Pscreens=<folder>. */

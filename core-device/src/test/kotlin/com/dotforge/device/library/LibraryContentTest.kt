@@ -33,7 +33,8 @@ class LibraryContentTest {
     @Test fun noTwoPostersInACategoryAreTheSame() {
         val p = com.dotforge.device.DeviceProfile.Phone3
         for (c in Categories.all.filter { it != Categories.Featured }) {
-            val same = AnimationLibrary.items(c).groupBy { AnimationLibrary.thumbnail(it, p).pixels.toList() }.values.filter { it.size > 1 }
+            // the tiles listed on this phone (light patterns are listed only on phones with Glyph lights)
+            val same = AnimationLibrary.itemsOn(c, p).groupBy { AnimationLibrary.thumbnail(it, p).pixels.toList() }.values.filter { it.size > 1 }
             org.junit.Assert.assertTrue("${c.title}: ${same.map { g -> g.map { it.id } }}", same.isEmpty())
         }
         System.getProperty("screens.out")?.let { dir ->

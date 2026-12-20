@@ -275,7 +275,9 @@ fun EditorScreen(designId: String?, animated: Boolean, draft: String?, nav: Nav,
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val side = minOf(maxWidth - Tokens.Gutter * 2, maxHeight - STATUS_LINE)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    EditorCanvas(s, side, onPicked = { v -> s.brush = s.brush.copy(value = v, mode = BrushMode.PAINT); s.picking = false; s.edit { } })
+                    val zones = s.doc.profile.zones
+                    if (zones != null) ZoneEditorCanvas(s, zones, side)
+                    else EditorCanvas(s, side, onPicked = { v -> s.brush = s.brush.copy(value = v, mode = BrushMode.PAINT); s.picking = false; s.edit { } })
                     StatusLine(announce.ifEmpty { statusLine(s) }, zoom = s.zoom, onFit = { s.zoom = 1f; s.pan = androidx.compose.ui.geometry.Offset.Zero }, onTiming = { panel = EditorPanel.TIMING })
                 }
             }
@@ -743,7 +745,8 @@ fun OptionChip(text: String?, label: String, icon: ImageVector? = null, selected
 @Composable
 private fun ToolsRow(s: EditorSession, brushPanel: Boolean, onBrush: () -> Unit, onBrushChoice: (BrushMode) -> Unit, onDismiss: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).height(IntrinsicSize.Min).padding(horizontal = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
-        for (t in Tool.entries) {
+        // on a phone with Glyph lights a touch sets a whole light: Fill, Shapes and Select have nothing to work on
+        for (t in if (s.doc.profile.isZone) listOf(Tool.DRAW, Tool.ERASE) else Tool.entries) {
             val icon = when (t) { Tool.DRAW -> DfIcons.Brush; Tool.ERASE -> DfIcons.Eraser; Tool.FILL -> DfIcons.Fill; Tool.SHAPES -> DfIcons.Shapes; Tool.SELECT -> DfIcons.Select }
             val mode = s.brush.mode
             val label = if (t == Tool.DRAW && mode != BrushMode.PAINT) "${t.label} · ${mode.label}" else t.label

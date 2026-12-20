@@ -22,8 +22,12 @@ object ToyComponents {
         "WeatherToy", "DayDotsToy", "MoonToy",
     )
 
-    /** Whether [simpleName] can show on [profile]: every toy on a Phone (3), only always-on ones on a (4a) Pro. */
-    fun availableOn(profile: DeviceProfile, simpleName: String): Boolean = !profile.aodToysOnly || simpleName in AOD
+    /**
+     * Whether [simpleName] can show on [profile]: every toy on a Phone (3), only always-on ones on a (4a) Pro, none on a
+     * phone with Glyph lights instead of a matrix (the SDK has no Glyph Toys there).
+     */
+    fun availableOn(profile: DeviceProfile, simpleName: String): Boolean =
+        profile.hasToys && (!profile.aodToysOnly || simpleName in AOD)
 
     fun component(ctx: Context, simpleName: String) = ComponentName(ctx.packageName, "com.dotforge.toys.$simpleName")
 

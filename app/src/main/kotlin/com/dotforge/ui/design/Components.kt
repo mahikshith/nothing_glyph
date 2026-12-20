@@ -544,7 +544,8 @@ private val SMALL_DOT_OFF = Color(0xFF262626)
 
 /**
  * The round Glyph, drawn only (no input): the real LEDs as circles (489 on Phone (3), 137 on Phone (4a) Pro), off
- * ones in 20% grey; corners never drawn. [pixels] is a [profile] frame; it is drawn on the preview phone
+ * ones in 20% grey; corners never drawn. On a phone with Glyph lights instead ([DeviceProfile.zones]) its lights are
+ * drawn where they sit on the back, each showing its part of the frame. [pixels] is a [profile] frame; it is drawn on the preview phone
  * ([AppGraph.previewProfile]) unless [followPreview] is false, and resampled when the sizes differ. The disc keeps
  * its size, so a 13x13 matrix has bigger dots.
  */
@@ -552,6 +553,16 @@ private val SMALL_DOT_OFF = Color(0xFF262626)
 fun DotMatrix(pixels: IntArray?, profile: DeviceProfile, modifier: Modifier = Modifier, followPreview: Boolean = true) {
     val target = if (followPreview) rememberPreviewProfile() else profile
     val shown = remember(pixels, profile, target) { PhoneGrid.fit(pixels, profile, target) }
+    val zones = target.zones
+    if (zones != null) {
+        // a phone with Glyph lights: its lights, each as bright as the cells it shows
+        val lights = remember(shown, target) { shown?.let { zones.project(it, target) } }
+        Canvas(modifier) {
+            val small = size.minDimension < 64.dp.toPx()
+            drawZones(zones, lights, if (small) SMALL_DOT_OFF else Tokens.DotOff, minStroke = if (small) 1.5.dp.toPx() else 2.dp.toPx())
+        }
+        return
+    }
     Canvas(modifier) {
         val cell = size.minDimension / target.size
         // at 40 dp a dot is under 2 dp: lit dots fill their cell and off ones go darker, so small previews stay

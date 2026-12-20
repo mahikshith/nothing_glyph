@@ -9,6 +9,8 @@ object Categories {
     val Featured = Category("featured", "Featured")
     /** Finished designs to use in one tap ([PresetGallery]), each drawn for its own grid. */
     val Presets = Category("presets", "Presets")
+    /** Light patterns ([LightPresets]): the presets of a phone with Glyph lights, listed only there. */
+    val Lights = Category("lights", "Light patterns")
     val Alerts = Category("alerts", "Alerts")
     val Love = Category("love", "Love")
     val Heartbreak = Category("heartbreak", "Heartbreak")
@@ -33,7 +35,7 @@ object Categories {
     val StoriesArt = Category("stories_art", "Stories & art")
 
     val all = listOf(
-        Featured, Presets, Alerts, Love, Heartbreak, Moods, Anime, Seasonal, NatureWeather, Time, Utility, Food, Travel, Work, Sports,
+        Featured, Presets, Lights, Alerts, Love, Heartbreak, Moods, Anime, Seasonal, NatureWeather, Time, Utility, Food, Travel, Work, Sports,
         Text, GlyphText, Loaders, Music, Games, Abstract, AnimalsFood, Symbols, StoriesArt,
     )
 
@@ -79,7 +81,7 @@ object AnimationLibrary {
             LibraryItem(g.id, g.name, if (g.id in ALERT_ICONS) Categories.Alerts else Categories.Symbols, listOf("icon", "alert", g.name.lowercase()),
                 null, ItemKind.ORIGINAL, if (g.animated) ItemForm.ANIMATION else ItemForm.STILL, native = true) { p -> g.animation(p) }
         }
-        dedupe(art + TextItems.texts + TextItems.layered + sprites + Generators.items + Originals.items + icons + PresetGallery.items)
+        dedupe(art + TextItems.texts + TextItems.layered + sprites + Generators.items + Originals.items + icons + PresetGallery.items + LightPresets.items)
     }
 
     /**
@@ -139,6 +141,8 @@ object AnimationLibrary {
         return items.filter { item ->
             HIDDEN[item.id]?.let { aliases[item.id] = it; return@filter false }
             if (item.form == ItemForm.TEXT || item.form == ItemForm.LAYERED) return@filter true
+            // light patterns are only listed on phones with Glyph lights, where no picture of the same name shows
+            if (item.id.startsWith("light-")) return@filter true
             val key = item.name.lowercase()
             val first = kept[key]
             if (first == null) { kept[key] = item; true } else { aliases[item.id] = first.id; false }
@@ -202,6 +206,12 @@ object AnimationLibrary {
 
     /** The ids of the presets Home shows first; the whole set is [items] of [Categories.Presets]. */
     val presetHomePicks: List<String> get() = PresetGallery.homePicks
+
+    /** The category Home's presets come from on [p]: light patterns on a phone with Glyph lights, pictures on a matrix. */
+    fun presetCategory(p: DeviceProfile): Category = if (p.isZone) Categories.Lights else Categories.Presets
+
+    /** The presets Home shows first on [p]: light patterns on a phone with Glyph lights, pictures on a matrix. */
+    fun presetHomePicks(p: DeviceProfile): List<String> = if (p.isZone) LightPresets.homePicks else PresetGallery.homePicks
 
     /** Items of [category]; [Categories.Featured] lists the curated picks, which keep their own real category too. */
     fun items(category: Category): List<LibraryItem> = if (category == Categories.Featured) featured else byCategory[category].orEmpty()

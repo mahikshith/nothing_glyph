@@ -34,7 +34,7 @@ object PhoneGrid {
      */
     fun museum(json: String, to: DeviceProfile = AppGraph.profile): Animation? {
         runCatching { Animation.fromMuseumJson(to, json) }.getOrNull()?.let { return it }
-        for (p in DeviceProfiles.all) {
+        for (p in DeviceProfiles.matrices) {
             if (p === to) continue
             val a = runCatching { Animation.fromMuseumJson(p, json) }.getOrNull() ?: continue
             return Resample.adapt(a, to)
@@ -42,14 +42,14 @@ object PhoneGrid {
         return null
     }
 
-    /** "25×25" / "13×13". */
-    fun grid(p: DeviceProfile = AppGraph.profile): String = "${p.size}×${p.size}"
+    /** "25×25" / "13×13", or "this phone's 26 lights" on a phone with Glyph lights. */
+    fun grid(p: DeviceProfile = AppGraph.profile): String = p.zones?.let { "this phone's ${it.channelCount} lights" } ?: "${p.size}×${p.size}"
 
     /** "Phone (3)" / "Phone (4a) Pro": the profile's name without "Nothing". */
     fun phone(p: DeviceProfile = AppGraph.profile): String = p.name.removePrefix("Nothing ").trim()
 
-    /** The phones whose Glyph Matrix DotForge lights, for "needs a … " lines. */
-    const val PHONES = "Phone (3) or Phone (4a) Pro"
+    /** The phones whose Glyph DotForge lights, for "needs a … " lines. */
+    const val PHONES = "Nothing phone with Glyph lights"
 
     /** This phone has the Glyph Button (Phone (3)). Phone (4a) Pro has none: its toys are always-on only. */
     val hasGlyphButton: Boolean get() = AppGraph.profile.hasGlyphTouch

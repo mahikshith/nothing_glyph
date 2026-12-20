@@ -153,7 +153,8 @@ enum class Feature(val key: String, val title: String, val what: String, val opt
 fun FeaturesScreen(nav: Nav, setup: Setup, state: LazyListState) {
     val status = featureStatus(setup)
     val open = { f: Feature -> nav.push(com.dotforge.ui.Page.Feature(f.key)) }
-    val cards = Feature.entries.filter { it != Feature.INTEGRATIONS }
+    // Glyph Toys are a Glyph Matrix feature: phones with Glyph lights have none
+    val cards = Feature.entries.filter { it != Feature.INTEGRATIONS && (it != Feature.TOYS || com.dotforge.AppGraph.profile.hasToys) }
     Screen("Features", state = state) {
         cards.chunked(2).forEachIndexed { i, pair ->
             item(key = "cards$i") {

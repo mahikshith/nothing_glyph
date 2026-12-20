@@ -70,20 +70,29 @@ import kotlinx.coroutines.delay
  * explaining text; "All" opens every preset in a sheet that works the same way.
  */
 object Presets {
-    val items: List<LibraryItem> get() = AnimationLibrary.items(Categories.Presets)
+    /** This phone's presets: pictures on a matrix, light patterns on a phone with Glyph lights. */
+    val items: List<LibraryItem> get() = AnimationLibrary.itemsOn(AnimationLibrary.presetCategory(AppGraph.profile), AppGraph.profile)
 
     /** The eight Home shows; the rest are one tap away under All. */
-    val homePicks: List<String> get() = AnimationLibrary.presetHomePicks
+    val homePicks: List<String> get() = AnimationLibrary.presetHomePicks(AppGraph.profile)
 
-    /** The preset Always-on shows now, if it shows one alone. */
+    /** The preset Always-on shows now, if it shows one alone (never on a phone without Glyph Toys). */
     fun current(): String? {
+        if (!AppGraph.profile.hasToys) return null
         val ids = AppGraph.toys.galleryIds
         if (AppGraph.toys.hubFace != HubFace.GALLERY || ids.size != 1) return null
         return ids.first().takeIf { it.startsWith(LIBRARY_PREFIX + "set-") }?.removePrefix(LIBRARY_PREFIX)
     }
 
-    /** Puts [item] on the Glyph now and on Always-on; returns how to put back what was there. */
+    /**
+     * Puts [item] on the Glyph now and on Always-on; returns how to put back what was there. A phone with Glyph lights
+     * has no Always-on toy, so there it only shows on the Glyph.
+     */
     fun apply(item: LibraryItem): () -> Unit {
+        if (!AppGraph.profile.hasToys) {
+            LibraryActions.tryOn(item)
+            return { AppGraph.arbiter.remove(LibraryActions.TRY_ID) }
+        }
         val face = AppGraph.toys.hubFace
         val gallery = AppGraph.toys.galleryIds
         AppGraph.toys.galleryIds = setOf(LIBRARY_PREFIX + item.id)
@@ -122,7 +131,7 @@ internal fun PresetsSection(alwaysOnOurs: Boolean?, refreshKey: Any? = null, onC
         val undo = Presets.apply(item)
         current = item.id
         onChanged()
-        val setUp = if (alwaysOnOurs == false) AlwaysOn.setUpIntent(ctx) else null
+        val setUp = if (alwaysOnOurs == false && AppGraph.profile.hasToys) AlwaysOn.setUpIntent(ctx) else null
         if (setUp != null) snacks?.show("${item.name} on. Keep it with Always-on.", "Set up") { open(ctx, setUp) }
         else snacks?.show("${item.name} on") { undo(); current = before; onChanged() }
     }

@@ -66,7 +66,7 @@ object Compositor {
     fun background(p: DeviceProfile, bg: BackgroundLayer): Animation {
         val src = runCatching { Animation.fromMuseumJson(p, bg.frames) }
             // a background saved on another matrix (a Phone (3) design opened on the 4a Pro) is redrawn at this size
-            .recoverCatching { e -> DeviceProfiles.all.filter { it !== p }.firstNotNullOfOrNull { o -> runCatching { Resample.adapt(Animation.fromMuseumJson(o, bg.frames), p) }.getOrNull() } ?: throw e }
+            .recoverCatching { e -> DeviceProfiles.matrices.filter { it !== p }.firstNotNullOfOrNull { o -> runCatching { Resample.adapt(Animation.fromMuseumJson(o, bg.frames), p) }.getOrNull() } ?: throw e }
             .getOrElse { Animation.single(Frame.blank(p)) }
         // a one-frame picture stays exactly where it was placed (a glyph + text design's glyph sits above its
         // words); only a moving source is reduced to its poster, which centres it

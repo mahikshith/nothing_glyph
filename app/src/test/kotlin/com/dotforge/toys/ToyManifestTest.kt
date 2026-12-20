@@ -92,6 +92,13 @@ class ToyManifestTest {
         assertTrue(pro.isNotEmpty())
     }
 
+    @Test fun phonesWithGlyphLightsHaveNoToys() {
+        for (p in com.dotforge.device.DeviceProfiles.zonePhones) {
+            assertFalse(p.id, ToyComponents.availableOn(p, "ClockToy"))
+            assertTrue(p.id, com.dotforge.ui.Toy.shownOn(p).isEmpty())
+        }
+    }
+
     @Test fun hubFacesCycle() {
         assertEquals(HubFace.GALLERY, HubFace.CLOCK.next())
         assertEquals(HubFace.CLOCK, HubFace.entries.last().next())

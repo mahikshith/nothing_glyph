@@ -295,13 +295,14 @@ internal fun matrixRingtoneText(k: ImportKind.Phone3): String {
         ?: com.dotforge.device.DeviceProfile.Phone3
     val name = made.name.removePrefix("Nothing ")
     return if (com.dotforge.AppGraph.profile.size == made.size) "Glyph ringtone for $name. Its lights are kept."
-        else "Glyph ringtone for $name. Its lights are fitted to the ${com.dotforge.ui.design.PhoneGrid.grid()} Glyph."
+        else "Glyph ringtone for $name. Its lights are fitted to ${com.dotforge.ui.design.PhoneGrid.grid()}."
 }
 
 private fun describe(src: RingtoneSource): String = when (val k = src.kind) {
     is ImportKind.Phone3 -> matrixRingtoneText(k)
     is ImportKind.OtherPhone ->
-        "Glyph ringtone for ${GlyphRingtone.phoneFor(k.columns) ?: "another phone"} (${k.columns} zones). Pick how the zones sit on the matrix."
+        if (k.columns == com.dotforge.AppGraph.profile.zones?.channelCount) "Glyph ringtone for this phone. Its lights play as made."
+        else "Glyph ringtone for ${GlyphRingtone.phoneFor(k.columns) ?: "another phone"} (${k.columns} zones). Pick how the zones sit on the matrix."
     ImportKind.AudioOnly -> "Lights made from the music, from the part you pick (up to ${RingtoneImporter.MAX_SONG_MS / 1000} s)."
 }
 

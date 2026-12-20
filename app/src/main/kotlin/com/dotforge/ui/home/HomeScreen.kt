@@ -293,7 +293,7 @@ private fun Shortcuts(nav: Nav) {
         CarouselItem("toys", "Glyph toys", "Clock, games and more", onOpen = { nav.popTo(Tab.FEATURES); nav.push(Page.Feature("toys")) }) {
             LibraryGlyph("game", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
-    )
+    ).filter { it.key != "toys" || p.hasToys }
     CenterCarousel(items, Modifier.padding(bottom = Tokens.Tiny), label = "Shortcuts")
 }
 
@@ -766,6 +766,8 @@ private fun Lines(s: HomeStatus, setup: Setup, nav: Nav, alwaysOn: Pair<String, 
         if (!s.screening && calls + messages == 0) {
             ListRow(line, titleLines = 3, trailing = { ActionText("Allow") }) { setup.needCallScreening() }
         } else ListRow(line, titleLines = 3, trailing = { Chevron() }) { nav.showHistory("blocked") }
+        // Always-on is a Glyph Toy: phones with Glyph lights have none
+        if (!AppGraph.profile.hasToys) return@RowGroup
         RowDivider()
         val other = s.alwaysOn == false
         ListRow(

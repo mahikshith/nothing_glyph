@@ -46,6 +46,11 @@ class LibraryItem(
     private val native: Boolean = false,
     /** False on grids where the item is left out of library listings (a sprite that doesn't read at 13x13); it still loads by id. */
     private val shownOn: (DeviceProfile) -> Boolean = { true },
+    /**
+     * True when [maker] draws differently for each phone with Glyph lights (a light pattern follows the phone's own
+     * lights), though they all share Phone (3)'s grid: then each layout gets its own animation and cache entry.
+     */
+    private val perLayout: Boolean = false,
     private val maker: (DeviceProfile) -> Animation,
 ) {
     /** The shown name: sentence case ("Heart balloon"); text designs keep their words as they appear. */
@@ -54,8 +59,13 @@ class LibraryItem(
     /** The tags people see: [tags] without brand names, which stay searchable only. */
     val displayTags: List<String> get() = tags.filter { it !in Names.brands }
 
-    /** True when the item is listed in the library on [p] ([AnimationLibrary.itemsOn], [AnimationLibrary.searchOn]). */
-    fun availableOn(p: DeviceProfile): Boolean = shownOn(p)
+    /**
+     * True when the item is listed in the library on [p] ([AnimationLibrary.itemsOn], [AnimationLibrary.searchOn]). On a
+     * phone with Glyph lights only light patterns and the moving abstract, loader and music designs are listed:
+     * pictures and words need a matrix to read.
+     */
+    fun availableOn(p: DeviceProfile): Boolean =
+        shownOn(p) && (!p.isZone || perLayout || (category in ON_LIGHTS && form != ItemForm.TEXT && form != ItemForm.LAYERED))
 
     /** True when the item moves: it has more than one frame. */
     val animated: Boolean get() = load().frames.size > 1
@@ -66,11 +76,11 @@ class LibraryItem(
     private val cache = ConcurrentHashMap<String, Animation>()
     private val thumbs = ConcurrentHashMap<String, Frame>()
 
-    private fun key(p: DeviceProfile) = "${p.size}:${p.radiusSquared}"
+    private fun key(p: DeviceProfile) = "${p.size}:${p.radiusSquared}" + if (perLayout) ":${p.zones?.id}" else ""
 
     /** True when this item is drawn on [p] itself; false when it is drawn on Phone (3) and resampled to [p]. */
     internal fun drawsOn(p: DeviceProfile): Boolean =
-        native || form == ItemForm.TEXT || form == ItemForm.LAYERED || key(p) == key(DeviceProfile.Phone3)
+        native || form == ItemForm.TEXT || form == ItemForm.LAYERED || (p.size == DeviceProfile.Phone3.size && p.radiusSquared == DeviceProfile.Phone3.radiusSquared)
 
     /** The full animation for [profile]: every pixel lies inside the mask, every frame lasts 20 ms or more. */
     fun load(profile: DeviceProfile = DeviceProfile.Phone3): Animation =
@@ -109,6 +119,9 @@ class LibraryItem(
     override fun toString() = "LibraryItem($id)"
 
     companion object {
+        /** The categories listed on a phone with Glyph lights, besides its light patterns: motion that reads as light. */
+        val ON_LIGHTS = setOf(Categories.Loaders, Categories.Abstract, Categories.Music)
+
         const val MIN_GENERATED_FRAMES = 24
         const val MAX_GENERATED_FRAMES = 120
     }

@@ -343,7 +343,9 @@ class ImportSession(val key: String, private val context: Context, private val u
             val p = part
             try {
                 val uri = withContext(Dispatchers.IO) {
-                    val ogg = GlyphRingtone.write(RingtoneImporter.oggBytes(src, p, dir), name, lights, custom1)
+                    // a phone with Glyph lights plays a ringtone of its own lights, so it is saved as one
+                    val phone = com.dotforge.AppGraph.profile
+                    val ogg = GlyphRingtone.write(RingtoneImporter.oggBytes(src, p, dir), name, GlyphRingtone.forPhone(lights, phone), custom1, phone)
                     if (replace != null) library.replace(replace, name, ogg) else library.save(name, ogg)
                 }
                 savedUri = uri

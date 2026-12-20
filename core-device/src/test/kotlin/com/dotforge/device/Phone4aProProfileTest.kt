@@ -49,8 +49,8 @@ class Phone4aProProfileTest {
     @Test fun detectionByModel() {
         assertSame(DeviceProfile.Phone4aPro, DeviceProfiles.forModel("A069P"))
         assertSame(DeviceProfile.Phone3, DeviceProfiles.forModel("A024"))
-        assertNull(DeviceProfiles.forModel("A069")) // plain Phone (4a): Glyph Bar, no matrix
-        assertNull(DeviceProfiles.forModel("A142"))
+        assertSame(DeviceProfile.Phone4a, DeviceProfiles.forModel("A069")) // plain Phone (4a): Glyph Bar, not the matrix
+        assertSame(DeviceProfile.Phone2a, DeviceProfiles.forModel("A142"))
         assertNull(DeviceProfiles.forModel(null))
         assertSame(DeviceProfile.Phone4aPro, DeviceProfiles.forCellCount(169))
         assertSame(DeviceProfile.Phone3, DeviceProfiles.forMatrixLength(25))

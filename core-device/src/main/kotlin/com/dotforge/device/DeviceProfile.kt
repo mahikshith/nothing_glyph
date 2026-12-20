@@ -4,7 +4,7 @@ import kotlin.math.atan2
 
 /**
  * Geometry of a Glyph Matrix: a square grid in which only the cells inside a round mask have a
- * physical LED. Frames are row-major arrays of [cellCount] ints (0-255 brightness).
+ * physical LED. A phone with Glyph lights instead of a matrix keeps Phone (3)'s grid as its canvas, with [zones]. Frames are row-major arrays of [cellCount] ints (0-255 brightness).
  */
 class DeviceProfile(
     val name: String,
@@ -21,7 +21,18 @@ class DeviceProfile(
     val hasGlyphTouch: Boolean = true,
     /** Glyph Toys can only be always-on (AOD) toys; no button carousel. */
     val aodToysOnly: Boolean = false,
+    /**
+     * The phone's Glyph lights when it has no matrix (Phone (1), (2), (2a), (3a), (4a), (4b)): the app still draws on
+     * this [size] grid, and the lights show the frame through [ZoneLayout.project]. Null on matrix phones.
+     */
+    val zones: ZoneLayout? = null,
 ) {
+    /** A phone with Glyph lights and no matrix ([zones]). */
+    val isZone: Boolean get() = zones != null
+
+    /** Nothing's Glyph Toys run on this phone (matrix phones only; the SDK has none for the others). */
+    val hasToys: Boolean get() = zones == null
+
     val cellCount: Int = size * size
 
     /**
@@ -109,5 +120,30 @@ class DeviceProfile(
             id = "phone4apro", sdkDevice = "A069P", modelCodes = listOf("A069P"),
             hasGlyphTouch = false, aodToysOnly = true,
         )
+
+        /** A phone with Glyph lights: the Phone (3) canvas (25x25, 489 cells), shown through [layout]. */
+        private fun zonePhone(name: String, id: String, sdk: String, codes: List<String>, layout: ZoneLayout) =
+            DeviceProfile(name, 25, 153, id = id, sdkDevice = sdk, modelCodes = codes, hasGlyphTouch = false, zones = layout)
+
+        /** Nothing Phone (1): Glyph.DEVICE_20111 ("A063"), 15 lights. */
+        val Phone1 = zonePhone("Nothing Phone (1)", "phone1", "A063", listOf("A063"), ZoneLayout.Phone1)
+
+        /** Nothing Phone (2): Glyph.DEVICE_22111 ("A065", India "AIN065"), 33 lights. */
+        val Phone2 = zonePhone("Nothing Phone (2)", "phone2", "A065", listOf("A065", "AIN065"), ZoneLayout.Phone2)
+
+        /** Nothing Phone (2a): Glyph.DEVICE_23111 ("A142"), 26 lights. */
+        val Phone2a = zonePhone("Nothing Phone (2a)", "phone2a", "A142", listOf("A142"), ZoneLayout.Phone2a)
+
+        /** Nothing Phone (2a) Plus: Glyph.DEVICE_23113 ("A142P"), the (2a)'s 26 lights. */
+        val Phone2aPlus = zonePhone("Nothing Phone (2a) Plus", "phone2aplus", "A142P", listOf("A142P"), ZoneLayout.Phone2a)
+
+        /** Nothing Phone (3a) and (3a) Pro: Glyph.DEVICE_24111 ("A059", the Pro "A059P"), 36 lights. */
+        val Phone3a = zonePhone("Nothing Phone (3a)", "phone3a", "A059", listOf("A059", "A059P"), ZoneLayout.Phone3a)
+
+        /** Nothing Phone (4a): Glyph.DEVICE_25111 ("A069"), the Glyph Bar's 6 squares. */
+        val Phone4a = zonePhone("Nothing Phone (4a)", "phone4a", "A069", listOf("A069"), ZoneLayout.Phone4a)
+
+        /** Nothing Phone (4b): Glyph.DEVICE_25131 ("A009P"), the Glyph Bar's 4 squares. */
+        val Phone4b = zonePhone("Nothing Phone (4b)", "phone4b", "A009P", listOf("A009P"), ZoneLayout.Phone4b)
     }
 }

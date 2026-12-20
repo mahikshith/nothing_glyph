@@ -18,19 +18,66 @@ object GlyphRingtone {
     private val OURS = setOf("COMPOSER", "AUTHOR", "CUSTOM1", "CUSTOM2", "TITLE", "ALBUM")
 
     /**
-     * The comments of a matrix glyph ringtone. [rows] are one value 0-4095 per matrix cell (625 for Phone (3),
-     * 169 for Phone (4a) Pro) per 60 fps frame.
+     * The COMPOSER tag Nothing OS expects from each phone's Glyph Composer; a ringtone whose tag doesn't match the
+     * phone (or whose CUSTOM2 doesn't match the tag) isn't taken. Null for a phone whose tag isn't known (Phone (4b)).
+     * Strings as documented by custom-nothing-glyph-tools (SebiAi), "Technical Details".
      */
-    fun comments(title: String, rows: List<IntArray>, custom1: String = GlyphAuthor.EMPTY_ZLIB): List<Pair<String, String>> {
+    fun composerFor(p: DeviceProfile): String? = when (p.id) {
+        DeviceProfile.Phone3.id -> COMPOSER
+        DeviceProfile.Phone4aPro.id -> "v1-FroggerPro Glyph Composer"
+        DeviceProfile.Phone1.id -> "v1-Spacewar Glyph Composer"
+        DeviceProfile.Phone2.id -> "v1-Pong Glyph Composer"
+        DeviceProfile.Phone2a.id -> "v1-Pacman Glyph Composer"
+        DeviceProfile.Phone2aPlus.id -> "v1-PacmanPro Glyph Composer"
+        DeviceProfile.Phone3a.id -> "v1-Asteroids Glyph Composer"
+        DeviceProfile.Phone4a.id -> "v1-Frogger Glyph Composer"
+        else -> null
+    }
+
+    /** The COMPOSER tag for rows of [columns] values when the phone isn't named. */
+    private fun composerFor(columns: Int): String = when (columns) {
+        PHONE4A_PRO_COLUMNS -> composerFor(DeviceProfile.Phone4aPro)!!
+        15 -> composerFor(DeviceProfile.Phone1)!!
+        33 -> composerFor(DeviceProfile.Phone2)!!
+        26 -> composerFor(DeviceProfile.Phone2a)!!
+        36 -> composerFor(DeviceProfile.Phone3a)!!
+        6 -> composerFor(DeviceProfile.Phone4a)!!
+        else -> COMPOSER
+    }
+
+    /** CUSTOM2: the column count, except that Phone (1)'s 15-light ringtones still say "5cols" (or the OS won't take them). */
+    private fun colsTag(columns: Int): String = if (columns == 15) "5cols" else "${columns}cols"
+
+    /**
+     * The comments of a glyph ringtone. [rows] are one value 0-4095 per matrix cell (625 for Phone (3), 169 for
+     * Phone (4a) Pro) or per light (Phone (1) 15, (2) 33, (2a) 26, (3a) 36, (4a) 6) per 60 fps frame. [phone] names
+     * the phone when the column count alone can't ((2a) and (2a) Plus share 26 lights).
+     */
+    fun comments(title: String, rows: List<IntArray>, custom1: String = GlyphAuthor.EMPTY_ZLIB, phone: DeviceProfile? = null): List<Pair<String, String>> {
         val cols = rows.firstOrNull()?.size ?: PHONE3_COLUMNS
+        val composer = phone?.let(::composerFor)?.takeIf { phone.zones?.channelCount == cols || phone.cellCount == cols } ?: composerFor(cols)
         return listOf(
             "TITLE" to title,
             "ALBUM" to ALBUM,
-            "COMPOSER" to COMPOSER,
+            "COMPOSER" to composer,
             "CUSTOM1" to custom1,
-            "CUSTOM2" to "${cols}cols",
+            "CUSTOM2" to colsTag(cols),
             "AUTHOR" to GlyphAuthor.encodeComposer(rows),
         )
+    }
+
+    /**
+     * [rows] (0-4095 per canvas cell) as the phone itself plays them: unchanged on a matrix phone and on a phone whose
+     * Composer tag isn't known, one value per light on the other phones with Glyph lights.
+     */
+    fun forPhone(rows: List<IntArray>, phone: DeviceProfile): List<IntArray> {
+        val zones = phone.zones ?: return rows
+        if (composerFor(phone) == null) return rows
+        return rows.map { row ->
+            if (row.size != phone.cellCount) return@map row
+            val lights = zones.project(IntArray(row.size) { GlyphAuthor.toLevel(row[it]) }, phone)
+            IntArray(lights.size) { GlyphAuthor.fromLevel(lights[it]) }
+        }
     }
 
     /**
@@ -38,9 +85,9 @@ object GlyphRingtone {
      * the vendor string are kept; the audio pages are copied unchanged. [custom1] defaults to an empty zlib
      * stream; the timeline editor stores its [Timeline] there ([TimelineCodec]).
      */
-    fun write(ogg: ByteArray, title: String, rows: List<IntArray>, custom1: String = GlyphAuthor.EMPTY_ZLIB): ByteArray =
+    fun write(ogg: ByteArray, title: String, rows: List<IntArray>, custom1: String = GlyphAuthor.EMPTY_ZLIB, phone: DeviceProfile? = null): ByteArray =
         OggRepager.retag(ogg) { old ->
-            OggTags(old.vendor.ifEmpty { "DotForge" }, old.comments.filterNot { it.first in OURS } + comments(title, rows, custom1))
+            OggTags(old.vendor.ifEmpty { "DotForge" }, old.comments.filterNot { it.first in OURS } + comments(title, rows, custom1, phone))
         }
 
     /** Which phone a column count was made for, for the import screen. */
@@ -50,13 +97,14 @@ object GlyphRingtone {
         33 -> "Phone (2)"
         26 -> "Phone (2a)"
         36 -> "Phone (3a)"
+        6 -> "Phone (4a)"
         PHONE3_COLUMNS -> "Phone (3)"
         PHONE4A_PRO_COLUMNS -> "Phone (4a) Pro"
         else -> null
     }
 
     /** The matrix a row of [columns] values was made for (one value per cell), or null when it holds zones. */
-    fun matrixFor(columns: Int): DeviceProfile? = DeviceProfiles.all.firstOrNull { it.cellCount == columns }
+    fun matrixFor(columns: Int): DeviceProfile? = DeviceProfiles.matrices.firstOrNull { it.cellCount == columns }
 }
 
 /** What an imported file holds. */

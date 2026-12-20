@@ -8,7 +8,7 @@ import com.dotforge.device.DeviceProfiles
 
 /** Where the app's idea of this phone's matrix came from. */
 enum class PhoneSource {
-    /** Nothing's SDK (Common.is25111p() / is23112()). */
+    /** Nothing's SDK (Common.is25111p(), is23112(), is20111() and the rest). */
     SDK,
     /** Build.MODEL, when the SDK is missing or threw. */
     MODEL,
@@ -41,20 +41,31 @@ object PhoneDetection {
             ?: DeviceProfiles.byId(stored)?.let { Resolution(it, PhoneSource.PICKED) }
             ?: Resolution(DeviceProfile.Phone3, PhoneSource.DEFAULT)
 
-    /** What Nothing's SDK says, or null on other phones, or when the SDK is missing or throws. */
-    fun sdk(): DeviceProfile? = runCatching {
-        when {
-            com.nothing.ketchum.Common.is25111p() -> DeviceProfile.Phone4aPro
-            com.nothing.ketchum.Common.is23112() -> DeviceProfile.Phone3
-            else -> null
-        }
-    }.getOrNull()
+    /**
+     * What Nothing's SDK says, or null on other phones, or when the SDK is missing or throws. The 4a Pro is asked
+     * before the plain 4a and each call stands alone, so an SDK without a newer phone's check (is25131) still
+     * names the others.
+     */
+    fun sdk(): DeviceProfile? {
+        val checks: List<Pair<() -> Boolean, DeviceProfile>> = listOf(
+            { com.nothing.ketchum.Common.is25111p() } to DeviceProfile.Phone4aPro,
+            { com.nothing.ketchum.Common.is23112() } to DeviceProfile.Phone3,
+            { com.nothing.ketchum.Common.is25111() } to DeviceProfile.Phone4a,
+            { com.nothing.ketchum.Common.is25131() } to DeviceProfile.Phone4b,
+            { com.nothing.ketchum.Common.is24111() } to DeviceProfile.Phone3a,
+            { com.nothing.ketchum.Common.is23113() } to DeviceProfile.Phone2aPlus,
+            { com.nothing.ketchum.Common.is23111() } to DeviceProfile.Phone2a,
+            { com.nothing.ketchum.Common.is22111() } to DeviceProfile.Phone2,
+            { com.nothing.ketchum.Common.is20111() } to DeviceProfile.Phone1,
+        )
+        return checks.firstOrNull { (check, _) -> runCatching(check).getOrDefault(false) }?.second
+    }
 
-    /** "Nothing Phone (4a) Pro · 13×13 matrix": the Settings row and first run's line. */
+    /** "Nothing Phone (4a) Pro · 13×13 matrix" / "Nothing Phone (2a) · 26 lights": the Settings row and first run's line. */
     fun describe(p: DeviceProfile): String = "${p.name} · ${matrix(p)}"
 
-    /** "13×13 matrix". */
-    fun matrix(p: DeviceProfile): String = "${p.size}×${p.size} matrix"
+    /** "13×13 matrix", or "26 lights" on a phone without a matrix. */
+    fun matrix(p: DeviceProfile): String = p.zones?.let { "${it.channelCount} lights" } ?: "${p.size}×${p.size} matrix"
 }
 
 /**

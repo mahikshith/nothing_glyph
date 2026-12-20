@@ -198,7 +198,7 @@ class DesignsRepository(private val profile: DeviceProfile, private val file: Fi
  */
 fun parseFrames(profile: DeviceProfile, json: String): Animation {
     val leds = GlyphMuseumJson.decode(json).frames.firstOrNull()?.values?.size
-    val source = if (leds == null || leds == profile.ledCount) profile else DeviceProfiles.all.firstOrNull { it.ledCount == leds } ?: profile
+    val source = if (leds == null || leds == profile.ledCount) profile else DeviceProfiles.matrices.firstOrNull { it.ledCount == leds } ?: profile
     val animation = Animation.fromMuseumJson(source, json)
     return if (source === profile) animation else com.dotforge.device.Resample.adapt(animation, profile)
 }
