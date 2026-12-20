@@ -454,6 +454,7 @@ fun CenterCarousel(
                         }
                         .pressScale(interaction)
                         .background(Tokens.Card, Tokens.CardShape)
+                        .dotGrid(alpha = 0.05f)
                         .border(
                             if (chosen == page) 2.dp else 1.dp,
                             when { chosen == page -> Color.White; centred -> Tokens.Hairline; else -> Color.Transparent },

@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -234,7 +235,11 @@ fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val labelStyle = MaterialTheme.typography.labelMedium.let { it.copy(fontSize = it.fontSize * (minOf(fs, 1.5f) / fs)) }
     Column {
     androidx.compose.material3.HorizontalDivider(color = Tokens.Hairline)
-    NavigationBar(containerColor = Tokens.Background, tonalElevation = 0.dp) {
+    // a hairline over the bar, as on Nothing's own apps
+    NavigationBar(
+        containerColor = Tokens.Background, tonalElevation = 0.dp,
+        modifier = Modifier.drawBehind { drawLine(Tokens.Hairline, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) },
+    ) {
         Tab.entries.forEach { t ->
             val on = selected == t
             NavigationBarItem(

@@ -206,9 +206,9 @@ fun TopBar(title: String, onBack: () -> Unit, close: Boolean = false, actions: @
 fun SectionLabel(text: String, modifier: Modifier = Modifier, infoDescription: String = "About $text", onInfo: (() -> Unit)? = null) {
     if (onInfo == null) {
         Text(
-            text,
-            modifier.fillMaxWidth().padding(top = Tokens.Section, bottom = Tokens.Small).semantics { heading() },
-            style = MaterialTheme.typography.titleSmall,
+            text.uppercase(),
+            modifier.fillMaxWidth().padding(top = Tokens.Section, bottom = Tokens.Small).capsLabel(text),
+            style = MonoLabel,
             color = Tokens.Secondary,
         )
         return
@@ -216,9 +216,9 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, infoDescription: S
     // the 48 dp button would push the label down, so it hangs into the gap above instead
     Row(modifier.fillMaxWidth().padding(top = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text,
-            Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleSmall,
+            text.uppercase(),
+            Modifier.weight(1f).capsLabel(text),
+            style = MonoLabel,
             color = Tokens.Secondary,
         )
         InfoButton(infoDescription, onClick = onInfo)
@@ -398,6 +398,7 @@ fun EqualTile(
     Surface(color = Tokens.Card, shape = Tokens.CardShape, modifier = modifier.heightIn(min = height).pressScale(press)) {
         Column(
             Modifier.fillMaxSize()
+                .dotGrid(alpha = 0.04f)
                 .then(if (onOpen != null) Modifier.clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), onClickLabel = "Open settings", role = Role.Button, onClick = onOpen) else Modifier)
                 .padding(start = Tokens.Gutter, end = if (checked != null) Tokens.Tiny else Tokens.Gutter, top = Tokens.Gap, bottom = Tokens.Gap),
         ) {

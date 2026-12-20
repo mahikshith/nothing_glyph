@@ -104,6 +104,10 @@ import com.dotforge.ui.design.SecondaryButton
 import com.dotforge.ui.design.SectionLabel
 import com.dotforge.ui.design.StatusBanner
 import com.dotforge.ui.design.Tokens
+import com.dotforge.ui.design.MonoLabel
+import com.dotforge.ui.design.dotGrid
+import com.dotforge.ui.design.glyphGlow
+import com.dotforge.ui.design.capsLabel
 import com.dotforge.ui.design.capped
 import com.dotforge.ui.design.rememberHaptics
 import com.dotforge.ui.design.rememberSnacks
@@ -237,8 +241,8 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
         // one compact row, with a 12 sp label (the spec's label size), not a section of its own
         item(key = "recent-label") {
             Text(
-                "Recent designs", Modifier.fillMaxWidth().padding(top = Tokens.Gap + Tokens.Tiny, bottom = Tokens.Tiny).semantics { heading() },
-                style = MaterialTheme.typography.labelMedium, color = Tokens.Secondary,
+                "RECENT DESIGNS", Modifier.fillMaxWidth().padding(top = Tokens.Gap + Tokens.Tiny, bottom = Tokens.Tiny).capsLabel("Recent designs"),
+                style = MonoLabel, color = Tokens.Secondary,
             )
         }
         item(key = "recent") { RecentRow { open = it } }
@@ -310,7 +314,7 @@ private val SHORTCUT_GLYPH = 120.dp
 private fun SectionTitle(text: String, end: (@Composable () -> Unit)? = null) =
     // the card above already leaves 12 dp: 24 dp between sections in all; the same 12 sp grey label as Presets
     Row(Modifier.fillMaxWidth().padding(top = Tokens.Section - Tokens.Gap, bottom = Tokens.Small), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Tokens.Secondary)
+        Text(text.uppercase(), Modifier.weight(1f).capsLabel(text), style = MonoLabel, color = Tokens.Secondary)
         end?.invoke()
     }
 
@@ -445,10 +449,11 @@ private fun NowCard(n: HomeNow, s: HomeStatus, setup: Setup, onChoose: () -> Uni
     val stop = if (lit) stopLabel(n) else null
     val side = if (LocalConfiguration.current.screenHeightDp < 700) 160.dp else Tokens.PreviewLarge
     RowGroup(Modifier.padding(bottom = Tokens.Gap)) {
-        Column(Modifier.fillMaxWidth().padding(Tokens.Gutter), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().dotGrid().padding(Tokens.Gutter), horizontalAlignment = Alignment.CenterHorizontally) {
             DotMatrix(
                 n.frame?.pixels, AppGraph.profile,
-                Modifier.size(side).alpha(if (n.busy != null) 0.35f else 1f).semantics { contentDescription = "The Glyph now. $line" },
+                Modifier.size(side).glyphGlow(if (n.showing != null && n.busy == null) 1f else 0f)
+                    .alpha(if (n.busy != null) 0.35f else 1f).semantics { contentDescription = "The Glyph now. $line" },
             )
             if (lineIsNotice) NoticeRow(note, noticeText!!, setup, Modifier.padding(top = Tokens.Gap))
             else Text(

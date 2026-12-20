@@ -7,6 +7,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 
 /**
  * Nothing's dot-grid paper: a faint square grid of dots behind a panel, [pitch] apart, at [alpha] white, fading out
@@ -43,4 +47,13 @@ fun Modifier.glyphGlow(strength: Float): Modifier = drawBehind {
         ),
         radius = size.minDimension * 0.62f,
     )
+}
+
+/**
+ * For a label drawn in Nothing's mono capitals: TalkBack and tests read [label] as written ("Quick switches"), not
+ * letter by letter in capitals, and it stays a heading.
+ */
+fun Modifier.capsLabel(label: String): Modifier = clearAndSetSemantics {
+    text = AnnotatedString(label)
+    heading()
 }
