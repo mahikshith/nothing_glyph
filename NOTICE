@@ -80,6 +80,10 @@ Fonts (bundled in app/src/main/res/font, SIL Open Font License 1.1):
     Copyright 2020 The Inter Project Authors. Full licence text: licenses/Inter-OFL.txt.
     The body font, used for everything else.
 
+12. Space Mono - https://github.com/googlefonts/spacemono (via https://github.com/google/fonts, ofl/spacemono)
+    Copyright 2016 The Space Mono Project Authors. Full licence text: licenses/SpaceMono-OFL.txt.
+    The monospaced label font: the Console's readouts and small caps labels.
+
 Both fonts are unmodified variable fonts. The OFL lets them be bundled and redistributed with software,
 provided the copyright notice and licence travel with them; the app shows both under Profile > Licences.
 

@@ -84,6 +84,8 @@ object DfIcons {
     val Plus = icon("Plus") { moveTo(12f, 5f); lineTo(12f, 19f); moveTo(5f, 12f); lineTo(19f, 12f) }
     val Crop = icon("Crop") { moveTo(6f, 2f); lineTo(6f, 18f); lineTo(22f, 18f); moveTo(2f, 6f); lineTo(18f, 6f); lineTo(18f, 22f) }
     val Rotate = icon("Turn") { moveTo(4f, 12f); arcTo(8f, 8f, 0f, true, true, 12f, 20f); moveTo(4f, 12f); lineTo(1.5f, 9f); moveTo(4f, 12f); lineTo(7f, 9.5f) }
+    /** Three faders: the Console. */
+    val Console = icon("Console") { moveTo(6f, 4f); lineTo(6f, 20f); moveTo(12f, 4f); lineTo(12f, 20f); moveTo(18f, 4f); lineTo(18f, 20f); rect(4f, 13f, 8f, 16f); rect(10f, 7f, 14f, 10f); rect(16f, 11f, 20f, 14f) }
     val Adjust = icon("Adjust") { moveTo(4f, 7f); lineTo(20f, 7f); moveTo(4f, 17f); lineTo(20f, 17f); circle(9f, 7f, 2.3f); circle(15f, 17f, 2.3f) }
     val Frame = icon("Frame") { rect(5f, 5f, 19f, 19f); moveTo(9f, 3f); lineTo(9f, 5f); moveTo(15f, 3f); lineTo(15f, 5f); moveTo(9f, 19f); lineTo(9f, 21f); moveTo(15f, 19f); lineTo(15f, 21f) }
     val Pencil = icon("Rename") { moveTo(4f, 20f); lineTo(4.8f, 16.4f); lineTo(15f, 6.2f); lineTo(17.8f, 9f); lineTo(7.6f, 19.2f); close() }

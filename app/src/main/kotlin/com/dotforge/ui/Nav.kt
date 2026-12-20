@@ -62,6 +62,8 @@ sealed interface Page {
     data class GlyphRingtone(val uri: String) : Page
     /** The animation library (Studio > New > From the library). */
     data object Library : Page
+    /** The Console: one sliding screen to play with sets, mixes and features. */
+    data object Console : Page
     /** Profile > Backup and restore. */
     data object Backup : Page
     /** A Features page by key (ui/features/ owns the keys). */
@@ -105,6 +107,7 @@ private fun Page.encode(): String = when (this) {
     Page.Profile -> "profile"
     Page.Permissions -> "permissions"
     Page.Library -> "library"
+    Page.Console -> "console"
     Page.Backup -> "backup"
     Page.OldScreens -> "old"
     Page.Licences -> "licences"
@@ -142,6 +145,7 @@ private fun decode(s: String): Page? {
         "profile" -> Page.Profile
         "permissions" -> Page.Permissions
         "library" -> Page.Library
+        "console" -> Page.Console
         "backup" -> Page.Backup
         "old" -> Page.OldScreens
         "licences" -> Page.Licences

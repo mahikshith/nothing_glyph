@@ -262,7 +262,7 @@ class ZoneLayout(
          */
         val Phone2a = ZoneLayout(
             "phone2a", 314f, 283f, 11f,
-            arcRun("C", 24, 152.3, 144.2, 138.6, -164.2f, -115.3f) + listOf(
+            arcRun("C_", 24, 152.3, 144.2, 138.6, -164.2f, -115.3f) + listOf(
                 GlyphZone("B", listOf(line(292.6, 91, 292.6, 187))),
                 GlyphZone("A", listOf(arc(152.3, 144.2, 138.6, 153, 136))),
             ),
@@ -275,15 +275,15 @@ class ZoneLayout(
          */
         val Phone3a = ZoneLayout(
             "phone3a", 314f, 283f, 11f,
-            arcRun("C", 20, 150.2, 137.8, 136, -164f, -119.3f) +
-                arcRun("A", 11, 147, 140.2, 146.3, -14.6f, 31.2f) +
-                lineRun("B", 5, 56f, 239f, 30f, 204f),
+            arcRun("C_", 20, 150.2, 137.8, 136, -164f, -119.3f) +
+                arcRun("A_", 11, 147, 140.2, 146.3, -14.6f, 31.2f) +
+                lineRun("B_", 5, 56f, 239f, 30f, 204f),
             progress = (0..19).toList(),
         )
 
         private fun bar(id: String, count: Int) = ZoneLayout(
             id, 12f, count * 13.2f, 10f,
-            List(count) { i -> GlyphZone("A${i + 1}", listOf(line(6, 1.6 + i * 13.2, 6, 11.6 + i * 13.2)), red = i == count - 1) },
+            List(count) { i -> GlyphZone("A_${i + 1}", listOf(line(6, 1.6 + i * 13.2, 6, 11.6 + i * 13.2)), red = i == count - 1) },
             // fills from the top down, so the ring's 12 o'clock feeds the top square and the red light comes last
             progress = (0 until count).toList(),
             bands = true,

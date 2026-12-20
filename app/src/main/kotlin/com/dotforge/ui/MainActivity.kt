@@ -270,6 +270,7 @@ fun PageContent(page: Page, nav: Nav, setup: Setup) {
         Page.WhoWins -> com.dotforge.ui.alerts.WhoWinsPage(nav)
         Page.PhoneMoments -> com.dotforge.ui.alerts.PhoneMomentsPage(nav, setup)
         Page.Library -> LibraryScreen(nav)
+        Page.Console -> com.dotforge.ui.console.ConsoleScreen(nav)
         is Page.Editor -> EditorScreen(page.designId, page.animated, page.draft, nav)
         is Page.TextDesign -> com.dotforge.ui.studio.TextScreen(page.designId, page.text, nav, start = page.start)
         is Page.Photo -> com.dotforge.ui.studio.PhotoScreen(page.key, page.designId, nav)

@@ -132,6 +132,12 @@ val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
 /** Doto (OFL), the dot-matrix display font: titles and big numbers only. */
 val Doto = FontFamily(doto(700), doto(900))
 
+/** Space Mono (OFL), the monospaced label font: readouts, counters and small caps labels, like Nothing's own. */
+val Mono = FontFamily(Font(R.font.space_mono, FontWeight.Normal), Font(R.font.space_mono_bold, FontWeight.Bold))
+
+/** Small caps readout: 11 sp Space Mono, spaced out. Used for labels on the Console and glyph panels. */
+val MonoLabel = TextStyle(fontFamily = Mono, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp)
+
 /**
  * M3 type roles: Doto for display and headline (titles, big numbers), Inter for the rest. Body 16 sp, secondary
  * 14 sp, labels 12 sp, section titles 22 sp.

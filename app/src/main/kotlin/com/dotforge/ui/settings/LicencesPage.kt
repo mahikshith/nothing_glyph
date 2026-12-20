@@ -27,6 +27,7 @@ val LICENCES = listOf(
     Licence("Third-party notices", "Code and data DotForge builds on", "notices/NOTICE"),
     Licence("Doto", "Display font · SIL Open Font License 1.1", "notices/licenses/Doto-OFL.txt"),
     Licence("Inter", "Body font · SIL Open Font License 1.1", "notices/licenses/Inter-OFL.txt"),
+    Licence("Space Mono", "Label font · SIL Open Font License 1.1", "notices/licenses/SpaceMono-OFL.txt"),
     Licence("Glyphifier", "Apache License 2.0", "notices/licenses/Glyphifier-LICENSE.txt"),
 )
 

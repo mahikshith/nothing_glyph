@@ -201,7 +201,7 @@ fun HomeScreen(nav: Nav, setup: Setup, state: LazyListState, status: HomeStatus?
     // read again when the sheet closes
     var presetsChanged by remember { mutableStateOf(0) }
     val aod = remember(alwaysOnSheet, presetsChanged) { alwaysOnName() }
-    Screen("DotForge", state = state, actions = { ProfileButton { nav.push(Page.Profile) } }) {
+    Screen("DotForge", state = state, actions = { ConsoleButton { nav.push(Page.Console) }; ProfileButton { nav.push(Page.Profile) } }) {
         deviceBanner(s.device)?.let { (text, button) ->
             if (s.device != DeviceState.OTHER || !prefs.otherPhoneRead) item(key = "device") {
                 StatusBanner(text, Modifier.padding(bottom = Tokens.Gap), button = button, info = s.device == DeviceState.OTHER) {
@@ -269,6 +269,9 @@ private fun Shortcuts(nav: Nav) {
     val text = remember(p) { com.dotforge.device.TextRender.render(p, com.dotforge.device.TextSpec("Hi")) }
     fun studio(page: Page) { nav.popTo(Tab.STUDIO); nav.push(page) }
     val items = listOf(
+        CarouselItem("console", "Console", "Slide through it all", onOpen = { nav.push(Page.Console) }) {
+            LibraryGlyph("orbit", Modifier.size(SHORTCUT_GLYPH))
+        },
         CarouselItem("draw", StartWays.DRAW, StartWays.DRAW_LINE, onOpen = { studio(Page.Editor(null, false)) }) {
             LibraryGlyph("heart", Modifier.size(SHORTCUT_GLYPH), still = true)
         },
@@ -883,6 +886,13 @@ internal fun AlwaysOnSheet(onDismiss: () -> Unit) {
         if (designs.isEmpty() && favourites.isEmpty()) Hint("Saved and favourite designs show here too", Modifier.padding(top = Tokens.Gap))
     }
 }
+
+/** The Console's faders at the top right of Home: a 48 dp target. */
+@Composable
+fun ConsoleButton(onClick: () -> Unit) =
+    IconButton(onClick = onClick, modifier = Modifier.size(Tokens.Target).semantics { contentDescription = "Console" }) {
+        Icon(com.dotforge.ui.design.DfIcons.Console, contentDescription = null, tint = Tokens.Text)
+    }
 
 /** The round profile avatar at the top right of Home: a 48 dp target. */
 @Composable
