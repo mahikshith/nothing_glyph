@@ -100,4 +100,23 @@ class ZonePhonesTest {
         assertEquals(-1, ZoneLayout.Phone1.hit(91f, 230f)) // the middle of the C ring is empty
         assertEquals(6, ZoneLayout.Phone1.hit(91f, 368f))
     }
+
+    @Test fun theEditorKeepsFramesAsLightLevels() {
+        val p = DeviceProfile.Phone2a
+        val z = p.zones!!
+        // a picture opened on the phone becomes what its lights show: nothing left between the lights
+        val picture = IntArray(p.cellCount).also { f -> for (c in p.ledCells) if (c % 3 == 0) f[c] = 200 }
+        val doc = EditorDoc(p, Animation(p, listOf(AnimFrame(Frame(p, picture), 100))))
+        val owners = z.owners(p)
+        assertTrue(doc.current.indices.all { owners[it] >= 0 || doc.current[it] == 0 })
+        assertArrayEquals(z.project(picture, p), z.project(doc.current, p))
+        // invert works on the light levels, so a dark light comes on and a lit one goes out
+        val one = EditorDoc(p, Animation(p, listOf(AnimFrame(Frame(p, z.frameOf(IntArray(z.channelCount).also { it[0] = 255 }, p)), 100))))
+        one.change(FrameOp.INVERT, all = false)
+        val v = z.project(one.current, p)
+        assertEquals(0, v[0]); assertTrue((1 until z.channelCount).all { v[it] == 255 })
+        // a matrix phone's frames are left as drawn
+        val m = EditorDoc(DeviceProfile.Phone3, Animation(DeviceProfile.Phone3, listOf(AnimFrame(Frame(DeviceProfile.Phone3, picture), 100))))
+        assertArrayEquals(picture, m.current)
+    }
 }

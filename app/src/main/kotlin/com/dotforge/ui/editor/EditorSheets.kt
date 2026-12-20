@@ -159,7 +159,8 @@ fun EffectsSheet(s: EditorSession, onDismiss: () -> Unit, snacks: Snacks?) {
         }
         SectionLabel("Change it")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Small)) {
-            FrameOp.entries.forEach { op ->
+            // on a phone with Glyph lights only the light levels change: moving and outlining shapes needs a matrix
+            (if (s.doc.profile.isZone) listOf(FrameOp.INVERT, FrameOp.BRIGHTER, FrameOp.DIMMER, FrameOp.LEVELS) else FrameOp.entries).forEach { op ->
                 Chip(op.label, false) {
                     s.edit { change(op, all) }
                     snacks?.show(if (all) "${op.label}: all frames" else "${op.label}: frame ${s.doc.cur + 1}") { s.edit { undo() } }

@@ -284,8 +284,8 @@ class ZoneLayout(
         private fun bar(id: String, count: Int) = ZoneLayout(
             id, 12f, count * 13.2f, 10f,
             List(count) { i -> GlyphZone("A${i + 1}", listOf(line(6, 1.6 + i * 13.2, 6, 11.6 + i * 13.2)), red = i == count - 1) },
-            // fills from the bottom, like a battery
-            progress = (count - 1 downTo 0).toList(),
+            // fills from the top down, so the ring's 12 o'clock feeds the top square and the red light comes last
+            progress = (0 until count).toList(),
             bands = true,
         )
 

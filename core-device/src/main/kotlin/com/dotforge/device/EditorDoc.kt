@@ -32,8 +32,15 @@ class EditorDoc(
         ) = State(frames, durations, cur, loop, name, timing, layers)
     }
 
+    /**
+     * On a phone with Glyph lights a frame is a set of light levels: [px] as the phone shows it, each light's cells at
+     * its level and nothing between them, so what the editor shows, plays and saves is what the lights do. Matrix
+     * phones: [px] itself.
+     */
+    private fun lights(px: IntArray): IntArray = profile.zones?.let { z -> z.frameOf(z.project(px, profile), profile) } ?: px
+
     private var state = State(
-        start.frames.map { Frame.of(profile, it.frame.pixels).pixels }, start.frames.map { it.durationMs }, 0, loop, name, timing, layers,
+        start.frames.map { lights(Frame.of(profile, it.frame.pixels).pixels) }, start.frames.map { it.durationMs }, 0, loop, name, timing, layers,
     )
     private val undoStack = ArrayDeque<State>()
     private val redoStack = ArrayDeque<State>()
@@ -80,7 +87,7 @@ class EditorDoc(
         undoStack.addLast(state)
         while (undoStack.size > limit) undoStack.removeFirst()
         redoStack.clear()
-        state = next
+        state = if (profile.zones == null) next else next.with(frames = next.frames.map { f -> if (state.frames.any { it === f }) f else lights(f) })
         version++
         edits++
     }
@@ -106,7 +113,7 @@ class EditorDoc(
     fun draw(from: IntArray = current, edit: (Frame) -> Unit) {
         val f = Frame(profile, from.copyOf())
         edit(f)
-        val px = Frame.of(profile, f.pixels).pixels
+        val px = lights(Frame.of(profile, f.pixels).pixels)
         if (px.contentEquals(current)) return
         if (strokeBase == null) {
             commit(state.with(frames = withFrame(state.cur, px)))
@@ -155,7 +162,15 @@ class EditorDoc(
 
     /** An Effects "Change it" step on this frame or all frames. */
     fun change(op: FrameOp, all: Boolean) {
-        val frames = state.frames.mapIndexed { i, f -> if (!all && i != state.cur) f else op.apply(Frame(profile, f.copyOf())).pixels }
+        val z = profile.zones
+        val frames = state.frames.mapIndexed { i, f ->
+            when {
+                !all && i != state.cur -> f
+                // inverting the canvas would light every cell between the lights: invert the light levels instead
+                z != null && op == FrameOp.INVERT -> z.frameOf(z.project(f, profile).map { 255 - it }.toIntArray(), profile)
+                else -> op.apply(Frame(profile, f.copyOf())).pixels
+            }
+        }
         if (frames.indices.all { frames[it].contentEquals(state.frames[it]) }) return
         commit(state.with(frames = frames))
     }

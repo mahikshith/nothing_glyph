@@ -76,7 +76,7 @@ fun MatrixView(
     val cb by rememberUpdatedState(onCell)
     val end by rememberUpdatedState(onRelease)
     val target0 = if (onCell != null || !followPreview) profile else com.dotforge.ui.design.rememberPreviewProfile()
-    target0.zones?.let { zones -> return ZoneView(pixels, profile, target0, zones, modifier, version, onCell?.let { { x: Int, y: Int -> cb?.invoke(x, y) } }, onRelease?.let { { end?.invoke() } }) }
+    target0.zones?.let { zones -> return ZoneView(pixels, profile, target0, zones, modifier, version, onCell?.let { { x: Int, y: Int -> cb?.invoke(x, y) } }, { end?.invoke() }) }
     var input = Modifier.aspectRatio(1f)
     if (onCell != null) {
         input = input
@@ -132,7 +132,7 @@ private fun ZoneView(
     var input: Modifier = Modifier.aspectRatio(1f)
     if (onCell != null) {
         val report: (Int, Int) -> Unit = onCell
-        val released: () -> Unit = onRelease ?: {}
+        val released: () -> Unit = { onRelease?.invoke() }
         val regions = remember(target) { zones.regions(target) }
         fun light(at: Offset, w: Float, h: Float): Int {
             val fit = com.dotforge.ui.design.ZoneGlyph.fit(zones, w, h)

@@ -76,7 +76,7 @@ object GlyphDriver {
      */
     fun configure(device: DeviceProfile) {
         synchronized(lock) {
-            if (refs > 0 || manager != null) return
+            if (refs > 0 || manager != null || zoneManager != null) return
             profile = device
             _lastFrame.value = IntArray(device.cellCount)
         }
@@ -194,6 +194,8 @@ object GlyphDriver {
 
     private fun connectZones(ctx: Context, gen: Int) {
         io.execute {
+            // released (or reconnected) before this ran: binding now would leak the service connection
+            if (gen != connectGeneration) return@execute
             try {
                 val m = GlyphManager.getInstance(ctx)
                 zoneManager = m
@@ -242,9 +244,10 @@ object GlyphDriver {
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            sessionOpen = false
             record("onServiceDisconnected", false, name?.flattenToShortString())
-            if (gen == connectGeneration) fail("service disconnected")
+            if (gen != connectGeneration) return // an older connection's late news: the live session stays open
+            sessionOpen = false
+            fail("service disconnected")
         }
     }
 
@@ -321,7 +324,7 @@ object GlyphDriver {
     }
 
     private fun shutdown() {
-        if (zoneManager != null) return shutdownZones()
+        if (profile.isZone) return shutdownZones()
         val m = manager
         manager = null
         connectGeneration++
@@ -350,12 +353,13 @@ object GlyphDriver {
     }
 
     private fun shutdownZones() {
-        val m = zoneManager ?: return
+        val m = zoneManager
         zoneManager = null
-        connectGeneration++
+        connectGeneration++ // a connect still queued on the IO thread now does nothing
         clearPending()
         _state.value = DriverState.Disconnected
         _fps.value = 0f
+        if (m == null) return
         val finished = AtomicBoolean(false)
         val closed = AtomicBoolean(false)
         val finish = Runnable {

@@ -81,7 +81,8 @@ data class AlertBanners(
 
 fun deviceState(ctx: Context): DeviceState = when {
     AppGraph.device.isHardware -> if (NothingSettings.glyphLightsEnabled(ctx.contentResolver) == false) DeviceState.GLYPH_OFF else DeviceState.PHONE3
-    Build.MANUFACTURER.equals("Nothing", ignoreCase = true) -> DeviceState.SERVICE_MISSING
+    // a Nothing phone whose Glyph the SDK knows but can't reach yet; one it doesn't know (3a Lite, CMF) has no Glyph to light
+    Build.MANUFACTURER.equals("Nothing", ignoreCase = true) && com.dotforge.device.DeviceProfiles.forModel(Build.MODEL) != null -> DeviceState.SERVICE_MISSING
     else -> DeviceState.OTHER
 }
 
