@@ -59,6 +59,7 @@ import com.dotforge.toys.LIBRARY_PREFIX
 import com.dotforge.ui.design.DotMatrix
 import com.dotforge.ui.design.LocalReduceMotion
 import com.dotforge.ui.design.Tokens
+import com.dotforge.ui.design.capsLabel
 import com.dotforge.ui.design.rememberPreviewProfile
 import com.dotforge.ui.design.rememberSnacks
 import com.dotforge.ui.library.LibraryActions
@@ -138,8 +139,8 @@ internal fun PresetsSection(alwaysOnOurs: Boolean?, refreshKey: Any? = null, onC
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(top = Tokens.Gap), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Presets", Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.labelMedium, color = Tokens.Secondary,
+                "PRESETS", Modifier.weight(1f).capsLabel("Presets"),
+                style = com.dotforge.ui.design.MonoLabel, color = Tokens.Secondary,
             )
             TextButton(onClick = { all = true }, modifier = Modifier.heightIn(min = Tokens.Target)) {
                 Text("All ${presets.size}", style = MaterialTheme.typography.labelMedium, color = Tokens.Text)

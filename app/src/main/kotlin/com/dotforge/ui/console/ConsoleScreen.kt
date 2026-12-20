@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -221,10 +222,12 @@ fun ConsoleScreen(nav: Nav) {
                             }
                             MonoCaption("MOTION")
                             MotionStrip(motion) { motion = it }
-                            Column(Modifier.padding(horizontal = Tokens.Gutter)) {
-                                DotSlider("Speed", speed, 0.5f..2f, steps = 5, readout = "${"%.1f".format(java.util.Locale.ROOT, speed).removeSuffix(".0")}×") { speed = it }
-                                DotSlider("Level", level, 0.2f..1f, steps = 7, readout = "${(level * 100).toInt()}%") { level = it }
-                            }
+                            val speedText = "${"%.1f".format(java.util.Locale.ROOT, speed).removeSuffix(".0")}×"
+                            val levelText = "${(level * 100).toInt()}%"
+                            MonoCaption("SPEED  $speedText")
+                            DotSlider("Speed", speed, 0.5f..2f, Modifier.padding(horizontal = Tokens.Gutter), steps = 5, readout = speedText) { speed = it }
+                            MonoCaption("LEVEL  $levelText")
+                            DotSlider("Level", level, 0.2f..1f, Modifier.padding(horizontal = Tokens.Gutter), steps = 7, readout = levelText) { level = it }
                         }
                         Deck.FEATURES -> Dial(
                             count = features.size, key = { features[it].key }, label = "Features", index = featureIndex, onIndex = { featureIndex = it },
@@ -296,7 +299,7 @@ private fun Hero(animation: Animation?, name: String, readout: String, live: Boo
 /** A small caps mono label over a dial. */
 @Composable
 private fun MonoCaption(text: String) =
-    Text(text, Modifier.padding(start = Tokens.Gutter, top = Tokens.Gap, bottom = Tokens.Tiny), style = MonoLabel, color = Tokens.Secondary)
+    Text(text, Modifier.padding(start = Tokens.Gutter, top = Tokens.Gap, bottom = Tokens.Tiny).clearAndSetSemantics { }, style = MonoLabel, color = Tokens.Secondary)
 
 /** The categories as mono chips in one sliding row; the chosen one is filled white. */
 @Composable

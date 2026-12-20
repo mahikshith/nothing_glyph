@@ -271,10 +271,12 @@ private fun openUpdates(ctx: Context) {
 private fun Shortcuts(nav: Nav) {
     val p = AppGraph.profile
     val text = remember(p) { com.dotforge.device.TextRender.render(p, com.dotforge.device.TextSpec("Hi")) }
+    // the Console's card: a star spinning, the way its Mix deck moves a design
+    val spin = remember(p) { com.dotforge.device.GlyphLibrary.get("star")?.let { com.dotforge.device.ConsoleMix(com.dotforge.device.MixMotion.SPIN).render(it.animation(p)) } }
     fun studio(page: Page) { nav.popTo(Tab.STUDIO); nav.push(page) }
     val items = listOf(
         CarouselItem("console", "Console", "Slide through it all", onOpen = { nav.push(Page.Console) }) {
-            LibraryGlyph("orbit", Modifier.size(SHORTCUT_GLYPH))
+            GlyphPreview(spin, "Console", Modifier.size(SHORTCUT_GLYPH))
         },
         CarouselItem("draw", StartWays.DRAW, StartWays.DRAW_LINE, onOpen = { studio(Page.Editor(null, false)) }) {
             LibraryGlyph("heart", Modifier.size(SHORTCUT_GLYPH), still = true)
